@@ -36,7 +36,7 @@ clock.
      4. A sensor below the bed counted as surveyed - and the same for a
         weather sensor and the ground - with every other reading of a sensor
         height checked for the same one-way reading (done)
-     5. Surveys in the view menu
+     5. Surveys in the view menu (done)
      6. Manual downloads and status changes: a local station's offload asked
         about - Bluetooth to a phone, or a cable to a computer - with
         ZentraCloud checked for a phone offload; a shared logger's download
@@ -106,10 +106,6 @@ change offers to make the same change there, in the same save.
 included, so a logger set to local after a look at ZentraCloud reads as
 visited that day - and offering the change at a shared logger's other station
 would spread the date there too. Only a field visit moves it.
-
-And the view menu, which shows devices, ports, the maintenance log and the
-download log, gains the surveys: sensor heights, falls, reach and GNSS
-elevations, filtered by station and by kind, the way the others are.
 
 The HOBO export is saved as `<device name>.csv`, the name HOBOware offers
 for a `.hobo` file of that name, so it can be saved without typing. The

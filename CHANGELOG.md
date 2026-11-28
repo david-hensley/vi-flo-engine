@@ -135,6 +135,16 @@ All notable changes to the VI-FLO Engine project are documented here.
   relocated station's readings say where each was taken - and, in the same
   rebuild, `pressure` renamed `air_pressure`, so the barometer's reading is
   never mistaken for a water-level logger's `abs_pressure`
+- **The surveys in the metadata manager's view menu**, as option 5, beside
+  devices, ports and the two logs; network status and the to-do list move to
+  6 and 7. Filtered by station, by kind - heights on one logger, falls between
+  loggers, reaches, and ground elevations by GNSS, which are saved on the
+  device row and found by their maintenance log entries - or both, or the
+  last twenty, or all; newest first, each a sentence with its notes beneath.
+  A station's view ends with what its current loggers' sensor heights come to,
+  worked out as the to-do list works them out, so a sensor below the bed
+  reads "6 cm below the bed" and one chained through the rebar shows as the
+  number it is
 - **The to-do list's Product 2 section lists only what is waiting on
   something.** Since the weekly job runs from a release, a stale station-year
   is nearly always just its next piece of work - a file downloaded or ingested

@@ -4902,6 +4902,151 @@ ui_view_maintenance_log <- function() {
   return(NULL)
 }
 
+#' The kinds a survey falls into, for viewing
+#'
+#' A height between two points on the same logger - sensor, rebar, bed,
+#' ground, overflow - or between two loggers, which is how a fall is kept; a
+#' reach along the channel; and a ground elevation by GNSS, which is saved on
+#' the device row rather than in surveys.csv, and found by its maintenance log
+#' entry.
+SURVEY_VIEW_KINDS <- c(
+  one_logger = "Heights on one logger - sensor, rebar, bed, ground, overflow",
+  between    = "Heights between loggers - falls",
+  reach      = "Reaches along the channel",
+  gnss       = "Ground elevations by GNSS"
+)
+
+#' Which view kind each survey row is
+#'
+#' @param surveys Data frame from load_surveys()
+#' @return Character, one of names(SURVEY_VIEW_KINDS), per row
+survey_view_kind <- function(surveys) {
+  ifelse(surveys$quantity == "reach_m", "reach",
+         ifelse(!is.na(surveys$relative_to_id) & surveys$relative_to_id != surveys$unique_id,
+                "between", "one_logger"))
+}
+
+#' View surveys
+#'
+#' The surveys beside the other tables in the view menu: filtered by station,
+#' by kind, or both, newest first, each a sentence. A station's view ends with
+#' what its current loggers' sensor heights come to, worked out the way the
+#' to-do list works them out - so a height recorded the other way round, or
+#' chained through the rebar, shows as the number it is.
+#'
+#' @return NULL (display only)
+ui_view_surveys <- function() {
+  cat("\n============================================\n")
+  cat("  View Surveys\n")
+  cat("============================================\n\n")
+
+  surveys <- load_surveys()
+  metadata <- read_table("device_metadata", remember = FALSE)
+  mlog <- load_maintenance_log()
+  gnss <- mlog[mlog$action_type %in% "survey" & grepl("^GNSS survey", mlog$details), , drop = FALSE]
+
+  if (nrow(surveys) == 0 && nrow(gnss) == 0) {
+    cat("\u274c No surveys recorded\n")
+    return(NULL)
+  }
+  surveys$kind <- survey_view_kind(surveys)
+
+  cat("View options:\n")
+  cat("  1. By station\n")
+  cat("  2. By kind\n")
+  cat("  3. By station and kind\n")
+  cat("  4. Recent (last 20)\n")
+  cat("  5. All\n")
+  cat("  q. Back\n")
+  cat("\nEnter selection: ")
+  choice <- trimws(readline())
+  if (tolower(choice) == "q") return(NULL)
+  if (!choice %in% c("1", "2", "3", "4", "5")) {
+    cat("\u26a0\ufe0f  Invalid selection\n")
+    return(NULL)
+  }
+
+  station <- NULL; kind <- NULL
+  if (choice %in% c("1", "3")) {
+    ids <- sort(unique(c(surveys$station_id, gnss$station_id)))
+    pick <- ui_select_from_menu("Select station:", label_station_options(ids))
+    if (is.null(pick)) return(NULL)
+    station <- sub(" \\(.*$", "", pick)
+  }
+  if (choice %in% c("2", "3")) {
+    pick <- ui_select_from_menu("Select kind:", unname(SURVEY_VIEW_KINDS))
+    if (is.null(pick)) return(NULL)
+    kind <- names(SURVEY_VIEW_KINDS)[SURVEY_VIEW_KINDS == pick]
+  }
+
+  #### The rows, as one list of dated sentences ####
+  rows <- surveys
+  if (!is.null(station)) rows <- rows[rows$station_id == station, , drop = FALSE]
+  if (!is.null(kind)) rows <- rows[rows$kind == kind, , drop = FALSE]
+  g <- gnss
+  if (!is.null(station)) g <- g[g$station_id == station, , drop = FALSE]
+  if (!is.null(kind) && kind != "gnss") g <- g[0, , drop = FALSE]
+  if (!is.null(kind) && kind == "gnss") rows <- rows[0, , drop = FALSE]
+
+  lines <- data.frame(
+    station = c(rows$station_id, g$station_id),
+    when = c(as.Date(rows$measured_on), as.Date(g$field_visit_date)),
+    text = c(vapply(seq_len(nrow(rows)), function(i)
+               describe_survey_row(rows[i, ], metadata, with_logger = TRUE), character(1)),
+             vapply(seq_len(nrow(g)), function(i) {
+               dev <- metadata$device_name[match(g$unique_id[i], metadata$unique_id)]
+               paste0(if (is.na(dev)) g$unique_id[i] else dev, ": ",
+                      sub("^GNSS survey: ", "ground elevation by GNSS, ", g$details[i]))
+             }, character(1))),
+    notes = c(rows$notes, rep(NA_character_, nrow(g))),
+    stringsAsFactors = FALSE)
+  lines <- lines[order(lines$when, decreasing = TRUE), , drop = FALSE]
+  if (choice == "4") lines <- utils::head(lines, 20)
+
+  what <- c(if (!is.null(station)) paste("Station:", station),
+            if (!is.null(kind)) SURVEY_VIEW_KINDS[[kind]],
+            if (choice == "4") "Last 20", if (choice == "5") "All")
+  cat("\n============================================\n")
+  cat("Surveys - ", paste(what, collapse = " - "), "\n", sep = "")
+  cat("============================================\n")
+  cat("Found ", nrow(lines), " survey", if (nrow(lines) != 1) "s", "\n\n", sep = "")
+  if (nrow(lines) == 0) {
+    cat("No surveys match this filter\n")
+    return(NULL)
+  }
+
+  for (st in unique(lines$station)) {
+    here <- lines[lines$station == st, , drop = FALSE]
+    if (is.null(station)) cat(st, "\n", sep = "")
+    for (i in seq_len(nrow(here))) {
+      cat("  ", here$text[i], "\n", sep = "")
+      if (!is.na(here$notes[i]) && nzchar(here$notes[i])) cat("      ", here$notes[i], "\n", sep = "")
+    }
+    if (is.null(station)) cat("\n")
+  }
+
+  #### What a station's sensor heights come to ####
+  if (!is.null(station) && (is.null(kind) || kind == "one_logger")) {
+    current <- metadata[metadata$station_id == station &
+                          !tolower(metadata$status) %in% TERMINAL_STATUSES, , drop = FALSE]
+    type <- tolower(current$station_type[1])
+    if (nrow(current) > 0 && type %in% c("hydro", "pond", "weather")) {
+      ref <- if (type == "weather") "ground" else "bed"
+      cat("\nSensor height now, from these surveys:\n")
+      for (i in seq_len(nrow(current))) {
+        h <- survey_height(current$unique_id[i], "sensor", current$unique_id[i], ref, surveys)
+        cat("  ", current$device_name[i], ": ",
+            if (is.na(h)) paste("not surveyed against the", ref)
+            else if (h >= 0) paste0(h, " cm above the ", ref)
+            else paste0(-h, " cm below the ", ref), "\n", sep = "")
+      }
+    }
+  }
+  cat("\n============================================\n")
+  NULL
+}
+
+
 #' View download log
 #' Displays download log entries with filtering options
 #' @return NULL (display only)
@@ -6744,9 +6889,10 @@ metadata_manager_menu <- function(entries_at_start) {
       cat("  2. Port configurations\n")
       cat("  3. Maintenance log\n")
       cat("  4. Download log\n")
+      cat("  5. Surveys\n")
       cat("\n")
-      cat("  5. Network status - every station and how it is doing\n")
-      cat("  6. What needs attention - by kind of work\n")
+      cat("  6. Network status - every station and how it is doing\n")
+      cat("  7. What needs attention - by kind of work\n")
       cat("  q. Back to main menu\n")
       cat("\nEnter selection: ")
       
@@ -6764,11 +6910,13 @@ metadata_manager_menu <- function(entries_at_start) {
         ui_view_maintenance_log()
       } else if (view_choice == "4") {
         ui_view_download_log()
+      } else if (view_choice == "5") {
+        ui_view_surveys()
 
       # The two network views. Both ask ZentraCloud for the current state of
       # every device, so they take a few seconds - said in advance, because a
       # console that sits silent looks like it has hung.
-      } else if (view_choice == "5") {
+      } else if (view_choice == "6") {
         cat("\n  Asking ZentraCloud (a few seconds)...\n")
         flush.console()
         if (exists("print_network_status")) {
@@ -6777,7 +6925,7 @@ metadata_manager_menu <- function(entries_at_start) {
           cat("\u26a0\ufe0f  network_status_functions.R is not loaded\n")
         }
 
-      } else if (view_choice == "6") {
+      } else if (view_choice == "7") {
         cat("\n  Asking ZentraCloud (a few seconds)...\n")
         flush.console()
         if (exists("print_network_todo")) {
