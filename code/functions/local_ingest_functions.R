@@ -31,7 +31,7 @@
 #   Available tokens:                                                          #
 #     {shuttle_dir}   absolute path to the shuttle readout folder              #
 #     {raw_dir}       absolute path to the Product 1 folder for this device    #
-#     {temp_file}     temporary filename the export must be saved as           #
+#     {temp_file}     the filename to save the export as - the logger's name   #
 #     {station_id}    station being worked on, e.g. sr1_hydro                  #
 #                                                                              #
 ################################################################################
@@ -67,6 +67,8 @@ Follow these steps:
    and save it as:
 
      {temp_file}
+
+   HOBOware offers this name already - just press 'Save'.
 "
 ##### ===== END EDIT ===== #####
 
@@ -168,6 +170,56 @@ get_raw_dir <- function(mfger) {
 #' @return Character. Absolute path
 get_shuttle_dir <- function() {
   wds("shuttle_readouts")
+}
+
+
+#' The name an export is saved under
+#'
+#' The logger's name, as HOBOware offers it for "<name>.hobo" - so the export
+#' saves without typing. A logger with no recorded name falls back to its
+#' serial.
+#'
+#' @param device_name Character, or NA
+#' @param device_serial Character
+#' @return Character filename
+export_file_name <- function(device_name, device_serial) {
+  if (is.na(device_name) || !nzchar(trimws(device_name))) paste0(device_serial, ".csv")
+  else paste0(trimws(device_name), ".csv")
+}
+
+
+#' Finds the export a person has just saved
+#'
+#' In order: the name asked for; the same name with a stray space or capital
+#' - "Windsor Pond level .csv" is the same file to anyone looking at it; an
+#' export left under the old "<serial>_raw_temp.csv" name, from a task begun
+#' before the change; and failing all three, the newest CSV saved in the
+#' folder since the instructions were shown - which the caller offers rather
+#' than takes. Whichever is found, the reader still checks the serial inside.
+#'
+#' @param dir Character. The folder it was saved in
+#' @param name Character. The name asked for
+#' @param device_serial Character
+#' @param since POSIXct. When the instructions were shown
+#' @return List: path (NA if nothing), how ("name", "near", "old name",
+#'   "newest")
+find_export <- function(dir, name, device_serial, since) {
+  csvs <- list.files(dir, pattern = "\\.csv$", ignore.case = TRUE)
+  if (file.exists(file.path(dir, name))) return(list(path = file.path(dir, name), how = "name"))
+  squash <- function(x) tolower(gsub("\\s+", "", x))
+  near <- csvs[squash(csvs) == squash(name)]
+  if (length(near) == 1) return(list(path = file.path(dir, near), how = "near"))
+  old <- paste0(device_serial, "_raw_temp.csv")
+  if (old %in% csvs) return(list(path = file.path(dir, old), how = "old name"))
+  if (length(csvs) > 0) {
+    t <- file.mtime(file.path(dir, csvs))
+    fresh <- which(!is.na(t) & t > since)
+    if (length(fresh) > 0) {
+      newest <- csvs[fresh][which.max(t[fresh])]
+      return(list(path = file.path(dir, newest), how = "newest"))
+    }
+  }
+  list(path = NA_character_, how = NA_character_)
 }
 
 
@@ -434,16 +486,14 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
   #### Resolve paths ####
   raw_dir     <- get_raw_dir(mfger)
   shuttle_dir <- get_shuttle_dir()
-  # Per DEVICE, not per station. A paired stream gauge has two or three
-  # loggers, and a station-level name means an abandoned export from one sits
-  # on disk waiting to be picked up by the next: the serial check would reject
-  # it as "the wrong .hobo file", which is not what went wrong, and the user
-  # loops. Including the serial makes the collision impossible.
-  # Serial only, matching Product 1. The station plays no part in a device's
-  # export, and including it was the last place a station name appeared in a
-  # filename where it no longer belongs.
-  temp_file   <- paste0(device_serial, "_raw_temp.csv")
-  temp_path   <- file.path(raw_dir, temp_file)
+  # The export is saved under the logger's own name - "<device name>.csv",
+  # which HOBOware offers for "<device name>.hobo", so it saves without
+  # typing. It used to be "<serial>_raw_temp.csv", typed by hand, so that an
+  # abandoned export could never be taken for another logger's; the reader
+  # checks the serial inside the file and refuses a mismatch, which does that
+  # job. See export_file_name() and find_export()
+  temp_file   <- NA_character_
+  temp_path   <- NA_character_
 
   if (!dir.exists(raw_dir)) dir.create(raw_dir, recursive = TRUE)
 
@@ -520,6 +570,8 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
     } else {
       "(name not recorded - check the device serial in HOBOware)"
     }
+    temp_file <- export_file_name(device_name, device_serial)
+    temp_path <- file.path(raw_dir, temp_file)
     
     cat(fill_instructions(instructions,
                           shuttle_dir = shuttle_dir,
@@ -537,7 +589,22 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
     readline()
 
     #### Scan for it ####
-    if (file.exists(temp_path)) break
+    found <- find_export(raw_dir, temp_file, device_serial, since = anchor)
+    if (!is.na(found$path) && found$how != "newest") {
+      temp_path <- found$path
+      break
+    }
+    # Not under its name, but a CSV saved here since the instructions were
+    # shown: offered, and used only on a yes. The serial inside it is still
+    # checked when it is read
+    if (!is.na(found$path)) {
+      cat("\n", temp_file, " is not in the folder, but this was saved there since:\n\n", sep = "")
+      cat("     ", basename(found$path), "  (", format(file.mtime(found$path), "%H:%M"), ")\n\n", sep = "")
+      if (ui_yes_no("Use this file?", allow_quit = FALSE) == "Y") {
+        temp_path <- found$path
+        break
+      }
+    }
 
     #### Not found ####
     cat("\n--------------------------------------------\n")
@@ -547,7 +614,7 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
     # An export abandoned earlier at this station leaves a temp file for a
     # DIFFERENT logger sitting in the same folder. Naming it is more useful
     # than letting the user wonder why the folder looks full.
-    other_temps <- list.files(raw_dir, pattern = "_raw_temp\\.csv$")
+    other_temps <- list.files(raw_dir, pattern = "\\.csv$", ignore.case = TRUE)
     other_temps <- setdiff(other_temps, temp_file)
 
     if (length(other_temps) > 0) {
@@ -616,7 +683,7 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
                                      ext = "rds", device_serial = device_serial)
 
     cat("\n--------------------------------------------\n")
-    cat("Read ", temp_file, "\n\n", sep = "")
+    cat("Read ", basename(temp_path), "\n\n", sep = "")
     cat("  Station:       ", station_id, "\n", sep = "")
     cat("  Date column:   ", parsed$datetime_col, "\n", sep = "")
     cat("  First record:  ", format(parsed$start, "%Y-%m-%d %H:%M:%S"), "\n", sep = "")
@@ -648,8 +715,10 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
         suppressWarnings(max(dep$end_datetime, na.rm = TRUE))
       } else as.POSIXct(NA)
 
-      before <- !is.na(deployed) && parsed$start < deployed - 86400
-      after  <- !is.na(ended) && parsed$end > ended + 86400
+      # As instants: the file's times and the metadata's carry different zone
+      # labels, which newer R warns about though the comparison is right
+      before <- !is.na(deployed) && as.numeric(parsed$start) < as.numeric(deployed) - 86400
+      after  <- !is.na(ended) && as.numeric(parsed$end) > as.numeric(ended) + 86400
 
       if (before || after) {
         cat("\u26a0\ufe0f  These readings sit outside the recorded deployment\n\n")

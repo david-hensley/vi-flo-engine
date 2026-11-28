@@ -26,8 +26,7 @@ clock.
   v2.10 goes here, and the sections below hold the detail
   1. Reading the products back and looking at them - `read_product()` and
      `browse_product()` (done)
-  2. The metadata manager, and the weekly job (see *Station photos* and the
-     HOBO export below)
+  2. The metadata manager, and the weekly job (see *Station photos* below)
      1. A warning in the launcher when this machine's data differs from Box,
         naming the files, before the menu opens (done)
      2. Station photos moved to `photos/station_photos/`, by a migration run
@@ -45,6 +44,7 @@ clock.
         a local station that reaches ZentraCloud again (done)
      7. The HOBO export saved under the device's own name, and the HOBO
         import checked for pond stations before the ponds' first download
+        (done)
      8. Station photos filed for you, at the end of a session that logged a
         visit and from the menu
   3. Field hydraulics: the prototype's one-off field measurements carried
@@ -63,21 +63,17 @@ clock.
      below), and `pressure` renamed `air_pressure`, then one rebuild, looked
      over with `browse_product()`
   6. An offline snapshot (see below)
+  7. Before the tag, a review of the test suite. Tests are added with every
+     change and never taken away, so some now guard what no longer exists -
+     a spent migration, a workflow since replaced, a check another test
+     repeats. Each is named with why it may be obsolete, and kept or deleted
+     by decision, not by default
 - **v3** - Product 3 automatic and unattended: QC under declared parameters,
   gap filling by declared rules, and the first derived series, level, from
   Product 2 pressure and the barometric pairing table
 - **After v3** - the computed variables beyond level (discharge, storage and
   the rest), and v4, Product 4: the workflow for human decisions. Discharge
   sits here, resting on rating curves that are partly experimental
-
-The HOBO export is saved as `<device name>.csv`, the name HOBOware offers
-for a `.hobo` file of that name, so it can be saved without typing. The
-temporary `<serial>_raw_temp.csv` name existed so an abandoned export could
-never be taken for another logger's, but the ingest already reads the serial
-inside the file and refuses a mismatch. If that name is not found, the
-newest CSV saved in the folder since the instructions appeared is offered -
-"Use this file?" - and used only on a yes, the serial still checked. A stray
-space in a typed name stops mattering.
 
 **Station photos.** One photo per station per visit: the station as it was
 found, before anything was done to it. A new station is the exception, with
@@ -223,13 +219,11 @@ only when a real survey needs it.
 
 Windsor (`srl1_pond`) and Hermitage (`bt1_pond`) were registered on 17
 October 2026: U20-001-01 loggers, launched 13 May at 15 minutes, which fill
-their memory around **Christmas Eve**. The first download is the deadline for
-the first two items. Their surveys are on the to-do list.
+their memory around **Christmas Eve**. Their surveys are on the to-do list.
+The HOBO import and Product 2 take a pond logger as they take a gauge's -
+checked in November 2026, every place the code treats `hydro` apart, and
+tested end to end.
 
-- **The ingest path.** Product 0 and 1 are keyed by device, so a pond logger
-  should go through the HOBO import like any U20 - but nothing has ever sent
-  a `pond` station or a U20-001-01 through it. Audit each place the code
-  special-cases `hydro` before that download, not after
 - **Barometric pairing.** Both ponds are on St Croix, so in the STX zone. They
   need declared sources like any gauge, and the pairing table has only ever
   held hydro stations

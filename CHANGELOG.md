@@ -181,6 +181,27 @@ All notable changes to the VI-FLO Engine project are documented here.
   until now they were raised only when a session or the metadata manager
   opened. One waiting only for the cloud is cleared instead, once its
   readings have arrived
+- **The HOBO export is saved under the logger's own name** - "Windsor Pond
+  level.csv" for "Windsor Pond level.hobo", the name HOBOware offers, so it
+  saves without typing; a logger with no recorded name falls back to its
+  serial. The typed "<serial>_raw_temp.csv" existed so an abandoned export
+  could never be taken for another logger's, but the reader checks the serial
+  inside the file and refuses a mismatch, which does that job. A stray space
+  or capital in the saved name no longer matters, an export begun under the
+  old name is still found, and if neither turns up, the newest CSV saved in
+  the folder since the instructions appeared is offered - "Use this file?" -
+  and used only on a yes. The instructions say HOBOware offers the name
+- **A pond logger checked and tested through the HOBO import and Product 2**,
+  ahead of the ponds' first download: every place the code treats `hydro`
+  apart was read, none stands in a pond's way, and a test now sends a pond
+  export from the ingest to Product 2, and checks a pond logger's memory is
+  counted as a gauge's is. The ingest had no end-to-end tests before; it has
+  seven
+- The HOBO ingest's check that the readings fall inside the deployment
+  compares the times as instants, so newer R no longer warns that their time
+  zone labels differ
+- The ROADMAP ends v2.10 with a review of the test suite before the tag:
+  tests are added with every change and never taken away
 - **A station menu takes the station's id as well as its number.** In a list
   of forty, the number means scrolling to find it, and the id is already
   known. Typed whole - `dor1_weather` - or as much of it as names one station
