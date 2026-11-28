@@ -9,3 +9,4 @@ meta_external,metadata/external
 meta_internal,metadata/internal
 products,internal/products
 shuttle_readouts,internal/device-data/hobo/shuttle_readouts
+station_photos,photos/station_photos

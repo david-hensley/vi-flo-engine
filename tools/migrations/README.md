@@ -6,7 +6,7 @@ confused for each other.
 
 A script here has already been run. It is retained only so the change it made
 is legible, and it will be deleted at the next version tag. Between tags,
-those waiting are listed under *In progress*; none are, as of v2.9.0.
+those waiting are listed under *In progress*.
 
 ## The rule
 
@@ -49,6 +49,12 @@ Every script here follows the same shape, and new ones should too:
 
 Where a migration is risky enough to want a preview, give it a `dry_run`
 argument defaulting to `TRUE`, as `migrate_fb1_to_fb2.R` does.
+
+## In progress
+
+| Migration | What it does |
+|---|---|
+| `migrate_station_photos_v2.10.R` | Moves the station photos from `metadata/internal/station_photos/` to `photos/station_photos/`, out of what becomes the metadata's git repository. Run once on **each** machine: it adds the folder to that machine's datamap, which never syncs, and clears the old folder from Box, which a copy never deletes. Its tests, `tests/testthat/test-photos-migration.R`, go with it |
 
 ## Applied
 

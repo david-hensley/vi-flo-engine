@@ -31,7 +31,7 @@ clock.
      1. A warning in the launcher when this machine's data differs from Box,
         naming the files, before the menu opens (done)
      2. Station photos moved to `photos/station_photos/`, by a migration run
-        once on each machine
+        once on each machine (done)
      3. The weekly job run from the newest release tag
      4. A sensor below the bed counted as surveyed - and the same for a
         weather sensor and the ground - with every other reading of a sensor
@@ -134,19 +134,10 @@ its photo taken once the installation is finished. Named
 `station_id_YYYY-MM-DD` with the photo's own extension; JPEG for now, with
 HEIC only if it is ever needed.
 
-They move out of `metadata/internal/station_photos` into a top-level
-`photos/` folder, as `photos/station_photos/`: photographs do not belong in
-the metadata's git repository, where every clone would carry every one
-forever. Like the archive they are never edited, only added to, so they sync
-with Box for now and go to Hugging Face with the archive. The move comes
-before the metadata goes into git, so no photo ever enters it.
-
-The migration runs once on each machine, since each keeps its own datamap. It
-adds the photos folder to that machine's datamap, moves every photo across -
-or, where Box has already brought them, confirms they arrived intact - and
-deletes the old folder only when every photo is confirmed in the new one.
-Running it twice does nothing. `default_datamap.csv` gains the folder, so a
-new setup has it from the start.
+They live in `photos/station_photos/`, out of the metadata's git repository,
+where every clone would carry every one forever. Like the archive they are
+never edited, only added to, so they sync with Box for now and go to Hugging
+Face with the archive.
 
 Filing them is mostly typing today: emailed one at a time, downloaded, moved,
 renamed by hand, filed. At the end of a session that logged a field visit,

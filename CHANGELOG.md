@@ -37,6 +37,24 @@ All notable changes to the VI-FLO Engine project are documented here.
   once the sync tool has brought the two in line. A dozen seconds, longer on
   a slow connection. Temporary, like the rest of the Box check: it goes when
   the metadata is in git, which pulls on opening
+- **Station photos move out of the metadata, to `photos/station_photos/`.**
+  The metadata folder becomes a git repository in v2.10, and every clone of
+  it would carry every photo forever. `tools/migrations/migrate_station_photos_v2.10.R`
+  makes the move, and is run once on each machine: each keeps its own
+  datamap, which never syncs, and a Box copy never deletes, so the old folder
+  would come back with every pull. It adds `station_photos` to the machine's
+  datamap; moves every photo, keeping its date and checking each copy by
+  checksum - or, where Box has already brought them, confirms they are the
+  same; and deletes the old folder only once every photo is confirmed in the
+  new one. On Box it brings down any photo only Box has, copies the new folder
+  up, confirms every photo in Box's old folder is in the new one, and only
+  then deletes the old folder. A photo whose name is in both folders with
+  different content stops it with nothing written. Run twice, it does
+  nothing; with Box out of reach, it does the rest and finishes Box next time.
+  `default_datamap.csv` has the new folder, so a new setup starts with it
+- The end-of-session photo reminder points at the new folder, says one photo
+  per station, as found - and on a machine that has not run the move, says
+  so rather than showing the old place
 
 ### Changed
 - The ROADMAP's v2.10 section is now one list, in order, holding everything

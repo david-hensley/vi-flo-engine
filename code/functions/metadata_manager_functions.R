@@ -6228,10 +6228,20 @@ ui_exit_metadata_manager <- function(entries_at_start = NA) {
   # quietly forgotten. Asked only after a session that logged a visit - a
   # desk session has no photos to file
   if (wrote) {
-    photo_dir <- file.path(wds("meta_internal"), "station_photos")
-    cat("\nIf you took station photos on this visit, file them here:\n\n")
-    cat("     ", photo_dir, "\n\n", sep = "")
-    cat("  Named station_id_YYYY-MM-DD, e.g. sr1_hydro_2026-03-02.jpeg\n")
+    # Out of the metadata since v2.10, so no photo enters its git repository.
+    # A machine whose datamap does not know the folder has not run the move,
+    # and is told so rather than shown the old place
+    photo_dir <- tryCatch(wds("station_photos"), error = function(e) NULL)
+    if (is.null(photo_dir)) {
+      cat("\nThis machine has not moved its station photos to their new folder yet.\n")
+      cat("Run tools/migrations/migrate_station_photos_v2.10.R, then file any\n")
+      cat("photos from this visit in photos/station_photos.\n")
+    } else {
+      cat("\nIf you took station photos on this visit, file them here:\n\n")
+      cat("     ", photo_dir, "\n\n", sep = "")
+      cat("  One per station, as you found it, named station_id_YYYY-MM-DD,\n")
+      cat("  e.g. sr1_hydro_2026-03-02.jpg\n")
+    }
   }
 
   cat("\n\u2713 Exiting Metadata Manager\n")
