@@ -102,4 +102,14 @@ test_that("the newest release this engine folder knows is found with its date", 
   expect_true(inherits(r$when, "POSIXct"))
   expect_lt(abs(as.numeric(difftime(r$when, Sys.time(), units = "mins"))), 5)
   expect_null(local_newest_release(withr::local_tempdir()))
+
+  # The same date whatever the machine's time zone - git writes UTC as "Z",
+  # which once left GitHub's test machine with no date at all
+  for (tz in c("UTC", "America/St_Thomas", "Asia/Kolkata")) {
+    withr::with_envvar(c(TZ = tz), {
+      w <- local_newest_release(base)$when
+      expect_false(is.na(w), info = tz)
+      expect_equal(as.numeric(w), as.numeric(r$when), info = tz)
+    })
+  }
 })

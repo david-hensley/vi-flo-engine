@@ -117,6 +117,15 @@ get_network_todo <- function(devices = NULL) {
         "error")
   }
 
+  # When each station was last offloaded by hand, for telling a local
+  # station's own report from the upload of its latest offload
+  mlog <- tryCatch(load_maintenance_log(), error = function(e) NULL)
+  dl_rows <- if (is.null(mlog)) NULL else mlog[mlog$action_type %in% "download", , drop = FALSE]
+  last_offload <- function(station) {
+    d <- if (is.null(dl_rows)) character(0) else dl_rows$field_visit_date[dl_rows$station_id == station]
+    if (length(d) == 0) NA else max(as.Date(d))
+  }
+
   if (!is.null(devices) && nrow(devices) > 0) {
     for (i in seq_len(nrow(devices))) {
       sn   <- devices$device_id[i]
@@ -136,6 +145,23 @@ get_network_todo <- function(devices = NULL) {
       # cellular service, and silent between offloads by definition.
       # ZentraCloud goes on listing a dead logger with its last reading, so
       # without this each appeared twice, or every week for being local
+      # A local station heard from by itself: a newest reading more than a day
+      # after its last offload - which a phone upload of that offload cannot
+      # explain - and from the last three days. The status is a person's
+      # account of the station, so it is only suggested, never changed
+      if (any(tolower(row$status) %in% "local") && hours < 24 * 3) {
+        off <- last_offload(station)
+        off_end <- if (is.na(off)) NA else
+          as.POSIXct(paste(off + 1, "00:00:00"), tz = PROJECT_TZ) + 86400
+        if (is.na(off) || as.numeric(last) > as.numeric(off_end)) {
+          add(station, sn, "low",
+              paste0("marked local, but reached ZentraCloud ",
+                     if (hours < 48) paste0(round(hours), " hours") else paste0(round(hours / 24), " days"),
+                     " ago with ", if (is.na(off)) "no offload logged"
+                     else paste0("no offload since ", format(off, "%d %b")),
+                     " - consider setting it back to online"), "status")
+        }
+      }
       if (any(tolower(row$status) %in% SILENT_STATUSES)) next
 
       if (hours > 24 * 7) {
@@ -416,6 +442,25 @@ get_network_todo <- function(devices = NULL) {
     }
   }
 
+  #### 9b. Offloads not yet finished ####
+  # Data still on a logger, a shuttle, a phone or an unexported file is data
+  # at risk. Listed here as well as when a session opens; one waiting only for
+  # the cloud is cleared instead once its readings have arrived
+  if (!is.null(devices)) try(clear_arrived_uploads(devices, verbose = FALSE), silent = TRUE)
+  pend <- tryCatch(load_pending_ingest(), error = function(e) NULL)
+  if (!is.null(pend) && nrow(pend) > 0) {
+    for (k in seq_len(nrow(pend))) {
+      label <- PENDING_STAGE_LABELS[pend$stage[k]]
+      if (is.na(label)) label <- pend$stage[k]
+      sn <- meta$device_serial[match(pend$unique_id[k], meta$unique_id)]
+      age <- as.numeric(Sys.Date() - as.Date(pend$field_visit_date[k]))
+      add(pend$station_id[k], if (is.na(sn)) NA_character_ else sn,
+          if (!is.na(age) && age > 14) "medium" else "low",
+          paste0("visited ", format(as.Date(pend$field_visit_date[k]), "%d %b"), " - ", label),
+          "unfinished")
+    }
+  }
+
   #### 10. Product 2 ####
   # Only what is waiting on something. The weekly job rebuilds whatever is
   # stale on every run - new files, corrected metadata - and new code reaches
@@ -456,7 +501,8 @@ get_network_todo <- function(devices = NULL) {
 
 # The to-do's sections, in the order they print: field work, then desk work
 TODO_FIELD <- c("reporting", "battery", "memory", "survey", "known broken")
-TODO_DESK  <- c("ports", "metadata review", "validation", "product 2", "not in metadata")
+TODO_DESK  <- c("unfinished", "status", "ports", "metadata review", "validation", "product 2",
+                "not in metadata")
 
 
 #' Loggers recorded in known_unattributed.csv as wholly unattributed
@@ -490,6 +536,8 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
     "memory"          = "HYDRO LOGGER MEMORY",
     "survey"          = "SURVEYS OUTSTANDING",
     "known broken"    = "KNOWN BROKEN - NEEDS A VISIT",
+    "unfinished"      = "UNFINISHED OFFLOADS",
+    "status"          = "STATUS TO CHECK",
     "ports"           = "PORTS NOT CONFIGURED",
     "metadata review" = "METADATA REVIEW",
     "validation"      = "VALIDATION",
@@ -505,6 +553,8 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
     "memory"          = "no logger fills within 60 days",
     "survey"          = "nothing waiting to be surveyed",
     "known broken"    = "nothing known broken in the field",
+    "unfinished"      = "no offload waiting to be finished",
+    "status"          = "no local station reaching ZentraCloud on its own",
     "ports"           = "every device has its ports configured",
     "metadata review" = "every record reviewed recently",
     "validation"      = "metadata valid",
@@ -548,6 +598,7 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
           next
         }
         dev <- if (ty %in% c("product 2", "not in metadata")) rows$device[i]
+               else if (is.na(rows$device[i])) ""
                else device_display_name(rows$device[i], meta, station = rows$station[i])
         if (nchar(dev) > 23) dev <- paste0(substr(dev, 1, 22), "\u2026")
         cat(" ", mark, " ", format(rows$station[i], width = 14),

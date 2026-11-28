@@ -135,6 +135,59 @@ All notable changes to the VI-FLO Engine project are documented here.
   relocated station's readings say where each was taken - and, in the same
   rebuild, `pressure` renamed `air_pressure`, so the barometer's reading is
   never mistaken for a water-level logger's `abs_pressure`
+- **A local station's manual download asks how the data came off** - by
+  Bluetooth to a phone, or by cable to a computer - and the answer fills in
+  the details. A phone uploads its offload to ZentraCloud by itself once it
+  has a signal, so instead of asking whether the data was uploaded, the
+  download asks ZentraCloud for the logger's newest reading: one from the
+  visit's day or later means it has arrived, and nothing more is recorded.
+  Not yet, or ZentraCloud out of reach, and the visit waits for the cloud - a
+  reminder that now clears itself: `clear_arrived_uploads()` checks
+  ZentraCloud when `start.R` runs, when the metadata manager opens, from the
+  to-do list, and when the task is resumed, and clears any whose readings
+  have arrived. A cable offload, never yet done, keeps today's question
+- **A shared logger's download is offered at its other station.** A ZL6
+  serving a weather and a soil moisture station is one download, which used
+  to be logged at one station only. When the logger serves another station,
+  the download offers to log it there too, with the same date, details and
+  person, and that station's last visit moves with it - so each station keeps
+  a complete record of its own, whichever outlives the other
+- **A status change is its own entry in the maintenance log, and is offered
+  at the logger's other station.** A status changed during routine
+  maintenance was saved on the device row with nothing in the log saying when
+  or why; it now writes a `status_change` entry, "Status online -> local",
+  beside the visit's own, as a rename already did. The status is the
+  logger's - a ZL6 out of cellular service is out for both its stations - so
+  when the logger serves another station, the change is offered there too, in
+  the same save, with an entry at each. `status_change` joins the actions a
+  workflow writes; until v2.10.0 is tagged the weekly job, on v2.9.0, notes it
+  as unknown in its run log, and from then on it is known, with nothing to
+  migrate
+- **A status change seen from the desk**, as option 10 of existing station
+  work: a logger set to local after a look at ZentraCloud, or found broken
+  from its readings. Routine maintenance asks when the field was visited and
+  moves the visit date, which made a desk change read as a visit; this
+  records the change as of today, with a note of what was seen, offers it at
+  the logger's other station, logs it, and moves no visit date. A change, not
+  a correction - "Correct device details" stays for records that were wrong
+- **The to-do list notices a local station reporting on its own**, under a
+  new STATUS TO CHECK heading: a station marked local whose newest
+  ZentraCloud reading is more than a day newer than its last logged offload,
+  which a phone upload of that offload cannot explain, and from the last three
+  days - "marked local, but reached ZentraCloud 3 hours ago with no offload
+  since 12 Nov - consider setting it back to online". The status is a
+  person's account of the station, so it is suggested, never changed
+- **Unfinished offloads are on the to-do list**, under UNFINISHED OFFLOADS -
+  until now they were raised only when a session or the metadata manager
+  opened. One waiting only for the cloud is cleared instead, once its
+  readings have arrived
+- **A station menu takes the station's id as well as its number.** In a list
+  of forty, the number means scrolling to find it, and the id is already
+  known. Typed whole - `dor1_weather` - or as much of it as names one station
+  - `dor1_w` - in any case; one that could be several lists them and asks for
+  more. A retired station behind `r` is found by typing it too, without
+  showing the retired list. The prompt reads "Enter number or station";
+  menus of anything else still want a number
 - **The surveys in the metadata manager's view menu**, as option 5, beside
   devices, ports and the two logs; network status and the to-do list move to
   6 and 7. Filtered by station, by kind - heights on one logger, falls between
@@ -172,6 +225,13 @@ All notable changes to the VI-FLO Engine project are documented here.
   is unchanged
 
 ### Fixed
+- **The date of a release tag was read only in this machine's time zone.**
+  git writes a tag's time with its offset - "-04:00" here, but "Z" on a
+  machine set to UTC - and only the first was understood, so on GitHub's test
+  machine the to-do list would have had no date for the newest release, and
+  the test of it failed on every push since it was added. The date is now
+  read as seconds since 1970, which carries no offset, and a test checks it
+  in three time zones
 - **A sensor below the bed stayed on the to-do list after it was surveyed.**
   A survey is recorded as the higher point above the lower, so sr1_hydro's
   sensor, dug in below the bed in November 2026, was saved as the bed above

@@ -26,8 +26,8 @@ clock.
   v2.10 goes here, and the sections below hold the detail
   1. Reading the products back and looking at them - `read_product()` and
      `browse_product()` (done)
-  2. The metadata manager, and the weekly job (see *Local stations* and
-     *Station photos* below)
+  2. The metadata manager, and the weekly job (see *Station photos* and the
+     HOBO export below)
      1. A warning in the launcher when this machine's data differs from Box,
         naming the files, before the menu opens (done)
      2. Station photos moved to `photos/station_photos/`, by a migration run
@@ -42,7 +42,7 @@ clock.
         ZentraCloud checked for a phone offload; a shared logger's download
         logged at both its stations, and a status change offered at both;
         `last_visit` moved only by a field visit; and the to-do list noticing
-        a local station that reaches ZentraCloud again
+        a local station that reaches ZentraCloud again (done)
      7. The HOBO export saved under the device's own name, and the HOBO
         import checked for pond stations before the ponds' first download
      8. Station photos filed for you, at the end of a session that logged a
@@ -69,43 +69,6 @@ clock.
 - **After v3** - the computed variables beyond level (discharge, storage and
   the rest), and v4, Product 4: the workflow for human decisions. Discharge
   sits here, resting on rating curves that are partly experimental
-
-**Local stations.** `local` means out of cellular service, with the data
-reaching ZentraCloud only when it is offloaded on site. But a station with a
-weak or failing connection can come back on its own, and nothing notices: its
-status goes on saying local after it is reporting again. Nothing breaks - the
-weekly job downloads every logger on the account whatever its status, and the
-silence check reads ZentraCloud, not the status - but the record is wrong.
-Two changes:
-
-- The to-do list notices a local station whose latest reading on ZentraCloud
-  is recent - "marked local but reached ZentraCloud 3 hours ago; consider
-  setting it back to online" - and leaves the change to the person. A status
-  is a person's account of the station, so it is never changed for them
-- A manual download at a local station asks how the logger was offloaded:
-  by Bluetooth to a phone, or by cable to a computer. A phone offload uploads
-  on its own once the phone has a signal, with nobody doing it, so instead of
-  asking "Have you uploaded this data to ZentraCloud?" the download asks
-  ZentraCloud whether readings up to the visit have arrived. Only if they
-  have not does it record the visit as awaiting the cloud - a reminder that
-  clears itself once they do. A cable offload, which has never yet been
-  done, keeps today's question; it is designed properly the first time one
-  happens
-
-In the same workflow: a ZL6 shared between a weather station and a soil
-moisture station is one download, but it is logged at one station only, and
-the other's record says nothing about the visit. When the logger downloaded
-serves another station too, the manual download offers to log it there as
-well, with the same date, details and person. A status change is the same
-case: the status is the logger's - a ZL6 out of cellular service is out for
-both its stations - but it is saved on one station's row, and the other goes
-on saying online. When the logger serves another station too, a status
-change offers to make the same change there, in the same save.
-
-`last_visit` is moved by every maintenance entry, a status changed at a desk
-included, so a logger set to local after a look at ZentraCloud reads as
-visited that day - and offering the change at a shared logger's other station
-would spread the date there too. Only a field visit moves it.
 
 The HOBO export is saved as `<device name>.csv`, the name HOBOware offers
 for a `.hobo` file of that name, so it can be saved without typing. The
@@ -393,6 +356,18 @@ metadata of an older build, except by searching the backups. Moving
 it, makes every version a commit: the manifest gains one column, the metadata
 commit, and any product can be rebuilt exactly as it was. Do this before
 Product 3, whose human decisions will rest on the metadata.
+
+**The metadata's shape and the job's release.** The job runs a release, but
+reads today's metadata - it has to, to know where this week's readings
+belong. So a release meets metadata saved by newer code, and if a table's
+columns have changed since, it cannot read it; today the job checks every
+table against the release's own schema and stops with the reason. Until this
+step settles it, the rule: a change to a table's columns ships in a release,
+and its migration runs only after that release is tagged. Worth deciding here
+whether the metadata repository carries a schema number and each release says
+which numbers it reads - so the job could name the mismatch, or run the newest
+release that fits - and how a migration and the release that needs it are
+made to land together.
 
 The per-table backups in `metadata/internal/backups/` stay out of the
 repository: once every session ends in a commit, they record nothing git does

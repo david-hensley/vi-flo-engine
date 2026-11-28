@@ -170,6 +170,7 @@ MAINTENANCE_ACTIONS_BY_WORKFLOW <- c(
   "station_established", "station_relocation", "station_decommissioned",
   "station_reactivated",
   "device_added", "device_replacement", "device_removal", "device_renamed",
+  "status_change",           # a working status changed - in the field, or seen from the desk
   "port_config_change",
   "survey",                  # the numbers themselves are in the survey records
   "metadata_correction", "metadata_deletion"

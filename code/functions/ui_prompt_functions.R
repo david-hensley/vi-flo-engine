@@ -98,6 +98,14 @@ ui_select_from_menu <- function(prompt, options, allow_quit = TRUE,
     }, error = function(e) list(watersheds = NULL, groups = NULL))
   }
 
+  # A station list can also be answered by typing the station: in a list of
+  # forty, the number means scrolling to find it, and the id is already known.
+  # The whole id, or as much of it as names one station - "dor1_w" - and a
+  # retired station behind the extra key is found as well, without showing it
+  station_shaped <- function(opts) length(opts) > 0 &&
+    all(grepl("^[a-z][a-z0-9]*_[a-z0-9]+( \\(.+\\))?$", opts))
+  by_station <- station_shaped(c(base_options, extra_options))
+
   repeat {
     options <- if (showing_extra) c(base_options, extra_options) else base_options
 
@@ -131,10 +139,11 @@ ui_select_from_menu <- function(prompt, options, allow_quit = TRUE,
       cat("\n  ", extra_key, ". ", extra_label, "\n", sep = "")
     }
 
+    what <- if (by_station) "Enter number or station" else "Enter selection"
     if (allow_quit) {
-      cat("\nEnter selection (or 'q' to quit): ")
+      cat("\n", what, " (or 'q' to quit): ", sep = "")
     } else {
-      cat("\nEnter selection: ")
+      cat("\n", what, ": ", sep = "")
     }
     
     selection <- trimws(readline())
@@ -155,6 +164,19 @@ ui_select_from_menu <- function(prompt, options, allow_quit = TRUE,
         return(options[selection_num])
       } else {
         cat("⚠️  Invalid number. Please enter 1-", length(options), "\n", sep = "")
+      }
+    } else if (by_station && nzchar(selection)) {
+      every <- unique(c(base_options, extra_options))
+      ids <- sub(" \\(.*$", "", every)
+      typed <- tolower(selection)
+      hit <- which(ids == typed)
+      if (length(hit) == 0) hit <- which(startsWith(ids, typed))
+      if (length(hit) == 1) return(every[hit])
+      if (length(hit) > 1) {
+        cat("\u26a0\ufe0f  '", selection, "' could be ", paste(ids[hit], collapse = ", "),
+            " - type more of it\n", sep = "")
+      } else {
+        cat("\u26a0\ufe0f  No station '", selection, "' here - enter a number or a station\n", sep = "")
       }
     } else {
       cat("⚠️  Please enter a number\n")

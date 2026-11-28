@@ -39,7 +39,7 @@ PENDING_STAGE_LABELS <- c(
   awaiting_shuttle_drop = "readout folder not yet filed",
   awaiting_temp_csv     = "CSV not yet exported",
   awaiting_rename       = "file not yet archived",
-  awaiting_cloud_upload = "not yet uploaded to ZentraCloud"
+  awaiting_cloud_upload = "not yet on ZentraCloud"
 )
 
 # The table's columns, as TABLE_SCHEMA has them - written out here because
@@ -263,3 +263,86 @@ check_pending <- function(stale_days = 14, verbose = TRUE) {
 
   invisible(pending)
 }
+
+
+#### Uploads that reach ZentraCloud by themselves ####
+
+#' ZentraCloud's device list, or NULL if it cannot be reached
+#'
+#' With each logger's newest reading. One call answers for every logger, so
+#' whatever needs several asks once.
+#'
+#' @return Data frame from zc_list_devices(), or NULL
+cloud_devices <- function() {
+  tryCatch(zc_call("zc_list_devices", expand = "max_min_timestamp"),
+           error = function(e) NULL)
+}
+
+
+#' The newest reading ZentraCloud holds for a logger
+#'
+#' @param device_serial Character
+#' @param devices Data frame from cloud_devices(), or NULL to ask
+#' @return POSIXct, NA if ZentraCloud holds nothing for it; attribute
+#'   "reached" FALSE when ZentraCloud could not be asked at all
+cloud_latest <- function(device_serial, devices = NULL) {
+  if (is.null(devices)) devices <- cloud_devices()
+  if (is.null(devices)) return(structure(as.POSIXct(NA), reached = FALSE))
+  t <- devices$last_measurement[match(device_serial, devices$device_id)]
+  structure(as.POSIXct(t), reached = TRUE)
+}
+
+
+#' Whether a visit's offload has reached ZentraCloud
+#'
+#' A phone offload uploads the logger's readings up to the moment of the
+#' offload, so a newest reading from the visit's day or later means they are
+#' there. The visit is a date, so the day starts at midnight, project time.
+#'
+#' @param latest POSIXct from cloud_latest()
+#' @param visit_date Date, or text a date can be read from
+#' @return TRUE, FALSE, or NA when ZentraCloud could not be asked
+cloud_has_visit <- function(latest, visit_date) {
+  if (isFALSE(attr(latest, "reached"))) return(NA)
+  if (is.na(latest)) return(FALSE)
+  as.numeric(latest) >= as.numeric(as.POSIXct(paste(as.Date(visit_date), "00:00:00"), tz = PROJECT_TZ))
+}
+
+
+#' Clears the waiting-for-the-cloud tasks whose readings have arrived
+#'
+#' The reminder used to wait for someone to say the upload had happened. A
+#' phone uploads by itself once it has a signal, often before anyone thinks
+#' to check, so the reminder now checks ZentraCloud instead and goes away on
+#' its own. Asks ZentraCloud only when there is such a task, and changes
+#' nothing when it cannot be reached.
+#'
+#' @param devices Data frame from cloud_devices(), or NULL to ask
+#' @param verbose Logical. Say what was cleared
+#' @return Invisibly, the rows cleared
+clear_arrived_uploads <- function(devices = NULL, verbose = TRUE) {
+  pending <- load_pending_ingest()
+  waiting <- pending[pending$stage %in% "awaiting_cloud_upload", , drop = FALSE]
+  if (nrow(waiting) == 0) return(invisible(waiting[0, , drop = FALSE]))
+  if (is.null(devices)) devices <- cloud_devices()
+  if (is.null(devices)) return(invisible(waiting[0, , drop = FALSE]))
+
+  meta <- load_zentra_metadata()
+  done <- logical(nrow(waiting))
+  for (i in seq_len(nrow(waiting))) {
+    sn <- meta$device_serial[match(waiting$unique_id[i], meta$unique_id)]
+    if (is.na(sn)) next
+    if (isTRUE(cloud_has_visit(cloud_latest(sn, devices), waiting$field_visit_date[i]))) {
+      if (isTRUE(clear_pending_ingest(waiting$station_id[i], sn))) {
+        done[i] <- TRUE
+        if (verbose) {
+          cat("  \u2713 ", waiting$station_id[i], " ", device_display_name(sn, meta, waiting$station_id[i]),
+              ": the offload of ", format(as.Date(waiting$field_visit_date[i])),
+              " has reached ZentraCloud - cleared\n", sep = "")
+        }
+      }
+    }
+  }
+  invisible(waiting[done, , drop = FALSE])
+}
+

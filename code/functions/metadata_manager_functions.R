@@ -184,6 +184,9 @@ ui_log_maintenance <- function(prefill_station = NULL, prefill_device = NULL,
   } else {
     cat("✓ Status unchanged:", current_status, "\n")
   }
+  also_status <- if (new_status != current_status) {
+    ask_status_elsewhere(device_serial, station_id, new_status)
+  } else character(0)
   
   #### 8 - Logger settings, at a relaunch
   # Relaunching is the only moment a HOBO's name and interval can change, and
@@ -239,6 +242,9 @@ ui_log_maintenance <- function(prefill_station = NULL, prefill_device = NULL,
   cat("  Logged by:", logged_by, "\n")
   if (new_status != current_status) {
     cat("  Status change: ", current_status, " \u2192 ", new_status, "\n", sep = "")
+    if (length(also_status) > 0) {
+      cat("  Also at: ", paste(also_status, collapse = ", "), "\n", sep = "")
+    }
   } else {
     cat("  Status: ", current_status, " (unchanged)\n", sep = "")
   }
@@ -272,9 +278,14 @@ ui_log_maintenance <- function(prefill_station = NULL, prefill_device = NULL,
     if (!isTRUE(out)) return(out)
     out <- update_last_visit(station_id, field_visit_date)
     if (!isTRUE(out)) return(out)
+    # A status change is its own entry, as a rename is - and at each station
+    # the logger serves that was asked to change with it
     if (new_status != current_status) {
-      out <- update_device_status(device_serial, new_status, station_id = station_id)
-      if (!isTRUE(out)) return(out)
+      for (st in c(station_id, also_status)) {
+        out <- save_status_change(device_serial, st, new_status, field_visit_date, logged_by,
+                                  note = if (st != station_id) paste0("Changed with ", station_id))
+        if (!isTRUE(out)) return(out)
+      }
     }
     if (!is.null(new_name) || !is.null(new_interval)) {
       meta_now <- load_zentra_metadata()
@@ -308,7 +319,11 @@ ui_log_maintenance <- function(prefill_station = NULL, prefill_device = NULL,
   }
   cat("✓ Maintenance entry logged\n")
   cat("✓ Updated last_visit\n")
-  if (new_status != current_status) cat("✓ Updated status to:", new_status, "\n")
+  if (new_status != current_status) {
+    cat("\u2713 Updated status to: ", new_status,
+        if (length(also_status) > 0) paste0(", here and at ", paste(also_status, collapse = ", ")),
+        " (logged)\n", sep = "")
+  }
   if (!is.null(new_name)) cat("\u2713 Name: ", blank_or_value(old_name), " -> ", new_name,
                               " (rename logged)\n", sep = "")
   if (!is.null(new_interval)) cat("\u2713 Interval: ", blank_or_value(old_interval), " -> ",
@@ -334,7 +349,7 @@ ui_log_maintenance <- function(prefill_station = NULL, prefill_device = NULL,
 #' Logs manual data download (for HOBO or local Zentra devices)
 #' Simpler than routine maintenance - focused on download event
 #' @return List with device_serial, station_id, or NULL if quit
-ui_log_download <- function() {
+ui_log_download <- function(devices = NULL) {
   cat("\n============================================\n")
   cat("  Manual Download Logger\n")
   cat("============================================\n\n")
@@ -405,6 +420,24 @@ ui_log_download <- function() {
     NULL
   }
 
+  #### How a local station's data came off ####
+  # It decides what happens next. A phone offload uploads to ZentraCloud by
+  # itself once the phone has a signal, so ZentraCloud is asked rather than
+  # the person; a cable offload sits on a computer until someone uploads it.
+  # The answer is also what the details would say, so it fills them in
+  offload <- NA_character_
+  if (nrow(this_dev) > 0 && tolower(this_dev$status[1]) == "local") {
+    how <- ui_select_from_menu("How did the data come off?",
+                               c("Bluetooth to a phone", "Cable to a computer"))
+    if (is.null(how)) {
+      cat("\u274c Canceled\n")
+      return(NULL)
+    }
+    offload <- if (grepl("^Bluetooth", how)) "phone" else "cable"
+    default_details <- how
+    cat("\u2713 Offloaded: ", how, "\n", sep = "")
+  }
+
   cat("\nEnter download details (one line):\n")
   cat("  Describe the DOWNLOAD only - how the data came off, and anything\n")
   cat("  that bears on reading the record.\n")
@@ -465,6 +498,26 @@ ui_log_download <- function() {
   } else {
     cat("✓ Updated last_visit\n")
   }
+
+  #### 9 - A logger serving another station too ####
+  # One download, but each station keeps its own complete record: a soil
+  # station may outlive the weather station it shares a ZL6 with, and its log
+  # should not depend on the other's
+  for (other in logger_other_stations(device_serial, station_id)) {
+    also <- ui_yes_no(paste0("\nThis logger also serves ", other,
+                             ". Log the download there too, with the same date,\ndetails and person?"),
+                      allow_quit = FALSE)
+    if (also != "Y") next
+    r <- create_maintenance_entry(field_visit_date = field_visit_date, station_id = other,
+                                  device_serial = device_serial, action_type = "download",
+                                  details = details, logged_by = logged_by)
+    if (!isTRUE(r)) {
+      cat("\u26a0\ufe0f  Not logged at ", other, ": ", r, "\n", sep = "")
+      next
+    }
+    v <- update_last_visit(other, field_visit_date)
+    cat("\u2713 Logged at ", other, if (isTRUE(v)) ", and its last visit updated", "\n", sep = "")
+  }
   
   # The download itself is recorded in download_log.csv when the file is
   # archived; the device table keeps no copy of when it happened
@@ -478,11 +531,26 @@ ui_log_download <- function() {
   # Note the metadata review below is NOT skipped for manual stations: it
   # asserts the record is accurate, which matters for attribution whatever
   # route the data took to get here.
-  if (device_status == "local") {
-    # Local stations reach ZentraCloud, but only because someone offloads on
-    # site and uploads afterwards. Until that upload happens the data exists
-    # nowhere but the field device, and there is no point approving a download
-    # of data the cloud does not have yet.
+  if (device_status == "local" && identical(offload, "phone")) {
+    # Asked of ZentraCloud, not the person: the phone uploads by itself, often
+    # before anyone thinks to check. Not there yet - or no way to ask - and
+    # the visit waits for the cloud, a reminder that clears itself
+    cat("\n--- CLOUD UPLOAD ---\n\n")
+    arrived <- cloud_has_visit(cloud_latest(device_serial, devices), field_visit_date)
+    if (isTRUE(arrived)) {
+      cat("\u2713 ZentraCloud has readings from the visit - the phone has uploaded them\n")
+    } else {
+      cat(if (is.na(arrived)) "ZentraCloud could not be reached to check.\n"
+          else "ZentraCloud has no readings from the visit yet.\n")
+      add_pending_ingest(station_id, device_serial, field_visit_date,
+                         logged_by, "awaiting_cloud_upload",
+                         notes = "Offloaded to a phone, not yet on ZentraCloud")
+      cat("\u2713 Recorded as waiting for the cloud. It clears itself once the\n")
+      cat("  readings arrive - the phone uploads them when it has a signal.\n")
+    }
+  } else if (device_status == "local") {
+    # A cable offload sits on a computer until someone uploads it. Never yet
+    # done; designed properly the first time it is
     cat("\n--- CLOUD UPLOAD ---\n\n")
     cat("This station is out of cellular service, so its data reaches\n")
     cat("ZentraCloud only when you upload what you offloaded on site.\n\n")
@@ -535,6 +603,88 @@ ui_log_download <- function() {
     logged_by        = logged_by
   ))
 }
+
+#' A status changed, seen from the desk - no visit
+#'
+#' A logger set to local after a look at ZentraCloud, or found broken from its
+#' readings, has changed status with nobody at the station. Routine
+#' maintenance asks when the field was visited and moves the visit date; this
+#' records the change, logs it, offers it at the logger's other station, and
+#' moves no visit date. Dated today.
+#'
+#' A change, not a correction: "Correct device details" fixes a record that
+#' was wrong, and logs nothing that happened.
+#'
+#' @return TRUE when saved, NULL if canceled
+ui_change_status_desk <- function() {
+  cat("\n============================================\n")
+  cat("  Status Changed - Seen From the Desk\n")
+  cat("============================================\n\n")
+  cat("For a change noticed without a visit - a logger out of cellular\n")
+  cat("service, found broken from its readings, or back online. Logged as\n")
+  cat("of today; the station's last visit stays as it was.\n\n")
+  cancel <- function() { cat("\u274c Canceled - nothing saved\n"); NULL }
+
+  live <- get_station_list()
+  options <- vapply(live, function(st) paste0(st$station_id, " (", st$label, ")"),
+                    character(1), USE.NAMES = FALSE)
+  pick <- ui_select_from_menu("Select station:", options)
+  if (is.null(pick)) return(cancel())
+  station_id <- sub(" \\(.*\\)$", "", pick)
+  devs <- get_active_devices_or_notify(station_id, "a status change")
+  if (is.null(devs)) return(NULL)
+  devs <- order_devices_by_role(devs)
+  labels <- vapply(seq_len(nrow(devs)), function(i) device_label(devs[i, ], with_role = TRUE),
+                   character(1))
+  dpick <- if (nrow(devs) == 1) labels else ui_select_from_menu("Select device:", labels)
+  if (is.null(dpick)) return(cancel())
+  device_serial <- devs$device_serial[match(dpick, labels)]
+  current <- devs$status[match(dpick, labels)]
+  cat("\u2713 Device: ", dpick, "\n", sep = "")
+
+  new_status <- ui_prompt_status_change(current, allow_quit = TRUE)
+  if (is.null(new_status)) return(cancel())
+  if (identical(new_status, current)) {
+    cat("Status unchanged - nothing to record\n")
+    return(NULL)
+  }
+  also <- ask_status_elsewhere(device_serial, station_id, new_status)
+
+  cat("\nWhat was seen (one line, e.g. 'silent on ZentraCloud since 20 Nov'):\n")
+  note <- trimws(readline())
+  logged_by <- ui_ask_whois_logging()
+  today <- local_date(Sys.time())
+
+  cat("\n============================================\n")
+  cat("Ready to record:\n")
+  cat("  Date:      ", format(today), " (from the desk - no visit)\n", sep = "")
+  cat("  Station:   ", station_id, if (length(also)) paste0(", and ", paste(also, collapse = ", ")), "\n", sep = "")
+  cat("  Device:    ", dpick, "\n", sep = "")
+  cat("  Status:    ", current, " \u2192 ", new_status, "\n", sep = "")
+  if (nzchar(note)) cat("  Note:      ", note, "\n", sep = "")
+  cat("  Logged by: ", logged_by, "\n", sep = "")
+  cat("============================================\n\n")
+  if (ui_yes_no("Confirm?", allow_quit = FALSE) != "Y") return(cancel())
+
+  result <- tryCatch(with_metadata_change("recording a status change", local({
+    for (st in c(station_id, also)) {
+      out <- save_status_change(device_serial, st, new_status, today, logged_by,
+                                note = paste(c(if (nzchar(note)) note,
+                                               if (st != station_id) paste0("Changed with ", station_id),
+                                               "From the desk"), collapse = ". "))
+      if (!isTRUE(out)) return(out)
+    }
+    TRUE
+  })), error = function(e) conditionMessage(e))
+  if (!isTRUE(result)) {
+    cat("\u274c Not saved - ", result, "\n   Nothing was changed.\n", sep = "")
+    return(NULL)
+  }
+  cat("\u2713 Status ", current, " \u2192 ", new_status, " at ",
+      paste(c(station_id, also), collapse = " and "), ", logged\n", sep = "")
+  invisible(TRUE)
+}
+
 
 #' Interactive explanation of readings that belong to no station
 #'
@@ -6299,6 +6449,11 @@ ui_resume_pending_ingest <- function() {
 
   #### A cloud upload is not an ingest - it just needs confirming ####
   if (row$stage == "awaiting_cloud_upload") {
+    if (isTRUE(cloud_has_visit(cloud_latest(dev$device_serial), row$field_visit_date))) {
+      clear_pending_ingest(row$station_id, dev$device_serial)
+      cat("\u2713 ZentraCloud has the readings from that visit - task cleared\n\n")
+      return(invisible(TRUE))
+    }
     cat("This station was offloaded on site but the data has not yet been\n")
     cat("uploaded to ZentraCloud.\n\n")
 
@@ -6407,6 +6562,10 @@ metadata_manager <- function() {
   entries_at_start <- tryCatch(nrow(load_maintenance_log()),
                                error = function(e) NA_integer_)
 
+  # An offload waiting for the cloud clears itself once its readings arrive.
+  # Once on opening, not at every return to the menu: it asks ZentraCloud
+  tryCatch(clear_arrived_uploads(), error = function(e) NULL)
+
   # A workflow that fails - a refused save, a file that will not read - comes
   # back to the menu saying why, rather than ending the session. What it had
   # already saved stays saved; a change of several saves is put back whole
@@ -6499,6 +6658,7 @@ metadata_manager_menu <- function(entries_at_start) {
         cat("  7. Station decommissioned (entire station shut down)\n")
         cat("  8. Field survey - sensor heights, falls, reach, GNSS elevation\n")
         cat("  9. Correct device details (model, name, role, interval, dates, coords)\n")
+        cat(" 10. Status changed, seen from the desk (no visit)\n")
         cat("  q. Back to main menu\n")
         cat("\nEnter selection: ")
         
@@ -6737,6 +6897,12 @@ metadata_manager_menu <- function(entries_at_start) {
         ### Option 9: Correct device details
         else if (work_choice == "9") {
           ui_correct_device_details()
+          next
+        }
+
+        ### Option 10: A status change with no visit
+        else if (work_choice == "10") {
+          ui_change_status_desk()
           next
         }
         

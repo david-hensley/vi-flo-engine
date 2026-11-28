@@ -1892,3 +1892,79 @@ record_confirmed_from <- function(station_id) {
 }
 
 
+#' The other stations a logger is serving now
+#'
+#' A ZL6 shared by a weather and a soil moisture station is one logger with a
+#' current row at each. A download, or a status - which is the logger's, not
+#' the station's - belongs to both, and each station keeps its own record.
+#'
+#' @param device_serial Character
+#' @param station_id Character. The station being worked on, left out
+#' @param metadata Data frame of device rows, or NULL to read
+#' @return Character station ids, possibly none
+logger_other_stations <- function(device_serial, station_id, metadata = NULL) {
+  if (is.null(metadata)) metadata <- load_zentra_metadata()
+  rows <- metadata$device_serial == device_serial & metadata$station_id != station_id &
+    !tolower(metadata$status) %in% TERMINAL_STATUSES
+  sort(unique(metadata$station_id[rows]))
+}
+
+
+#' A logger's working status changed at one station: saved and logged
+#'
+#' The status, and a status_change entry saying what it was and what it
+#' became - so the log, not only the device table, records when a logger went
+#' out of cellular service or was found broken. Moves no visit date: a
+#' status can change at a desk, from a look at ZentraCloud, and a field visit
+#' logged alongside it moves the date itself.
+#'
+#' Called inside with_metadata_change() by the workflows, so the status and
+#' its entry are saved together or not at all.
+#'
+#' @param device_serial,station_id The logger, and the station whose row it is
+#' @param new_status One of ACTIVE_STATUSES
+#' @param date Date of the change
+#' @param logged_by Initials
+#' @param note Character, appended to the entry, or NULL
+#' @return TRUE, or a message saying why not
+save_status_change <- function(device_serial, station_id, new_status, date, logged_by,
+                               note = NULL) {
+  meta <- load_zentra_metadata()
+  row <- meta[meta$device_serial == device_serial & meta$station_id == station_id &
+                !tolower(meta$status) %in% TERMINAL_STATUSES, , drop = FALSE]
+  if (nrow(row) == 0) return(paste0("logger ", device_serial, " has no current row at ", station_id))
+  old <- row$status[1]
+  out <- update_device_status(device_serial, new_status, station_id = station_id)
+  if (!isTRUE(out)) return(out)
+  create_maintenance_entry(
+    field_visit_date = date, station_id = station_id, device_serial = device_serial,
+    action_type = "status_change",
+    details = paste0("Status ", old, " -> ", new_status,
+                     if (!is.null(note) && nzchar(note)) paste0(". ", note)),
+    logged_by = logged_by)
+}
+
+
+#' Asks whether a status change applies at the logger's other stations too
+#'
+#' The status is the logger's: a ZL6 out of cellular service is out for both
+#' the stations it serves. Offered for each other station not already at the
+#' new status.
+#'
+#' @param device_serial,station_id The logger, and the station being worked on
+#' @param new_status The status it is changing to
+#' @return Character station ids to change as well
+ask_status_elsewhere <- function(device_serial, station_id, new_status) {
+  meta <- load_zentra_metadata()
+  also <- character(0)
+  for (other in logger_other_stations(device_serial, station_id, meta)) {
+    st <- meta$status[meta$device_serial == device_serial & meta$station_id == other &
+                        !tolower(meta$status) %in% TERMINAL_STATUSES][1]
+    if (identical(tolower(st), tolower(new_status))) next
+    a <- ui_yes_no(paste0("\nThis logger also serves ", other, " (", st, "), and the status is the\n",
+                          "logger's. Make the same change there?"), allow_quit = FALSE)
+    if (a == "Y") also <- c(also, other)
+  }
+  also
+}
+

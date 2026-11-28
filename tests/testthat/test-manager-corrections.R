@@ -170,10 +170,12 @@ test_that("maintenance at a paired gauge changes the status of the logger chosen
   expect_equal(meta_row("t-0001")$status, "manual")
   expect_equal(meta_row("t-0002")$device_name, "testb2")
 
+  # The visit, then the status change and the rename, each its own entry
   log <- read_log()
-  expect_equal(nrow(log), n_before + 2)
-  expect_equal(log$action_type[n_before + 1:2], c("logger_relaunch", "device_renamed"))
-  expect_true(all(log$unique_id[n_before + 1:2] == "t-0002"))
+  expect_equal(nrow(log), n_before + 3)
+  expect_equal(log$action_type[n_before + 1:3], c("logger_relaunch", "status_change", "device_renamed"))
+  expect_true(all(log$unique_id[n_before + 1:3] == "t-0002"))
+  expect_equal(log$details[n_before + 2], "Status manual -> defunct")
 })
 
 test_that("a relaunch rename of a logger never named is saved, not stopped by the blank name", {

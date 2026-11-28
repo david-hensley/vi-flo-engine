@@ -36,6 +36,8 @@ if (exists("get_session_status")) {
 # be read is reported, not allowed to stop the session from starting - the
 # tools to repair it are loaded, and are needed most exactly then
 if (exists("check_pending")) {
+  # An offload waiting for the cloud clears itself once its readings arrive
+  if (exists("clear_arrived_uploads")) try(clear_arrived_uploads(), silent = TRUE)
   tryCatch(check_pending(), error = function(e) {
     cat("\n  ! Could not list unfinished offloads:\n    ",
         gsub("\n", "\n    ", conditionMessage(e)), "\n\n", sep = "")

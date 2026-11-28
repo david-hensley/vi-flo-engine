@@ -300,13 +300,14 @@ local_newest_release <- function(repo = Sys.getenv("VI_FLO_ENGINE_ROOT")) {
   if (!r$ok) return(NULL)
   tag <- newest_release(trimws(r$out))
   if (is.na(tag)) return(NULL)
-  # The tag's own date when it carries one, the tagged commit's otherwise
-  d <- release_git(c("for-each-ref", shQuote("--format=%(creatordate:iso-strict)"),
+  # The tag's own date when it carries one, the tagged commit's otherwise -
+  # as seconds since 1970, not as text: the text form ends "-04:00" on a
+  # machine in the islands and "Z" on one set to UTC, and reading only the
+  # first left GitHub's test machine with no date at all
+  d <- release_git(c("for-each-ref", shQuote("--format=%(creatordate:unix)"),
                      paste0("refs/tags/", tag)), repo, timeout = 20)
-  when <- if (d$ok && length(d$out) > 0) {
-    as.POSIXct(sub("([+-][0-9]{2}):([0-9]{2})$", "\\1\\2", d$out[1]),
-               format = "%Y-%m-%dT%H:%M:%S%z", tz = "UTC")
-  } else NA
+  secs <- if (d$ok && length(d$out) > 0) suppressWarnings(as.numeric(d$out[1])) else NA
+  when <- as.POSIXct(secs, origin = "1970-01-01", tz = "UTC")
   list(tag = tag, when = when)
 }
 
