@@ -52,6 +52,42 @@ All notable changes to the VI-FLO Engine project are documented here.
   different content stops it with nothing written. Run twice, it does
   nothing; with Box out of reach, it does the rest and finishes Box next time.
   `default_datamap.csv` has the new folder, so a new setup starts with it
+- **The weekly job runs the newest release, not the newest commit.** Until
+  now it ran whatever was on main, so a change to Product 2's code rebuilt the
+  files it touched the next Monday, whether or not the change was finished.
+  The engine folder's `download_job.R` now only hands over:
+  `run_job_from_release()`, in the new `release_functions.R`, asks GitHub for
+  its newest release tag, clones that tag alone into a temporary folder, and
+  runs the same job from there as a separate R process - `VI_FLO_ENGINE_ROOT`
+  pointing at the copy, `VI_FLO_RELEASE` naming the tag - then deletes the
+  copy. The engine folder is never switched to an old release, so code is
+  still written and committed on the machine that runs the job. Before
+  running, it waits a few seconds and checks every file in the release
+  arrived, since Windows Defender has flagged this repository and a file it
+  quarantines would simply be missing; and it checks every metadata table's
+  columns against the release's own schema, since a release meeting a table
+  in a newer shape cannot read it. Anything that stops it - GitHub out of
+  reach, no tag, a missing file, a table the release cannot read - is printed,
+  written to `run_log.csv` as a failed run beginning "Not run:", and shown in
+  the next session's report; that week nothing is downloaded, and the
+  catch-up prompt, which counts only runs that succeeded, offers one. Nothing
+  about the scheduled task or its `.bat` files changed: a batch file pulled
+  over while it runs can execute garbage, and the handover works from either
+  way of starting the job. The first release run is v2.9.0, which knows
+  nothing of releases and runs as it always has.
+  `run_job_from_release(check_only = TRUE)` makes the copy and runs every
+  check, then stops before the job, logging nothing - to try it on a machine,
+  or to see what antivirus does to the copy
+- Each Product 2 manifest row names the release that built it, in a new
+  `engine_release` column beside the commit in `engine`, blank for a build
+  run by hand. The column is added inside `build_p2()`, so the first release
+  that carries it rebuilds every file once - v2.10.0, which rebuilds them all
+  for coordinates in any case
+- The session report gives a failed run's message under its date, not just
+  "failed"
+- `SCHEDULING.md` gives the scheduled task's action as `run_download_job.bat`,
+  as it has been since the wrapper was added, says which code the job runs,
+  and explains each "Not run:" message
 - The end-of-session photo reminder points at the new folder, says one photo
   per station, as found - and on a machine that has not run the move, says
   so rather than showing the old place

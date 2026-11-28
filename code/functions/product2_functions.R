@@ -951,6 +951,18 @@ engine_commit <- function() {
 }
 
 
+#' The release a build runs from, for the manifest
+#'
+#' The weekly job runs from a release copy, which names its tag; a build run
+#' by hand from the engine folder has none, and the commit alone says what
+#' built it.
+#'
+#' @return Character. The tag, or "" outside a release
+build_release <- function() {
+  Sys.getenv("VI_FLO_RELEASE")
+}
+
+
 #### Fingerprints: has anything a station-year depends on changed? ####
 
 # The manifest's variable for a station-year built and found empty
@@ -1327,6 +1339,7 @@ build_p2 <- function(stations = NULL, years = NULL, quiet = FALSE, print_report 
             inputs       = paste(sort(basename(files)), collapse = "; "),
             metadata_fingerprint = fp$metadata, ports_fingerprint = fp$ports,
             engine       = eng$commit,
+            engine_release = build_release(),
             code_fingerprint = code_fp,
             built_utc    = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "UTC"),
             stringsAsFactors = FALSE)
@@ -1383,7 +1396,7 @@ build_p2 <- function(stations = NULL, years = NULL, quiet = FALSE, print_report 
                                  else "no readings attributed to this station this year",
           inputs = paste(sort(basename(files)), collapse = "; "),
           metadata_fingerprint = fp$metadata, ports_fingerprint = fp$ports,
-          engine = eng$commit, code_fingerprint = code_fp,
+          engine = eng$commit, engine_release = build_release(), code_fingerprint = code_fp,
           built_utc = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "UTC"),
           stringsAsFactors = FALSE)
         manifest <- bind_manifest(manifest, empty)

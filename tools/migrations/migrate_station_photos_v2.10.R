@@ -1,7 +1,7 @@
 ################################################################################
 # migrate_station_photos_v2.10.R
 #
-# APPLIED: (not yet)
+# APPLIED: 2026-11-28, on both machines
 #
 # Moves the station photos out of the metadata, from
 #

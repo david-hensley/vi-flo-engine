@@ -212,6 +212,12 @@ print_session_status <- function(status) {
           if (days < 1) "today" else paste0(round(days), "d ago"), ")",
           if (!identical(r$status, "ok")) paste0("  - ", r$status) else "",
           "\n", sep = "")
+      # Why a run did not succeed, in its own words - most often, since v2.10,
+      # a handover to the release that could not be made
+      if (!identical(r$status, "ok") && !is.null(r$message) && !is.na(r$message) &&
+          nzchar(r$message)) {
+        for (l in strwrap(r$message, width = 58)) cat("                   ", l, "\n", sep = "")
+      }
       if (days > 8) cat("                   the archive is going stale\n")
     }
   }

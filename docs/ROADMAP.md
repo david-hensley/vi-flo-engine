@@ -26,13 +26,13 @@ clock.
   v2.10 goes here, and the sections below hold the detail
   1. Reading the products back and looking at them - `read_product()` and
      `browse_product()` (done)
-  2. The metadata manager, and the weekly job (see *Local stations*,
-     *Station photos* and *Run the weekly job from a release* below)
+  2. The metadata manager, and the weekly job (see *Local stations* and
+     *Station photos* below)
      1. A warning in the launcher when this machine's data differs from Box,
         naming the files, before the menu opens (done)
      2. Station photos moved to `photos/station_photos/`, by a migration run
         once on each machine (done)
-     3. The weekly job run from the newest release tag
+     3. The weekly job run from the newest release tag (done)
      4. A sensor below the bed counted as surveyed - and the same for a
         weather sensor and the ground - with every other reading of a sensor
         height checked for the same one-way reading
@@ -231,31 +231,6 @@ archive together rebuild everything else. It refuses an existing folder and neve
 overwrites anything, and checks the copy before calling it done;
 `check_snapshot()` confirms an old one is still intact. Needs the metadata in
 git and the releases, so it comes last in v2.10.
-
-**Run the weekly job from a release.** Today it runs the newest engine code,
-so a change to Product 2's code means the next run rebuilds the affected files
-on its own. Run from a tagged release instead, rebuilds happen only when a new
-release is tagged - tagging is the deliberate "rebuild now" - and each file
-records which release built it. Early in v2.10, so the job runs v2.9.0 while
-the rest of v2.10 lands on main.
-
-- The job runs the newest release tag on GitHub. Nothing names the release by
-  hand
-- It fetches that tag into a temporary folder, runs from it, and deletes it
-  afterwards. The engine folder on that machine, where code is also written
-  and committed, is never switched to an old release underneath anyone
-- The copy is checked against the tag's own list of files before anything
-  runs. Windows Defender once flagged the repository's download as a trojan,
-  most likely over the `.ps1` and `.bat` scripts in `tools/download`, and a
-  file it quarantines would be missing from the copy. Any file missing is
-  named, as possibly removed by antivirus, and the run stops
-- Whatever stops it - GitHub unreachable, no tag, a missing file - is
-  written to the run log and shown in the next session's report. That week
-  nothing is downloaded rather than run on other code; ZentraCloud keeps 914
-  days, so the next run catches up
-- A change to a metadata table's columns needs a release before any
-  metadata is saved in the new shape, or the job's older code would meet a
-  table it does not know. The job says so in plain words when that happens
 
 ---
 

@@ -1,0 +1,288 @@
+################################################################################
+#                       RUNNING THE WEEKLY JOB FROM A RELEASE                  #
+#                                                                              #
+# The weekly job used to run whatever engine code was newest, so any change    #
+# to Product 2's code rebuilt the affected files on the next Monday, on its    #
+# own. It now runs the newest release tag on GitHub instead: work lands on     #
+# main all week and nothing is rebuilt until a release is tagged. Tagging is   #
+# the deliberate "rebuild now".                                                #
+#                                                                              #
+# The scheduled task still starts download_job.R from the engine folder - the  #
+# one where code is written and committed. That copy only hands over: it       #
+# fetches the release into a temporary folder, checks it, runs the job from    #
+# there, and deletes it. The engine folder is never switched to an old         #
+# release underneath anyone, and nothing about the scheduled task changed.     #
+#                                                                              #
+# Anything that stops the handover - GitHub out of reach, no release, a file   #
+# missing from the copy, metadata the release cannot read - is written to the  #
+# run log and the job stops. That week nothing is downloaded rather than run   #
+# on other code: ZentraCloud keeps 914 days, so the next run catches up.       #
+################################################################################
+
+
+# What a release tag looks like: v2.9.0, v2.10.0, v3.0.0
+RELEASE_TAG_PATTERN <- "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+
+# Set for the job when it runs from a release copy, to the release's tag. Its
+# presence is how the job knows it is the copy and not the engine folder
+RELEASE_ENV <- "VI_FLO_RELEASE"
+
+# Seconds to wait between making the copy and checking it. Windows Defender
+# can quarantine a file a moment after it is written, and a check made too
+# soon would find it still there
+RELEASE_SETTLE_SECONDS <- 5
+
+
+#' Whether this R session is running from a release copy
+#'
+#' @return TRUE or FALSE
+running_from_release <- function() {
+  nzchar(Sys.getenv(RELEASE_ENV))
+}
+
+
+#' The newest of a set of release tags
+#'
+#' Compared as numbers, part by part, so v2.10.0 is newer than v2.9.0 - which
+#' it would not be compared as text. Anything not shaped like a release tag is
+#' ignored.
+#'
+#' @param tags Character
+#' @return Character, one tag, or NA if there is none
+newest_release <- function(tags) {
+  tags <- unique(tags[grepl(RELEASE_TAG_PATTERN, tags)])
+  if (length(tags) == 0) return(NA_character_)
+  parts <- do.call(rbind, lapply(strsplit(sub("^v", "", tags), ".", fixed = TRUE), as.integer))
+  tags[order(parts[, 1], parts[, 2], parts[, 3], decreasing = TRUE)][1]
+}
+
+
+#' Runs git, returning its output and whether it succeeded
+#'
+#' Unlike git_run(), which answers quietly with NULL, this keeps git's own
+#' words, so a failure can be reported as git put it.
+#'
+#' @param args Character vector
+#' @param repo Character. Run inside this folder, or NULL
+#' @param timeout Numeric seconds
+#' @return List: ok, out
+release_git <- function(args, repo = NULL, timeout = 300) {
+  if (!nzchar(Sys.which("git"))) return(list(ok = FALSE, out = "git is not on PATH"))
+  if (!is.null(repo)) args <- c("-C", shQuote(repo), args)
+  out <- tryCatch(
+    suppressWarnings(system2("git", args, stdout = TRUE, stderr = TRUE, timeout = timeout)),
+    error = function(e) conditionMessage(e))
+  status <- attr(out, "status")
+  list(ok = is.null(status) || status == 0, out = as.character(out))
+}
+
+
+#' The release tags on GitHub, and the newest of them
+#'
+#' Asked of GitHub itself, through the engine folder's remote, so a tag made
+#' on the other machine counts the moment it is pushed.
+#'
+#' @param repo Character. The engine folder
+#' @return List: ok, tag, url, problem
+remote_newest_release <- function(repo) {
+  url <- release_git(c("remote", "get-url", "origin"), repo)
+  if (!url$ok || length(url$out) == 0) {
+    return(list(ok = FALSE, problem = paste0("the engine folder has no GitHub remote (",
+                                             paste(url$out, collapse = " "), ")")))
+  }
+  url <- trimws(url$out[1])
+  r <- release_git(c("ls-remote", "--tags", "--refs", shQuote(url)), timeout = 60)
+  if (!r$ok) {
+    return(list(ok = FALSE, url = url,
+                problem = paste0("GitHub could not be reached: ",
+                                 paste(utils::tail(r$out, 2), collapse = " "))))
+  }
+  tags <- sub("^.*refs/tags/", "", grep("refs/tags/", r$out, value = TRUE))
+  tag <- newest_release(tags)
+  if (is.na(tag)) {
+    return(list(ok = FALSE, url = url, problem = "GitHub has no release tag (vX.Y.Z)"))
+  }
+  list(ok = TRUE, tag = tag, url = url, problem = NA_character_)
+}
+
+
+#' Copies one release from GitHub into a folder
+#'
+#' A shallow clone of the tag alone: a few seconds, and a real git checkout,
+#' so a build from it can name the commit it was built from.
+#'
+#' @param url Character. The repository
+#' @param tag Character
+#' @param dest Character. A folder that does not exist yet
+#' @return List: ok, problem
+make_release_copy <- function(url, tag, dest) {
+  r <- release_git(c("-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1",
+                     "--branch", shQuote(tag), shQuote(url), shQuote(dest)))
+  if (!r$ok) {
+    return(list(ok = FALSE, problem = paste0(
+      "the release could not be copied from GitHub: ", paste(utils::tail(r$out, 3), collapse = " "),
+      " - if git says a file could not be written, antivirus may have blocked it")))
+  }
+  list(ok = TRUE, problem = NA_character_)
+}
+
+
+#' Files the release holds that its copy does not
+#'
+#' Compared against the release's own list of files, from git, so nothing has
+#' to be listed by hand. A file missing after a clone that git reported as
+#' complete has almost certainly been taken by antivirus: Windows Defender
+#' once flagged this repository's download as a trojan, most likely over the
+#' .ps1 and .bat scripts in tools/download.
+#'
+#' @param dest Character. The release copy
+#' @return Character. Missing paths, relative to the copy; empty if none. NA
+#'   if the release's file list could not be read
+release_copy_missing <- function(dest) {
+  r <- release_git(c("ls-tree", "-r", "--name-only", "HEAD"), dest)
+  if (!r$ok) return(NA_character_)
+  files <- r$out[nzchar(r$out)]
+  files[!file.exists(file.path(dest, files))]
+}
+
+
+#' Metadata tables whose columns the release does not know
+#'
+#' A release reads the metadata through its own schema, and refuses a table
+#' whose header is not exactly what it expects. A change to a table's columns
+#' therefore needs a release before any metadata is saved in the new shape -
+#' otherwise the job's older code meets a table it cannot read. Checked here,
+#' before the job starts, so it is said once, in plain words, rather than as
+#' an error from deep inside a download.
+#'
+#' @param dest Character. The release copy
+#' @param meta_dir Character. The metadata folder
+#' @return Character. One line per table that differs; empty if none
+release_schema_problems <- function(dest, meta_dir = wds("meta_internal")) {
+  env <- new.env()
+  ok <- tryCatch({
+    sys.source(file.path(dest, "code", "functions", "table_functions.R"), envir = env)
+    TRUE
+  }, error = function(e) FALSE)
+  if (!ok || !exists("TABLE_SCHEMA", envir = env, inherits = FALSE)) {
+    return("the release's table definitions could not be read")
+  }
+  schema <- get("TABLE_SCHEMA", envir = env)
+  out <- character(0)
+  for (name in names(schema)) {
+    path <- file.path(meta_dir, schema[[name]]$file)
+    if (!file.exists(path) || file.size(path) == 0) next
+    header <- names(utils::read.csv(path, nrows = 0, check.names = FALSE))
+    expected <- names(schema[[name]]$columns)
+    if (!identical(header, expected)) {
+      new <- setdiff(header, expected); gone <- setdiff(expected, header)
+      out <- c(out, paste0(schema[[name]]$file, ": ",
+                           paste(c(if (length(new)) paste("not in the release:", paste(new, collapse = ", ")),
+                                   if (length(gone)) paste("missing:", paste(gone, collapse = ", ")),
+                                   if (!length(new) && !length(gone)) "columns in a different order"),
+                                 collapse = "; ")))
+    }
+  }
+  out
+}
+
+
+#' Writes a run log row for a job that could not start
+#'
+#' The catch-up prompt counts only runs that succeeded, so a failed handover
+#' still prompts a download when a person is next at the keyboard; and the
+#' next session's report shows the row's message.
+#'
+#' @param problem Character
+#' @return Invisible TRUE
+release_log_failure <- function(problem) {
+  now <- Sys.time()
+  stamp <- format(now, "%Y-%m-%d %H:%M:%S", tz = "UTC")
+  try(append_rows("run_log", data.frame(
+    run_id = format(now, "%Y%m%dT%H%M%S", tz = "UTC"),
+    started_utc = stamp, finished_utc = stamp, job = "zentra_download",
+    status = "failed", message = substr(paste("Not run:", problem), 1, 300),
+    machine = unname(Sys.info()[["nodename"]]), stringsAsFactors = FALSE)), silent = TRUE)
+  invisible(TRUE)
+}
+
+
+#' Runs a job script from the newest release, in a temporary copy
+#'
+#' The engine folder's job calls this and exits with what it returns. The
+#' release's job runs as a separate R process, with VI_FLO_ENGINE_ROOT
+#' pointing at the copy and VI_FLO_RELEASE naming the tag; its output appears
+#' as it runs, and its exit status becomes this one's.
+#'
+#' @param script Character. The job script, relative to the engine root
+#' @param repo Character. The engine folder
+#' @param keep Logical. Leave the copy in place afterwards - for tests
+#' @param check_only Logical. Make the copy and run every check, then stop
+#'   before the job - nothing downloaded, nothing logged. To try the handover
+#'   on a machine, or to see what antivirus is doing to it
+#' @return Integer exit status: the job's, or 1 if it could not be started.
+#'   With check_only, 0 if every check passed
+run_job_from_release <- function(script = file.path("code", "jobs", "download_job.R"),
+                                 repo = Sys.getenv("VI_FLO_ENGINE_ROOT"), keep = FALSE,
+                                 check_only = FALSE) {
+  fail <- function(problem) {
+    cat("X ", problem, "\n", sep = "")
+    if (check_only) return(1L)
+    cat("  Nothing was downloaded this week. ZentraCloud keeps 914 days, so the\n")
+    cat("  next run catches up.\n\n")
+    release_log_failure(problem)
+    1L
+  }
+
+  cat("Engine - finding the newest release on GitHub\n")
+  rel <- remote_newest_release(repo)
+  if (!rel$ok) return(fail(rel$problem))
+
+  dest <- file.path(tempdir(), paste0("vi-flo-engine_", rel$tag, "_", format(Sys.time(), "%H%M%S")))
+  if (!keep) on.exit(unlink(dest, recursive = TRUE, force = TRUE), add = TRUE)
+
+  cat("  copying ", rel$tag, "\n", sep = "")
+  made <- make_release_copy(rel$url, rel$tag, dest)
+  if (!made$ok) return(fail(made$problem))
+
+  Sys.sleep(getOption("viflo.release_settle", RELEASE_SETTLE_SECONDS))
+  missing <- release_copy_missing(dest)
+  if (length(missing) == 1 && is.na(missing)) {
+    return(fail(paste0("the copy of ", rel$tag, " could not be checked against its file list")))
+  }
+  if (length(missing) > 0) {
+    return(fail(paste0(length(missing), " file(s) missing from the copy of ", rel$tag,
+                       ", possibly removed by antivirus: ", paste(missing, collapse = ", "))))
+  }
+
+  schema <- release_schema_problems(dest)
+  if (length(schema) > 0) {
+    return(fail(paste0("the metadata has columns ", rel$tag, " does not know - tag a new ",
+                       "release before the job can read it. ", paste(schema, collapse = " | "))))
+  }
+
+  job <- file.path(dest, script)
+  if (!file.exists(job)) return(fail(paste0(rel$tag, " has no ", script)))
+
+  commit <- release_git(c("rev-parse", "--short", "HEAD"), dest)
+  label <- paste0(rel$tag, if (commit$ok) paste0(" (", commit$out[1], ")"))
+  if (check_only) {
+    cat("  + every file arrived, and the metadata is readable by ", rel$tag, "\n", sep = "")
+    cat("  + the job would run ", label, " - stopping here, as asked\n\n", sep = "")
+    return(0L)
+  }
+  cat("  + running ", label, "\n\n", sep = "")
+
+  # Inherited by the child process. Set here and put back afterwards, so this
+  # session is left as it was
+  old <- Sys.getenv(c("VI_FLO_ENGINE_ROOT", RELEASE_ENV), unset = NA)
+  on.exit({
+    for (n in names(old)) if (is.na(old[[n]])) Sys.unsetenv(n) else do.call(Sys.setenv, as.list(old[n]))
+  }, add = TRUE, after = FALSE)
+  Sys.setenv(VI_FLO_ENGINE_ROOT = dest)
+  do.call(Sys.setenv, stats::setNames(list(rel$tag), RELEASE_ENV))
+
+  rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
+  status <- system2(rscript, shQuote(job))
+  as.integer(status)
+}
