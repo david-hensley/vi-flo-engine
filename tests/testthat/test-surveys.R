@@ -92,6 +92,42 @@ test_that("survey_needs lists what each current deployment lacks", {
   expect_false(any(grepl("^t-0003 |^t-0008 ", key)))
 })
 
+test_that("a sensor dug in below the bed counts as surveyed, saved as the bed above it", {
+  local_test_root()
+  add_survey_rows(survey_row("zzb_hydro", "t-0007", "2026-11-25", "height_cm", "bed", 6,
+                             relative_to = "sensor", method = "tape"))
+  expect_equal(survey_height("t-0007", "sensor", "t-0007", "bed"), -6)
+  n <- survey_needs()
+  expect_false("t-0007 sensor height" %in% paste(n$unique_id, n$need))
+
+  todo <- get_network_todo(devices = data.frame(device_id = character(0), name = character(0),
+                                                last_measurement = as.POSIXct(character(0))))
+  sv <- todo[todo$type == "survey", ]
+  expect_false("21652379" %in% sv$device)
+})
+
+test_that("a sensor and bed each measured from the rebar count as surveyed", {
+  local_test_root()
+  # The fixture has t-0001's rebar 24.94 cm above its sensor; add the rebar
+  # 40 cm above the bed, and the sensor sits 15.06 cm above the bed
+  add_survey_rows(survey_row("bta2_hydro", "t-0001", "2026-11-25", "height_cm", "rebar", 40,
+                             relative_to = "bed", method = "tape"))
+  expect_equal(survey_height("t-0001", "sensor", "t-0001", "bed"), 15.06)
+  n <- survey_needs()
+  expect_false("t-0001 sensor height" %in% paste(n$unique_id, n$need))
+  # Its partner's sensor is still not joined to its own bed: the chain must
+  # reach t-0002's bed, not t-0001's
+  expect_true("t-0002 sensor height" %in% paste(n$unique_id, n$need))
+})
+
+test_that("a weather station's ground recorded above its sensor counts too", {
+  local_test_root()
+  add_survey_rows(survey_row("zzu_weather", "t-0009", "2026-11-25", "height_cm", "ground", 5,
+                             relative_to = "sensor", method = "tape"))
+  n <- survey_needs()
+  expect_false("t-0009 sensor height" %in% paste(n$unique_id, n$need))
+})
+
 test_that("a secondary with no chain or reach to its primary is listed for both", {
   local_test_root()
   s <- load_surveys()

@@ -35,7 +35,7 @@ clock.
      3. The weekly job run from the newest release tag (done)
      4. A sensor below the bed counted as surveyed - and the same for a
         weather sensor and the ground - with every other reading of a sensor
-        height checked for the same one-way reading
+        height checked for the same one-way reading (done)
      5. Surveys in the view menu
      6. Manual downloads and status changes: a local station's offload asked
         about - Bluetooth to a phone, or a cable to a computer - with
@@ -110,14 +110,6 @@ would spread the date there too. Only a field visit moves it.
 And the view menu, which shows devices, ports, the maintenance log and the
 download log, gains the surveys: sensor heights, falls, reach and GNSS
 elevations, filtered by station and by kind, the way the others are.
-
-A survey is recorded as the higher point above the lower, so a sensor dug
-in below the bed is saved as the bed above the sensor. The to-do list looks
-only for the sensor above the bed, and goes on asking for a survey already
-made - sr1_hydro since November 2026. It should ask `survey_height()`, which
-follows the links both ways and through other points; the same for a
-weather sensor and the ground. Anything else reading a sensor height is
-checked for the same one-way reading at the same time.
 
 The HOBO export is saved as `<device name>.csv`, the name HOBOware offers
 for a `.hobo` file of that name, so it can be saved without typing. The

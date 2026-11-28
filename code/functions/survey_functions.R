@@ -640,6 +640,14 @@ survey_reach <- function(unique_id, ref_id, surveys = NULL) {
 #' measurement. The overflow is surveyed only at some stations, so it is never
 #' listed.
 #'
+#' A height counts however it was recorded. A survey is written as the higher
+#' point above the lower, so a sensor dug in below the bed is saved as the bed
+#' above the sensor - and one measured through the rebar, sensor and bed each
+#' against its top, joins them as surely as a direct tape. Asked of
+#' survey_height(), which follows the links both ways and through other
+#' points; looking only for a row reading "sensor above bed" kept sr1_hydro on
+#' the to-do list after its survey, from November 2026.
+#'
 #' @param metadata Data frame of device_metadata rows, or NULL to read. Only
 #'   rows whose status is not terminal are considered
 #' @param surveys Data frame from load_surveys(), or NULL to read
@@ -658,19 +666,17 @@ survey_needs <- function(metadata = NULL, surveys = NULL) {
       device_name = r$device_name, need = need, detail = detail,
       stringsAsFactors = FALSE)
   }
-  has_direct <- function(uid, point, ref) {
-    any(surveys$unique_id == uid & surveys$quantity == "height_cm" &
-          surveys$point %in% point & surveys$relative_to %in% ref &
-          is.na(surveys$relative_to_id) & !is.na(surveys$value))
+  surveyed <- function(uid, point, ref) {
+    !is.na(survey_height(uid, point, uid, ref, surveys))
   }
 
   for (i in seq_len(nrow(current))) {
     r <- current[i, ]
     type <- tolower(r$station_type)
-    if (type == "weather" && !has_direct(r$unique_id, "sensor", "ground")) {
+    if (type == "weather" && !surveyed(r$unique_id, "sensor", "ground")) {
       add(r, "sensor height", "sensor height above the ground")
     }
-    if (type %in% c("hydro", "pond") && !has_direct(r$unique_id, "sensor", "bed")) {
+    if (type %in% c("hydro", "pond") && !surveyed(r$unique_id, "sensor", "bed")) {
       add(r, "sensor height", "sensor height above the bed")
     }
     role <- tolower(as.character(r$device_role))

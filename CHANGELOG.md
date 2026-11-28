@@ -135,9 +135,43 @@ All notable changes to the VI-FLO Engine project are documented here.
   relocated station's readings say where each was taken - and, in the same
   rebuild, `pressure` renamed `air_pressure`, so the barometer's reading is
   never mistaken for a water-level logger's `abs_pressure`
+- **The to-do list's Product 2 section lists only what is waiting on
+  something.** Since the weekly job runs from a release, a stale station-year
+  is nearly always just its next piece of work - a file downloaded or ingested
+  since the last run, metadata corrected since, or code on main that reaches
+  the job only when a release is tagged - and listing them made a long section
+  of nothing to do, topped by "109 station-years to rebuild because the
+  Product 2 code changed" in every session until the next release.
+  `p2_attention()` keeps two things: a release tagged since the last
+  successful run, in one line, and a station-year that was already stale when
+  the last run started and still is - which means the run's Product 2 step
+  failed or skipped it, and nothing else would say so. "Already stale" goes by
+  when the cause arrived: a new Product 1 file by its download log time,
+  changed metadata or ports by when the file was last written, so a change
+  saved since the run is never an alarm. Stale only because the code changed
+  is never listed. Files on disk the manifest does not list are still shown
+- **NOT REPORTING leaves out loggers whose silence is already known.** A
+  defunct logger is listed under KNOWN BROKEN with the date it was last seen,
+  and a local one is out of cellular service and silent between offloads.
+  ZentraCloud goes on listing a dead logger with its last reading - the
+  known-broken check assumed it did not - so each defunct station appeared
+  twice, and every local one every week. `SILENT_STATUSES`, in the data layer
+  with the other status lists, names the two
 - `run_tests()` runs the test suite: `start.R` defines it, so `start.R` is
   the one line to remember. The long `source()` still works, and GitHub's run
   is unchanged
+
+### Fixed
+- **A sensor below the bed stayed on the to-do list after it was surveyed.**
+  A survey is recorded as the higher point above the lower, so sr1_hydro's
+  sensor, dug in below the bed in November 2026, was saved as the bed above
+  the sensor - and the to-do check looked only for a row reading "sensor above
+  bed". It now asks `survey_height()`, which follows the surveys both ways and
+  through other points, so a height recorded either way round, or chained
+  through the rebar top, counts; the same for a weather sensor and the
+  ground. Every other place that reads a sensor height was checked for the
+  same one-way reading, and none had it: the rest already go through
+  `survey_height()`. The data dictionary says so
 
 ## [v2.9.0] - 2026-11-22
 

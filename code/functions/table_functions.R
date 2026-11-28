@@ -184,6 +184,10 @@ ACTIVE_STATUSES <- c("manual", "online", "local", "defunct")
 TERMINAL_STATUSES <- c("removed", "replaced", "relocated", "decommissioned")
 # The terminal statuses that leave a successor in the old logger's place
 SUCCEEDED_STATUSES <- c("replaced", "relocated")
+# The active statuses whose silence is expected - a defunct logger's because
+# it is known broken, a local one's between offloads - so not reporting is
+# no news
+SILENT_STATUSES <- c("local", "defunct")
 STATUS_MEANINGS <- c(
   manual         = "no cloud at all - data comes off by shuttle or cable",
   online         = "reports to the cloud over a cellular connection",

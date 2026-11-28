@@ -286,3 +286,27 @@ run_job_from_release <- function(script = file.path("code", "jobs", "download_jo
   status <- system2(rscript, shQuote(job))
   as.integer(status)
 }
+
+
+#' The newest release tag this engine folder knows, and when it was made
+#'
+#' Read from the engine folder's own tags, which the sync tool brings down
+#' with every pull - no call to GitHub, so the to-do list stays quick.
+#'
+#' @param repo Character. The engine folder
+#' @return List: tag and when (POSIXct, UTC), or NULL if there is no release
+local_newest_release <- function(repo = Sys.getenv("VI_FLO_ENGINE_ROOT")) {
+  r <- release_git(c("tag", "--list", "v*"), repo, timeout = 20)
+  if (!r$ok) return(NULL)
+  tag <- newest_release(trimws(r$out))
+  if (is.na(tag)) return(NULL)
+  # The tag's own date when it carries one, the tagged commit's otherwise
+  d <- release_git(c("for-each-ref", shQuote("--format=%(creatordate:iso-strict)"),
+                     paste0("refs/tags/", tag)), repo, timeout = 20)
+  when <- if (d$ok && length(d$out) > 0) {
+    as.POSIXct(sub("([+-][0-9]{2}):([0-9]{2})$", "\\1\\2", d$out[1]),
+               format = "%Y-%m-%dT%H:%M:%S%z", tz = "UTC")
+  } else NA
+  list(tag = tag, when = when)
+}
+

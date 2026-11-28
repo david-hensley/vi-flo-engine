@@ -158,16 +158,21 @@ the doctor report names the missing link.
 * `carried_from`: Blank for a measurement made on this deployment. When a logger is replaced and a survey still holds - the same housing, the rebar did not move - the replacement workflow copies the row to the new deployment, keeping its original date and method, and records here the `unique_id` it was copied from. The row then reads truthfully: measured on that date, by that method, on the logger before this one
 * `notes`: Free text - the raw file, conditions, anything worth knowing
 
-What each station type needs, and what the doctor report lists as needing
+What each station type needs, and what the to-do list shows as needing
 survey when the current deployment lacks it - never recorded as missing, and
 cleared by a measurement:
 
 | Station type | Needs |
 |---|---|
-| weather | sensor above ground |
-| hydro | sensor above bed, every logger |
+| weather | the sensor's height relative to the ground |
+| hydro | the sensor's height relative to the bed, every logger |
 | hydro, paired | a chain from each secondary's sensor to the primary's sensor, and a reach to the primary |
-| pond | sensor above bed |
+| pond | the sensor's height relative to the bed |
+
+A height counts however it was recorded: directly or the other way round - a
+sensor dug in below the bed is saved as the bed above the sensor - or chained
+through other points, such as the sensor and the bed each measured from the
+rebar top.
 | vwc | nothing here - sensor depths are per port, `depth_cm` in `zentra_ports.csv` |
 
 The overflow is surveyed only at some hydro stations, so it is never listed as

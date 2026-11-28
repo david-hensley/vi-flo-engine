@@ -111,6 +111,20 @@ last_run <- function() {
 }
 
 
+#' The most recent download run that succeeded
+#'
+#' @return One row of run_log.csv, or NULL
+last_ok_run <- function() {
+  f <- tryCatch(table_path("run_log"), error = function(e) NULL)
+  if (is.null(f) || !file.exists(f)) return(NULL)
+  log <- tryCatch(read_table("run_log", remember = FALSE), error = function(e) NULL)
+  if (is.null(log)) return(NULL)
+  log <- log[log$job %in% "zentra_download" & log$status %in% "ok", , drop = FALSE]
+  if (nrow(log) == 0) return(NULL)
+  log[nrow(log), ]
+}
+
+
 #' Gathers everything worth knowing at session start
 #'
 #' @param fetch Logical. Contact the git remote

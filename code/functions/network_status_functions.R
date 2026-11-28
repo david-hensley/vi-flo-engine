@@ -131,6 +131,13 @@ get_network_todo <- function(devices = NULL) {
       if (nrow(row) == 0 || is.na(row$station_id[1])) next
       station <- row$station_id[1]
 
+      # Silence that is already known. A defunct logger is listed under KNOWN
+      # BROKEN, with the date it was last seen; a local one is out of
+      # cellular service, and silent between offloads by definition.
+      # ZentraCloud goes on listing a dead logger with its last reading, so
+      # without this each appeared twice, or every week for being local
+      if (any(tolower(row$status) %in% SILENT_STATUSES)) next
+
       if (hours > 24 * 7) {
         add(station, sn, "high",
             paste0("no readings for ", round(hours / 24), " days"), "reporting")
@@ -319,8 +326,8 @@ get_network_todo <- function(devices = NULL) {
   }
 
   #### 6b. Known broken, waiting on a visit ####
-  # These do not appear under "not reporting" - the API only lists devices it
-  # can reach, so a dead logger is invisible there. Without this they show up
+  # Listed here and nowhere else: "not reporting" leaves defunct loggers out,
+  # since their silence is already known. Without this they would show up
   # only as a stale review, which reads as paperwork rather than as a station
   # that needs somebody to drive to it.
   broken <- active[tolower(active$status) %in% "defunct", , drop = FALSE]
@@ -410,24 +417,14 @@ get_network_todo <- function(devices = NULL) {
   }
 
   #### 10. Product 2 ####
-  # Station-years that would rebuild, and files on disk the manifest does not
-  # list - left behind by an earlier build, and otherwise seen only when the
-  # next build of that station sweeps them away
-  # A change to the Product 2 code makes every station-year stale at once - a
-  # rebuild, not a hundred separate things to look at - so those are counted
-  # in one line, and only the others listed
-  stale <- tryCatch(p2_stale(), error = function(e) NULL)
-  if (!is.null(stale)) {
-    code <- grepl("code changed", stale$reason)
-    for (k in which(!code)) {
-      add(stale$station_id[k], as.character(stale$year[k]), "low",
-          paste0("stale - ", stale$reason[k]), "product 2")
-    }
-    if (any(code)) {
-      add("(all)", "", "low",
-          paste0(sum(code), " station-year(s) to rebuild because the Product 2 code changed",
-                 " - build_p2_stale()"), "product 2")
-    }
+  # Only what is waiting on something. The weekly job rebuilds whatever is
+  # stale on every run - new files, corrected metadata - and new code reaches
+  # it only through a release, so none of that is anyone's to-do. What is
+  # left: a release tagged since the last run, and anything the last run
+  # should have rebuilt and did not. See p2_attention()
+  p2 <- tryCatch(p2_attention(), error = function(e) NULL)
+  if (!is.null(p2)) {
+    for (k in seq_len(nrow(p2))) add(p2$station[k], p2$device[k], p2$severity[k], p2$issue[k], "product 2")
   }
   loose <- tryCatch(p2_unlisted_files(), error = function(e) character(0))
   for (f in loose) {
@@ -511,7 +508,7 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
     "ports"           = "every device has its ports configured",
     "metadata review" = "every record reviewed recently",
     "validation"      = "metadata valid",
-    "product 2"       = "up to date, and every file in the manifest",
+    "product 2"       = "nothing waiting, and every file in the manifest",
     "not in metadata" = "every logger has a metadata row")
 
   if (nrow(status) == 0 && quiet_if_clean) return(invisible(TRUE))
@@ -716,3 +713,86 @@ print_station_roster <- function(roster = NULL) {
 #' @param ... Passed to print_station_roster()
 #' @return Invisible TRUE
 print_network_status <- function(...) print_station_roster(...)
+
+
+#' What in Product 2 is waiting on something
+#'
+#' Since the weekly job runs from a release (v2.10), a station-year being
+#' stale is usually just the job's next piece of work: a file downloaded or
+#' ingested since the last run, metadata corrected since then, or code on main
+#' that reaches the job only when a release is tagged. Two things are not:
+#'
+#'   - a release tagged since the last successful run. The next run rebuilds
+#'     what it changes; until then the products are from the release before
+#'   - a station-year that was already stale when the last run started, and
+#'     still is. The run's Product 2 step should have rebuilt it, and did not -
+#'     an error, a skip - and nothing else will say so
+#'
+#' "Already stale" is judged from when its cause arrived: a new Product 1
+#' file by its download log time; changed metadata or ports by when the file
+#' was last written. A change saved since the run is the next run's work,
+#' never an alarm. Stale only because the code changed is never listed.
+#'
+#' @param stale Data frame from p2_stale(), or NULL to work it out
+#' @param run One row from last_ok_run(), or NULL to read
+#' @param release List from local_newest_release(), or NULL to read
+#' @return Data frame: station, device, severity, issue
+p2_attention <- function(stale = NULL, run = last_ok_run(), release = local_newest_release()) {
+  out <- list()
+  add <- function(st, dev, sev, issue) out[[length(out) + 1]] <<- data.frame(
+    station = st, device = dev, severity = sev, issue = issue, stringsAsFactors = FALSE)
+  done <- function() {
+    if (length(out) == 0) return(data.frame(station = character(0), device = character(0),
+                                            severity = character(0), issue = character(0)))
+    do.call(rbind, out)
+  }
+  started <- if (is.null(run)) NA else as.POSIXct(run$started_utc, tz = "UTC")
+
+  if (!is.null(release) && !is.na(release$when) && (is.na(started) || release$when > started)) {
+    add("(all)", release$tag, "low",
+        paste0(release$tag, " tagged since the last weekly run - the next run rebuilds what it changes"))
+  }
+  if (is.na(started)) return(done())
+
+  if (is.null(stale)) stale <- p2_stale()
+  stale <- stale[!grepl("code changed", stale$reason), , drop = FALSE]
+  if (nrow(stale) == 0) return(done())
+
+  written <- function(name) {
+    f <- tryCatch(table_path(name), error = function(e) NA_character_)
+    if (is.na(f) || !file.exists(f)) return(as.POSIXct(NA))
+    file.mtime(f)
+  }
+  meta_when  <- written("device_metadata")
+  ports_when <- written("zentra_ports")
+  before <- function(t) !is.na(t) && t < started
+
+  log <- load_download_log()
+  log_when <- stats::setNames(as.POSIXct(log$timestamp_utc, tz = "UTC"), basename(log$filepath))
+  m <- read_manifest(2)
+  windows <- NULL
+
+  for (k in seq_len(nrow(stale))) {
+    st <- stale$station_id[k]; yr <- stale$year[k]; why <- stale$reason[k]
+    missed <- if (grepl("new Product 1 file", why)) {
+      if (is.null(windows)) windows <- deployment_windows(load_zentra_metadata())
+      files <- basename(p1_files_for(st, yr, windows, names(log_when)))
+      rows <- m[m$station_id == st & m$year == as.character(yr), , drop = FALSE]
+      fresh <- setdiff(files, unlist(strsplit(rows$inputs, "; ", fixed = TRUE)))
+      any(vapply(fresh, function(f) before(log_when[f]), logical(1)))
+    } else if (grepl("ports changed", why)) {
+      before(ports_when)
+    } else {
+      # Metadata changed, never built, no longer made, built before
+      # fingerprints: all decided by the metadata
+      before(meta_when) && before(ports_when)
+    }
+    if (isTRUE(missed)) {
+      add(st, as.character(yr), "medium",
+          paste0("still stale after the weekly run of ", format(started, "%d %b", tz = PROJECT_TZ),
+                 " - ", why, ". The run should have rebuilt it - its Product 2 step may have failed"))
+    }
+  }
+  done()
+}
+
