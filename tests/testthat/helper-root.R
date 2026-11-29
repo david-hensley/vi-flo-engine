@@ -34,6 +34,12 @@ local_test_root <- function(env = parent.frame()) {
   file.copy(fixture_path("zentra_ports.csv"), meta)
   file.copy(fixture_path("surveys.csv"), meta)
 
+  # Never a real Downloads folder or photo viewer: an empty folder of its own,
+  # which a photo test fills
+  photos_in <- file.path(root, "_downloads")
+  dir.create(photos_in)
+  withr::local_options(viflo.photo_dirs = photos_in, viflo.no_viewer = TRUE, .local_envir = env)
+
   old <- Sys.getenv("VI_FLO_DATA_ROOT")
   Sys.setenv(VI_FLO_DATA_ROOT = root)
   withr::defer({

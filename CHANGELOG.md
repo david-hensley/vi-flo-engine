@@ -181,6 +181,36 @@ All notable changes to the VI-FLO Engine project are documented here.
   until now they were raised only when a session or the metadata manager
   opened. One waiting only for the cloud is cleared instead, once its
   readings have arrived
+- **Station photos filed for you.** Filing one was all typing: emailed to
+  oneself, downloaded, found, renamed by hand, moved. At the end of a session
+  that logged a visit, the metadata manager now names the stations visited -
+  one photo per station, as found - and, if there are photos to file, offers
+  to file them. It looks in Downloads and on the desktop, wherever Windows
+  keeps them, OneDrive included, and ranks what is there: first a photo taken
+  on the visit's day, by the date the phone wrote into it, read straight from
+  the JPEG; then one with no such date - WhatsApp strips it - that arrived in
+  the two weeks after the visit; never one already filed.
+  One clear photo is offered on its own; several are listed newest first, to
+  pick by number - or, for a photo copied from the phone but not listed, by
+  the digits in its name, 2415 for IMG_2415, as the prompt explains. The one chosen
+  opens in the computer's photo viewer, and on a yes is renamed
+  `station_id_YYYY-MM-DD` and moved into `photos/station_photos/`, checked by
+  checksum - an existing photo is never overwritten, and Enter skips. With no
+  photos to hand, nothing is asked: it lists the names to file under, and the
+  folder. A ZL6 shared by a weather and a soil moisture station gets one
+  photo, under the weather station's name, as the data dictionary now
+  records; at a paired gauge each logger worked on that day gets its own,
+  lettered by its role then - `fb2_hydro_a_…` for the primary, `_b` the secondary, `_c` a
+  tertiary - the convention the photos already follow, and a photo under the
+  plain station name from before the letters covers every logger there. The same steps are option 5 of the main menu, "File station
+  photos", for photos that arrive later: it lists the visits of the last
+  sixty days with no photo yet. Desk entries - a status change from the
+  desk, a correction - are not visits. In `photo_functions.R`. In the
+  sandbox a photo is copied, not moved, since Downloads is the real one and
+  the sandbox's photos folder goes with `sandbox_end()`; and since the
+  sandbox does not copy the photos, it checks the real folder too before
+  calling a visit unphotographed. The tests never read
+  a real Downloads folder or open a viewer
 - **The HOBO export is saved under the logger's own name** - "Windsor Pond
   level.csv" for "Windsor Pond level.hobo", the name HOBOware offers, so it
   saves without typing; a logger with no recorded name falls back to its

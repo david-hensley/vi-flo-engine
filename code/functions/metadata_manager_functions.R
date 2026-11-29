@@ -6524,23 +6524,39 @@ ui_exit_metadata_manager <- function(entries_at_start = NA) {
   }
 
   #### Station photos ####
-  # Filed by hand, and nothing else in the system asks for them, so they are
-  # quietly forgotten. Asked only after a session that logged a visit - a
-  # desk session has no photos to file
+  # Offered after a session that logged a visit - one photo per station, as
+  # found - and filed for the person: found where downloads land, shown, and
+  # renamed on a yes. A desk session has no photos to file
   if (wrote) {
-    # Out of the metadata since v2.10, so no photo enters its git repository.
-    # A machine whose datamap does not know the folder has not run the move,
-    # and is told so rather than shown the old place
     photo_dir <- tryCatch(wds("station_photos"), error = function(e) NULL)
     if (is.null(photo_dir)) {
       cat("\nThis machine has not moved its station photos to their new folder yet.\n")
       cat("Run tools/migrations/migrate_station_photos_v2.10.R, then file any\n")
-      cat("photos from this visit in photos/station_photos.\n")
+      cat("photos from this visit with 'File station photos' in the menu.\n")
     } else {
-      cat("\nIf you took station photos on this visit, file them here:\n\n")
-      cat("     ", photo_dir, "\n\n", sep = "")
-      cat("  One per station, as you found it, named station_id_YYYY-MM-DD,\n")
-      cat("  e.g. sr1_hydro_2026-03-02.jpg\n")
+      visits <- tryCatch(photo_visits(new_rows), error = function(e) NULL)
+      if (!is.null(visits) && nrow(visits) > 0) {
+        cat("\n--- STATION PHOTOS ---\n\n")
+        cat("One per station, as you found it - one per logger at a paired gauge: ",
+            paste(unique(visits$station_id), collapse = ", "), "\n\n", sep = "")
+        # Asked only when there is something to file: a question with nothing
+        # behind it is one more keystroke on the way out
+        any_photo <- any(vapply(seq_len(nrow(visits)), function(k)
+          nrow(photo_candidates(visits$visit_date[k], filed_dir = photo_dir)) > 0, logical(1)))
+        if (!any_photo) {
+          cat("No photos from these visits in Downloads or on the desktop yet. When\n")
+          cat("they arrive, use 'File station photos' in the menu - or name each\n")
+          cat("station_id_YYYY-MM-DD and put it in\n")
+          cat("     ", photo_dir, "\n", sep = "")
+          for (k in seq_len(nrow(visits))) {
+            cat("  ", photo_name(visits$station_id[k], visits$visit_date[k], visits$letter[k]), ".jpg\n", sep = "")
+          }
+        } else if (ui_yes_no("File them now?", allow_quit = FALSE) == "Y") {
+          ui_file_photos(visits)
+        } else {
+          cat("They can be filed later with 'File station photos' in the menu.\n")
+        }
+      }
     }
   }
 
@@ -6609,6 +6625,7 @@ metadata_manager_menu <- function(entries_at_start) {
     cat("  2. Established new station/device or reactivated old station\n")
     cat("  3. View metadata and network status\n")
     cat("  4. Explain unattributed readings\n")
+    cat("  5. File station photos\n")
     if (n_pending > 0) {
       cat("  r. Resume an unfinished data task\n")
     }
@@ -6630,6 +6647,11 @@ metadata_manager_menu <- function(entries_at_start) {
     #### Explain readings that belong to no station ####
     if (top_choice == "4") {
       ui_explain_unattributed()
+      next
+    }
+
+    if (top_choice == "5") {
+      ui_file_photos_menu()
       next
     }
 

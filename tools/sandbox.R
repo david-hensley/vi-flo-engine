@@ -38,7 +38,11 @@ sandbox_start <- function() {
   meta <- dm$absolute_path[dm$named_path == "meta_internal"]
   tables <- list.files(real_meta, pattern = "\\.csv$", full.names = TRUE)
   file.copy(tables, meta)
-  options(viflo.sandbox = list(real = real, root = root,
+  # The real photos folder, for telling which visits already have a photo:
+  # the sandbox files into a copy of its own, but leaves the photos behind -
+  # a copy of every one would make each sandbox slow to start
+  real_photos <- tryCatch(wds("station_photos"), error = function(e) NA_character_)
+  options(viflo.sandbox = list(real = real, root = root, real_photos = real_photos,
                                devices = read_table("device_metadata", remember = FALSE),
                                surveys = read_table("surveys", remember = FALSE),
                                log_rows = nrow(read_table("maintenance_log", remember = FALSE))))

@@ -105,7 +105,14 @@ test_that("the exit reminder points at the new folder, and says when a machine h
   expect_match(before, "migrate_station_photos_v2.10.R", fixed = TRUE)
 
   capture.output(migrate_station_photos(dry_run = FALSE, box = FALSE))
+  # The fixture already has a photo for the visit logged; with it, nothing is asked
+  quiet <- paste(capture.output(ui_exit_metadata_manager(n)), collapse = "\n")
+  expect_false(grepl("STATION PHOTOS", quiet))
+  unlink(file.path(root, "photos", "station_photos", "bta2_hydro_2026-10-14.jpeg"))
   after <- paste(capture.output(ui_exit_metadata_manager(n)), collapse = "\n")
   expect_match(after, file.path(root, "photos", "station_photos"), fixed = TRUE)
   expect_match(after, "One per station, as you found it")
+  # bta2_hydro is a paired gauge, and the entry names testb: its photo, lettered b
+  expect_match(after, "bta2_hydro_b_2026-10-14.jpg", fixed = TRUE)
+  expect_false(grepl("bta2_hydro_a_2026-10-14", after, fixed = TRUE))
 })

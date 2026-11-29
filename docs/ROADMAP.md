@@ -26,7 +26,7 @@ clock.
   v2.10 goes here, and the sections below hold the detail
   1. Reading the products back and looking at them - `read_product()` and
      `browse_product()` (done)
-  2. The metadata manager, and the weekly job (see *Station photos* below)
+  2. The metadata manager, and the weekly job (done)
      1. A warning in the launcher when this machine's data differs from Box,
         naming the files, before the menu opens (done)
      2. Station photos moved to `photos/station_photos/`, by a migration run
@@ -46,7 +46,7 @@ clock.
         import checked for pond stations before the ponds' first download
         (done)
      8. Station photos filed for you, at the end of a session that logged a
-        visit and from the menu
+        visit and from the menu (done)
   3. Field hydraulics: the prototype's one-off field measurements carried
      forward, cross sections from the TruPulse, and FlowTracker gaugings
      (see *Field hydraulics* below)
@@ -74,44 +74,6 @@ clock.
 - **After v3** - the computed variables beyond level (discharge, storage and
   the rest), and v4, Product 4: the workflow for human decisions. Discharge
   sits here, resting on rating curves that are partly experimental
-
-**Station photos.** One photo per station per visit: the station as it was
-found, before anything was done to it. A new station is the exception, with
-its photo taken once the installation is finished. Named
-`station_id_YYYY-MM-DD` with the photo's own extension; JPEG for now, with
-HEIC only if it is ever needed.
-
-They live in `photos/station_photos/`, out of the metadata's git repository,
-where every clone would carry every one forever. Like the archive they are
-never edited, only added to, so they sync with Box for now and go to Hugging
-Face with the archive.
-
-Filing them is mostly typing today: emailed one at a time, downloaded, moved,
-renamed by hand, filed. At the end of a session that logged a field visit,
-the metadata manager offers to file a photo for each station visited:
-
-- It looks in the Downloads folder and on the desktop, found wherever
-  Windows keeps it, OneDrive included
-- It ranks what is there rather than listing everything, since Downloads is
-  full of old pictures. Strongest is a photo taken on the visit's date, where
-  the file still carries the date it was taken; next, an image that arrived
-  on this machine since the visit and is not already filed
-- One clear candidate is offered on its own. Several are listed newest
-  first, with when each was taken or arrived, to pick by number - or the
-  digits of the phone's filename typed instead. None, and it says so and
-  takes the digits
-- The photo chosen opens in the computer's own photo viewer for a last look
-  before anything is renamed - `shell.exec()` on Windows, one line
-- "Rename to sr1_hydro_2026-11-25.jpg and file it?" On a yes the photo is
-  moved into `photos/station_photos/`. An existing photo is never
-  overwritten, and Enter skips a station
-- A ZL6 shared by a weather station and a soil moisture station gets one
-  photo, under the weather station's name. That convention is written in the
-  data documentation, not in the filename
-- The same steps are a menu item, for photos that arrive after the session;
-  it lists recent visits with no photo yet
-- Anyone whose photos arrive some other way gets the exact filename and the
-  folder for each visit, to file by hand
 
 **Field hydraulics.** Three kinds of field measurement with nowhere to go
 yet, designed in conversation when this step is reached:

@@ -406,3 +406,29 @@ metadata manager; a row is removed when its ingest completes.
   * `awaiting_rename`: CSV made, file not yet archived
   * `awaiting_cloud_upload`: a `local` Zentra offloaded on site, not yet uploaded to ZentraCloud - until it is, the data exists only on the field device
 * `notes`: Free text
+
+
+## Station photos
+
+`photos/station_photos/`, outside the metadata: photographs are never edited,
+only added to, and do not belong in the metadata's history.
+
+* One photo per station per visit: the station as it was found, before
+  anything was done to it. A new station is the exception, its photo taken
+  once the installation is finished
+* Named `station_id_YYYY-MM-DD`, the visit's date, with the photo's own
+  extension - `sr1_hydro_2026-11-25.jpg`. One name per station and day; an
+  existing photo is never overwritten
+* At a paired gauge, each logger gets its own photo, lettered by its role at
+  the time of the visit: `station_a_date` for the primary, `_b` for the
+  secondary, `_c` for a tertiary - `fb2_hydro_a_2026-10-28.jpeg`. A photo
+  under the station's plain name, from before the letters, covers every
+  logger there that day. The loggers' own device names follow the same
+  letters - a for the primary - as they are renamed; older names that do not
+  are left as they are
+* A ZL6 shared by a weather station and a soil moisture station gets one
+  photo, under the weather station's name. The soil station's visit is the
+  same visit, and its photo is that one
+* Filed by the metadata manager at the end of a session that logged a visit,
+  or later with "File station photos" - see `code/functions/photo_functions.R`
+
