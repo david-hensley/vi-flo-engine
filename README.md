@@ -454,9 +454,10 @@ source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "code/start.R"))
 ```
 
 This sources `setup_functions.R`, loads every other function file, connects to
-ZentraCloud, reports the state of the session - uncommitted work, how the data
-root differs from Box, when the last download ran, whether the metadata is
-valid - and raises any unfinished data tasks.
+ZentraCloud, syncs the metadata with GitHub, reports the state of the
+session - uncommitted work, how the data root differs from Box, when the last
+download ran, whether the metadata is valid - and raises any unfinished data
+tasks.
 
 **To see the network**, `print_network_status()` for every station and how it
 is doing, or `print_network_todo()` for what needs attention. Both are also in
@@ -546,6 +547,7 @@ deleting anything.
 │       ├── cross_section_functions.R  # Channel cross sections: reading and browsing them
 │       ├── flow_measurement_functions.R  # Flow measurements and FlowTracker2 sets
 │       ├── moved_files_functions.R  # Moves and deletions carried to Box and the other machine
+│       ├── metadata_git_functions.R # The metadata's own git repository: commit, pull, push
 │       ├── product2_functions.R     # Product 2: registry, readers, grid, build_p2()
 │       └── inspect_functions.R      # Names for loggers; view_device() draws one's record
 │   └── jobs/

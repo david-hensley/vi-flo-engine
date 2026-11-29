@@ -27,6 +27,16 @@ setHook("rstudio.sessionInit", function(newSession) {
 
   cat("\n")
 
+  # The other machine's metadata, before anything can be changed on an old
+  # copy. A conflict asks; offline says so and opens
+  if (exists("metadata_sync_on_opening")) {
+    go <- tryCatch(metadata_sync_on_opening(ask = TRUE), error = function(e) {
+      cat("  ! Could not sync the metadata: ", conditionMessage(e), "\n\n", sep = "")
+      TRUE
+    })
+    if (!isTRUE(go)) return(invisible(NULL))
+  }
+
   # Whether this machine's data is behind Box, before anything can be changed
   # on a stale copy. Asks only when the two differ; a check that cannot run
   # says so and lets the menu open

@@ -6,6 +6,28 @@ All notable changes to the VI-FLO Engine project are documented here.
 ## [Unreleased]
 
 ### Added
+- **The metadata moves into git.** `metadata/internal/` becomes a repository
+  of its own, `vi-flo-engine-metadata` on GitHub, and git rather than Box
+  carries it between machines: Box keeps one version of a file two machines
+  changed, git keeps both changes and says when it cannot join them. Every
+  way in syncs, so nothing has to be remembered. The launcher and `start.R`
+  commit anything left uncommitted and pull the other machine's work before
+  anything else runs. Quitting the metadata manager commits the session and
+  pushes it, the session's maintenance entries in the commit message. The
+  weekly job pulls before it writes, commits its download before Product 2 is
+  built, and pushes at the end. Each commit lists the tables it changed. Pulls
+  rebase, so the history is one line; two machines that changed the same
+  table stop the sync, undo it, name the table and lose nothing, and offline
+  the commit waits for the next sync that reaches GitHub.
+  `commit_metadata(message)` commits by hand, and is what a migration calls.
+  `start.R` reports the metadata's state on its own line. Product 2's manifest
+  gains `metadata_commit`, the metadata a file was built from, as `engine`
+  names its code - recorded, never a reason to rebuild. On a machine where the
+  metadata is in git, Box leaves `metadata/internal/` alone in the job, in
+  the launcher's and `start.R`'s checks and in VI-FLO Tools 2.4.0, so the
+  machines move one at a time: `move_metadata_to_git_v2.10.R`, laptop first.
+  The backups stay local and out of the repository. A sandbox and the test
+  suite copy the tables but not `.git`, so nothing they do reaches GitHub
 - **`read_product()` and `browse_product()`: reading the products back, and
   looking at them.** `read_product(station, variable, from, to)` returns a
   station's variable across every year built, as one table; asked for

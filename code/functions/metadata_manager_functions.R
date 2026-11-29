@@ -6813,6 +6813,7 @@ ui_exit_metadata_manager <- function(entries_at_start = NA) {
   # is a chance to notice a wrong date or a misfiled station while it is still
   # fresh, not an opportunity to undo anything.
   wrote <- FALSE
+  new_rows <- NULL
   if (!is.na(entries_at_start)) {
     mlog <- tryCatch(load_maintenance_log(), error = function(e) NULL)
 
@@ -6870,6 +6871,16 @@ ui_exit_metadata_manager <- function(entries_at_start = NA) {
         }
       }
     }
+  }
+
+  #### Sent to the other machine ####
+  # The whole session as one commit, its entries in the message. Whatever
+  # else it changed - a correction, a photo note - goes with it. Silent where
+  # the metadata is not in git
+  if (exists("metadata_sync") && isTRUE(tryCatch(metadata_in_git(), error = function(e) FALSE))) {
+    cat("\n")
+    tryCatch(metadata_sync(metadata_session_message(new_rows)),
+             error = function(e) cat("  ! Metadata not synced: ", conditionMessage(e), "\n", sep = ""))
   }
 
   cat("\n\u2713 Exiting Metadata Manager\n")

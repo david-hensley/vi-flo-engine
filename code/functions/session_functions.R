@@ -143,6 +143,7 @@ get_session_status <- function(fetch = TRUE, box = TRUE, quiet = FALSE) {
 
   list(
     engine   = git_state(Sys.getenv("VI_FLO_ENGINE_ROOT"), fetch = fetch),
+    metadata = if (exists("metadata_git_state")) metadata_git_state(fetch = fetch) else NULL,
     run      = last_run(),
     box      = if (box) box_data_state() else NULL
   )
@@ -204,6 +205,31 @@ print_session_status <- function(status) {
       }
       if (!g$fetched) {
         cat("                   (could not reach the remote - the pull side is unchecked)\n")
+      }
+    }
+  }
+
+  #### Metadata repo ####
+  # Synced on opening, so anything here is what that could not do: offline,
+  # a conflict, a push refused, or a change made since at the console
+  m <- status$metadata
+  if (!is.null(m)) {
+    if (!isTRUE(m$in_git)) {
+      label("Metadata:"); cat("carried by Box (not in git on this machine)\n")
+    } else {
+      bits <- character(0)
+      if (!isTRUE(m$clean)) bits <- c(bits, paste0(m$uncommitted, " uncommitted change",
+                                                  if (m$uncommitted != 1) "s"))
+      if (!is.na(m$ahead) && m$ahead > 0) bits <- c(bits, paste0(m$ahead, " commit",
+                                                    if (m$ahead != 1) "s", " not sent"))
+      if (!is.na(m$behind) && m$behind > 0) bits <- c(bits, paste0(m$behind, " commit",
+                                                      if (m$behind != 1) "s", " to pull"))
+      label("Metadata:")
+      if (length(bits) == 0) {
+        cat(if (m$fetched) "in git, up to date\n" else "in git (could not reach GitHub)\n")
+      } else {
+        cat(paste(bits, collapse = ", "), "\n", sep = "")
+        for (f in head(m$files, 6)) cat("                   ", f, "\n", sep = "")
       }
     }
   }
@@ -386,6 +412,8 @@ box_data_state <- function(timeout = 60) {
   # .Rhistory is a warning that stops being read.
   ignore <- c("datamap_*.csv", ".Rhistory", ".RData", ".Rproj.user/**",
               "Thumbs.db", ".DS_Store", "~$*")
+  # And the metadata, once git carries it here
+  if (exists("metadata_box_excludes")) ignore <- c(ignore, metadata_box_excludes())
 
   check <- function(src, dst) {
     args <- c("check", shQuote(src), shQuote(dst), "--one-way")

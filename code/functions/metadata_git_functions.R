@@ -1,0 +1,467 @@
+################################################################################
+#                         METADATA IN GIT                                      #
+#                                                                              #
+# metadata/internal is a git repository of its own, vi-flo-engine-metadata on  #
+# GitHub, and git - not Box - carries it between machines. Box carries whole   #
+# files, so two machines that each changed a table kept one version and lost  #
+# the other; git keeps both changes, and says so when they cannot be joined.   #
+#                                                                              #
+# Every way in syncs, so nobody has to remember to:                            #
+#                                                                              #
+#   - the launcher and start.R, on opening: anything left uncommitted is       #
+#     committed, then the other machine's work is pulled                       #
+#   - the metadata manager, on quitting: the session is committed, its        #
+#     maintenance entries in the message, and pushed                           #
+#   - the weekly job: pulled before it writes, committed and pushed after      #
+#                                                                              #
+# metadata_sync() does all three. Pulls rebase - this machine's commits are    #
+# laid on top of the other's - so the history stays one line. Two machines     #
+# that changed the same table stop the sync: the rebase is undone, nothing is  #
+# lost, and the files are named. Offline, the commit is kept here and goes     #
+# out with the next sync that can reach GitHub.                                #
+#                                                                              #
+# Box stops carrying metadata/internal on a machine once it is a repository    #
+# there - see metadata_box_excludes(). A machine not yet moved goes on using   #
+# Box as before, so the two machines move one at a time.                      #
+#                                                                              #
+# Only a folder holding .git is touched. A sandbox and the test suite's        #
+# throwaway roots copy the tables but not .git, so nothing they do can reach   #
+# GitHub.                                                                      #
+################################################################################
+
+
+# Where the metadata's history lives
+METADATA_REPO_URL <- "https://github.com/david-hensley/vi-flo-engine-metadata.git"
+
+# What the repository never holds. backups/ is the data layer's own copy of
+# each table before a session changed it - git keeps that history now, but the
+# backups stay as they were, local. station_photos/ is the photos' old folder,
+# for a machine that has not yet run migrate_station_photos_v2.10.R
+METADATA_GITIGNORE <- c(
+  "backups/",
+  "station_photos/",
+  "*.partial",
+  ".Rhistory",
+  ".RData",
+  ".Rproj.user/",
+  "Thumbs.db",
+  ".DS_Store",
+  "~$*"
+)
+
+# Byte for byte. Git otherwise may rewrite line endings on Windows, and every
+# table would then differ from what the data layer wrote
+METADATA_GITATTRIBUTES <- "* -text"
+
+
+#' The metadata repository's folder on this machine
+metadata_repo <- function() wds("meta_internal")
+
+
+#' Whether this machine's metadata is a git repository yet
+#'
+#' @param repo Character. The folder
+#' @return TRUE or FALSE
+metadata_in_git <- function(repo = metadata_repo()) {
+  dir.exists(file.path(repo, ".git"))
+}
+
+
+#' Runs git in the metadata repository
+#'
+#' Unlike git_run(), keeps the error text and the exit status: a refused push
+#' or a conflict has to be reported in git's own words. Gives git an identity
+#' where the machine has none, so a scheduled task can commit.
+#'
+#' @param args Character vector of arguments
+#' @param repo Character. The folder
+#' @param timeout Numeric. Seconds before giving up
+#' @return List: ok (TRUE/FALSE), out (character, stdout and stderr)
+meta_git <- function(args, repo = metadata_repo(), timeout = 60) {
+  who <- character(0)
+  email <- suppressWarnings(tryCatch(
+    system2("git", c("-C", shQuote(repo), "config", "user.email"),
+            stdout = TRUE, stderr = FALSE, timeout = 10),
+    error = function(e) character(0)))
+  if (length(email) == 0 || !nzchar(email[1])) {
+    node <- Sys.info()[["nodename"]]
+    who <- c("-c", shQuote(paste0("user.name=VI-FLO on ", node)),
+             "-c", shQuote(paste0("user.email=vi-flo@", tolower(node), ".local")))
+  }
+  out <- tryCatch(
+    suppressWarnings(system2("git", c("-C", shQuote(repo), who,
+                                      "-c", "core.quotepath=off", args),
+                             stdout = TRUE, stderr = TRUE, timeout = timeout)),
+    error = function(e) structure(conditionMessage(e), status = 127L))
+  status <- attr(out, "status")
+  list(ok = is.null(status) || identical(as.integer(status), 0L),
+       out = as.character(out))
+}
+
+
+#' The files that differ from the last commit
+#'
+#' @param repo Character
+#' @return Character vector of paths, relative to the repository
+metadata_changed_files <- function(repo = metadata_repo()) {
+  r <- meta_git(c("status", "--porcelain", "--untracked-files=all"), repo)
+  if (!r$ok || length(r$out) == 0) return(character(0))
+  sub('^"(.*)"$', "\\1", substring(r$out, 4))
+}
+
+
+#' Commits every change in the metadata
+#'
+#' The message's first line says what happened; the changed tables are listed
+#' after it, so a history read a year from now says what each commit touched
+#' without opening it.
+#'
+#' Also the way to commit by hand, and what a migration calls once it has
+#' written - commit_metadata("Moved fb1's loggers to fb2").
+#'
+#' @param message Character. First line, then any further lines
+#' @param repo Character
+#' @return Invisibly, the files committed - empty when there was nothing to
+#'   commit
+commit_metadata <- function(message, repo = metadata_repo()) {
+  if (!metadata_in_git(repo)) {
+    stop("This machine's metadata is not in git yet", call. = FALSE)
+  }
+  files <- metadata_changed_files(repo)
+  if (length(files) == 0) return(invisible(character(0)))
+
+  add <- meta_git(c("add", "--all"), repo)
+  if (!add$ok) stop("git could not stage the metadata:\n  ",
+                    paste(add$out, collapse = "\n  "), call. = FALSE)
+
+  text <- c(message, "", "Changed:", paste0("  ", files))
+  f <- tempfile(fileext = ".txt")
+  on.exit(unlink(f), add = TRUE)
+  writeBin(charToRaw(enc2utf8(paste0(paste(text, collapse = "\n"), "\n"))), f)
+
+  done <- meta_git(c("commit", "--quiet", "-F", shQuote(f)), repo)
+  if (!done$ok) stop("git could not commit the metadata:\n  ",
+                     paste(done$out, collapse = "\n  "), call. = FALSE)
+  invisible(files)
+}
+
+
+#' Commits, pulls the other machine's work, and pushes
+#'
+#' In that order. Committing first means the pull never has to set anything
+#' aside; pulling before pushing means the push is only ever this machine's
+#' commits laid on top of the other's.
+#'
+#' Never stops the caller. Each way it can fail is returned and said:
+#'
+#'   offline   GitHub could not be reached. Anything committed stays here and
+#'             goes with the next sync
+#'   conflict  this machine and the other changed the same table. The rebase
+#'             is undone, so this machine is exactly as it was, its commits
+#'             kept; nothing is pushed until the two are joined by hand
+#'   unpushed  pulled, but the push was refused
+#'
+#' @param message Character. The commit message, if there is anything to commit
+#' @param repo Character
+#' @param quiet Logical. Say nothing when nothing happened
+#' @return Invisibly, a list: status ("ok", "offline", "conflict", "unpushed",
+#'   "not_in_git", "failed"), committed, pulled, pushed, conflicts, detail
+metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE) {
+  res <- list(status = "ok", committed = character(0), pulled = 0L, pushed = 0L,
+              conflicts = character(0), detail = character(0))
+  if (!metadata_in_git(repo)) {
+    res$status <- "not_in_git"
+    return(invisible(res))
+  }
+  say <- function(...) cat("  Metadata: ", ..., "\n", sep = "")
+
+  # A rebase left half-done - by a crash, or by hand - is not something to
+  # build on. Undone, so the sync starts from this machine's own commits
+  if (dir.exists(file.path(repo, ".git", "rebase-merge")) ||
+      dir.exists(file.path(repo, ".git", "rebase-apply"))) {
+    meta_git(c("rebase", "--abort"), repo)
+  }
+
+  res$committed <- tryCatch(commit_metadata(message, repo), error = function(e) {
+    res$detail <<- conditionMessage(e)
+    NULL
+  })
+  if (is.null(res$committed)) {
+    res$status <- "failed"
+    say("could not commit - ", res$detail)
+    return(invisible(res))
+  }
+  if (length(res$committed) > 0) {
+    say("committed ", length(res$committed), " changed file",
+        if (length(res$committed) != 1) "s", " - ",
+        paste(head(res$committed, 4), collapse = ", "),
+        if (length(res$committed) > 4) ", ...")
+  }
+
+  fetched <- meta_git(c("fetch", "--quiet", "origin"), repo, timeout = 30)
+  if (!fetched$ok) {
+    res$status <- "offline"
+    res$detail <- fetched$out
+    ahead <- metadata_count("origin/main..HEAD", repo)
+    say("GitHub could not be reached - working on this machine's copy",
+        if (!is.na(ahead) && ahead > 0) paste0("; ", ahead, " commit",
+                                               if (ahead != 1) "s", " to send next time"))
+    return(invisible(res))
+  }
+
+  has_remote <- meta_git(c("rev-parse", "--verify", "--quiet", "origin/main"), repo)$ok
+  if (has_remote) {
+    res$pulled <- metadata_count("HEAD..origin/main", repo)
+    if (!is.na(res$pulled) && res$pulled > 0) {
+      rb <- meta_git(c("rebase", "--quiet", "origin/main"), repo)
+      if (!rb$ok) {
+        meta_git(c("rebase", "--abort"), repo)
+        mine   <- meta_git(c("diff", "--name-only", "origin/main...HEAD"), repo)$out
+        theirs <- meta_git(c("diff", "--name-only", "HEAD...origin/main"), repo)$out
+        res$status <- "conflict"
+        res$conflicts <- intersect(mine, theirs)
+        res$detail <- rb$out
+        cat("\n  ! Metadata: this machine and the other both changed ",
+            paste(res$conflicts, collapse = ", "), "\n", sep = "")
+        cat("    Nothing was lost, and nothing was sent. This machine's copy is as\n")
+        cat("    it was; the two have to be joined by hand before it syncs again.\n\n")
+        return(invisible(res))
+      }
+      say("pulled ", res$pulled, " commit", if (res$pulled != 1) "s",
+          " from the other machine")
+    }
+  }
+
+  res$pushed <- if (has_remote) metadata_count("origin/main..HEAD", repo) else 1L
+  if (!is.na(res$pushed) && res$pushed > 0) {
+    pushed <- meta_git(c("push", "--quiet", "origin", "HEAD:main"), repo, timeout = 60)
+    if (!pushed$ok) {
+      res$status <- "unpushed"
+      res$detail <- pushed$out
+      say("could not push - ", paste(tail(pushed$out, 2), collapse = " "))
+      return(invisible(res))
+    }
+    say("sent ", res$pushed, " commit", if (res$pushed != 1) "s", " to GitHub")
+  }
+
+  if (!quiet && length(res$committed) == 0 && res$pulled %in% 0L && res$pushed %in% 0L) {
+    say("up to date")
+  }
+  invisible(res)
+}
+
+
+#' Commits in a range, or NA
+metadata_count <- function(range, repo = metadata_repo()) {
+  r <- meta_git(c("rev-list", "--count", range), repo)
+  if (!r$ok || length(r$out) == 0) return(NA_integer_)
+  suppressWarnings(as.integer(r$out[1]))
+}
+
+
+#' The metadata commit a product was built from, for its manifest
+#'
+#' The short hash, with "-dirty" when the tables differ from it - a build run
+#' by hand partway through a session. NA where the metadata is not in git.
+#'
+#' @param repo Character
+#' @return Character
+metadata_commit_id <- function(repo = metadata_repo()) {
+  if (!metadata_in_git(repo)) return(NA_character_)
+  head <- meta_git(c("rev-parse", "--short", "HEAD"), repo)
+  if (!head$ok || length(head$out) == 0) return(NA_character_)
+  paste0(head$out[1], if (length(metadata_changed_files(repo)) > 0) "-dirty" else "")
+}
+
+
+#' The commit message for a metadata manager session
+#'
+#' One line saying where, then a line for each maintenance entry the session
+#' logged - the same lines the manager shows on quitting.
+#'
+#' @param new_rows Data frame of maintenance log rows, or NULL
+#' @return Character vector of lines
+metadata_session_message <- function(new_rows = NULL) {
+  node <- Sys.info()[["nodename"]]
+  n <- if (is.null(new_rows)) 0L else nrow(new_rows)
+  first <- if (n == 0) paste0("Metadata manager on ", node)
+           else paste0("Metadata manager on ", node, ": ", n, " entr",
+                       if (n == 1) "y" else "ies")
+  if (n == 0) return(first)
+  lines <- vapply(seq_len(n), function(i) {
+    trimws(paste(as.character(new_rows$field_visit_date[i]), new_rows$station_id[i],
+                 new_rows$action_type[i]))
+  }, character(1))
+  c(first, "", lines)
+}
+
+
+#' What Box must leave alone on this machine
+#'
+#' metadata/internal once it is a git repository here - git carries it, and a
+#' Box copy would bring an older table back over a newer one, or send .git to
+#' Box. Nothing while it is not, so a machine not yet moved keeps its metadata
+#' current through Box.
+#'
+#' As an rclone filter, anchored at the data root.
+#'
+#' @return Character vector of --exclude patterns
+metadata_box_excludes <- function() {
+  repo <- tryCatch(metadata_repo(), error = function(e) NULL)
+  if (is.null(repo) || !metadata_in_git(repo)) return(character(0))
+  paste0("/", metadata_rel_path(repo), "/**")
+}
+
+
+#' The metadata folder's path within the data root - "metadata/internal"
+metadata_rel_path <- function(repo = metadata_repo()) {
+  root <- normalizePath(Sys.getenv("VI_FLO_DATA_ROOT"), winslash = "/", mustWork = FALSE)
+  full <- normalizePath(repo, winslash = "/", mustWork = FALSE)
+  if (!startsWith(full, paste0(root, "/"))) {
+    stop("The metadata folder is not inside the data root", call. = FALSE)
+  }
+  substring(full, nchar(root) + 2)
+}
+
+
+#' The state of the metadata repository, for start.R
+#'
+#' @param fetch Logical. Ask GitHub
+#' @return List as git_state(), plus in_git
+metadata_git_state <- function(fetch = TRUE) {
+  repo <- tryCatch(metadata_repo(), error = function(e) NULL)
+  if (is.null(repo) || !metadata_in_git(repo)) return(list(in_git = FALSE))
+  c(list(in_git = TRUE), git_state(repo, fetch = fetch))
+}
+
+
+#' Moves this machine's metadata into git
+#'
+#' The first machine to run it makes the repository's first commit - its
+#' tables as they stand - and pushes it. Every machine after joins: its tables
+#' are compared with that first commit, which is the state both machines last
+#' shared through Box, and anything it has changed since - the weekly job's
+#' download log, say - is committed and laid on top of what the first machine
+#' has pushed since. A table both changed stops it, saying which; nothing is
+#' lost.
+#'
+#' Run through tools/migrations/move_metadata_to_git_v2.10.R.
+#'
+#' @param url Character. The repository on GitHub, empty or not
+#' @param repo Character. This machine's metadata folder
+#' @param dry_run Logical. Say what would happen, and change nothing
+#' @return Invisibly, "first", "joined", "conflict", or "dry_run"
+metadata_adopt <- function(url = METADATA_REPO_URL, repo = metadata_repo(), dry_run = TRUE) {
+  if (metadata_in_git(repo)) {
+    cat("This machine's metadata is already in git:\n  ", repo, "\n", sep = "")
+    return(invisible("already"))
+  }
+
+  remote <- tryCatch(suppressWarnings(
+    system2("git", c("ls-remote", "--heads", shQuote(url)), stdout = TRUE, stderr = TRUE,
+            timeout = 30)), error = function(e) structure("git could not be run", status = 1L))
+  if (!is.null(attr(remote, "status")) && attr(remote, "status") != 0) {
+    stop("GitHub could not be reached, or refused:\n  ",
+         paste(remote, collapse = "\n  "), call. = FALSE)
+  }
+  first <- !any(grepl("refs/heads/main$", remote))
+
+  files <- list.files(repo, recursive = TRUE, all.files = TRUE, no.. = TRUE)
+  ignored <- grepl("^(backups|station_photos|\\.Rproj\\.user)/", files) |
+    grepl("(\\.partial|\\.Rhistory|\\.RData|Thumbs\\.db|\\.DS_Store)$", files) |
+    grepl("(^|/)~\\$", files)
+  tracked <- files[!ignored]
+
+  cat("\nMetadata folder: ", repo, "\n", sep = "")
+  cat("GitHub:          ", url, "\n\n", sep = "")
+  if (first) {
+    cat("The repository is empty: this machine's tables become its first commit.\n\n")
+  } else {
+    cat("The repository already holds the other machine's metadata: this machine\n")
+    cat("joins it, keeping anything it has changed since the two last matched.\n\n")
+  }
+  cat(length(tracked), " files go into git", sep = "")
+  if (any(ignored)) cat(" (", sum(ignored), " left out - backups and clutter)", sep = "")
+  cat(":\n")
+  for (f in tracked) cat("  ", f, "\n", sep = "")
+
+  if (dry_run) {
+    cat("\nDry run - nothing changed.\n")
+    return(invisible("dry_run"))
+  }
+
+  #### The repository, here ####
+  write_lines_lf <- function(lines, path) {
+    writeBin(charToRaw(paste0(paste(lines, collapse = "\n"), "\n")), path)
+  }
+  if (!file.exists(file.path(repo, ".gitignore"))) {
+    write_lines_lf(METADATA_GITIGNORE, file.path(repo, ".gitignore"))
+  }
+  if (!file.exists(file.path(repo, ".gitattributes"))) {
+    write_lines_lf(METADATA_GITATTRIBUTES, file.path(repo, ".gitattributes"))
+  }
+  must <- function(r, what) {
+    if (!r$ok) stop(what, ":\n  ", paste(r$out, collapse = "\n  "), call. = FALSE)
+    r
+  }
+  must(meta_git(c("init", "--quiet", "--initial-branch=main"), repo), "git init failed")
+  must(meta_git(c("remote", "add", "origin", shQuote(url)), repo), "Could not name the remote")
+  node <- Sys.info()[["nodename"]]
+
+  if (first) {
+    commit_metadata(paste0("Metadata as it stood on ", node, " when it moved to git"), repo)
+    must(meta_git(c("push", "--quiet", "-u", "origin", "main"), repo, timeout = 120),
+         "The first push failed")
+    cat("\n✓ Committed and pushed - ", length(tracked), " files.\n", sep = "")
+    return(invisible("first"))
+  }
+
+  #### Joining ####
+  # HEAD at the first machine's first commit, the tables left exactly as they
+  # are: what then differs is what this machine changed since
+  must(meta_git(c("fetch", "--quiet", "origin"), repo, timeout = 120), "Could not fetch")
+  root <- must(meta_git(c("rev-list", "--max-parents=0", "origin/main"), repo),
+               "Could not find the first commit")$out[1]
+  must(meta_git(c("reset", "--quiet", "--mixed", root), repo), "Could not set the starting point")
+  mine <- commit_metadata(paste0("Changes on ", node, " since the metadata moved to git"), repo)
+  if (length(mine) > 0) {
+    cat("\nChanged on this machine since the move, committed:\n")
+    for (f in mine) cat("  ", f, "\n", sep = "")
+  } else {
+    cat("\nNothing changed on this machine since the move.\n")
+  }
+  meta_git(c("branch", "--quiet", "--set-upstream-to=origin/main", "main"), repo)
+
+  synced <- metadata_sync("Metadata", repo, quiet = TRUE)
+  if (identical(synced$status, "conflict")) return(invisible("conflict"))
+  if (!identical(synced$status, "ok")) {
+    stop("Joined, but the sync did not finish: ", synced$status, call. = FALSE)
+  }
+  cat("\n✓ Joined - this machine's metadata now syncs through git.\n")
+  invisible("joined")
+}
+
+
+#' The sync the launcher and start.R run on opening
+#'
+#' Anything left uncommitted - a session that ended without quitting the
+#' manager, a change made at the console - is committed first, as found, then
+#' the other machine's work is pulled. Says nothing where the metadata is not
+#' in git yet.
+#'
+#' @param ask Logical. On a conflict, ask whether to go on - the launcher does,
+#'   since the menu changes tables
+#' @return TRUE to go on, FALSE to stop
+metadata_sync_on_opening <- function(ask = FALSE) {
+  repo <- tryCatch(metadata_repo(), error = function(e) NULL)
+  if (is.null(repo) || !metadata_in_git(repo)) return(TRUE)
+  cat("  Syncing the metadata with GitHub...\n")
+  flush.console()
+  res <- metadata_sync(paste0("Changes found uncommitted when ", Sys.info()[["nodename"]],
+                              " opened a session"), repo)
+  if (!identical(res$status, "conflict") || !ask) {
+    cat("\n")
+    return(TRUE)
+  }
+  ui_yes_no("Open the metadata manager anyway?", allow_quit = FALSE) == "Y"
+}

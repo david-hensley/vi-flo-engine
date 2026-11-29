@@ -26,6 +26,11 @@ run_tests <- function() {
   invisible(source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "tests/run_tests.R"))$value)
 }
 
+# The other machine's metadata, first: everything below reads it
+if (exists("metadata_sync_on_opening")) {
+  try(metadata_sync_on_opening(), silent = TRUE)
+}
+
 # Uncommitted work, a stale archive, a data root that differs from Box.
 # Silent when there is nothing to say, so that when it speaks it is read.
 if (exists("get_session_status")) {

@@ -327,6 +327,10 @@ it, makes every version a commit: the manifest gains one column, the metadata
 commit, and any product can be rebuilt exactly as it was. Do this before
 Product 3, whose human decisions will rest on the metadata.
 
+*Built in v2.10:* the repository, the syncs on opening, on quitting the
+manager and in the job, and the manifest's `metadata_commit`. Still open: the
+rule below, and the backups.
+
 **The metadata's shape and the job's release.** The job runs a release, but
 reads today's metadata - it has to, to know where this week's readings
 belong. So a release meets metadata saved by newer code, and if a table's

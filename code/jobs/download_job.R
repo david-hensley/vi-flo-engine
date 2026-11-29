@@ -79,8 +79,9 @@ box_transfer <- function(direction) {
 
   args <- c("copy", shQuote(src), shQuote(dst), "--update",
             "--create-empty-src-dirs", "--stats-one-line", "--stats", "30s")
+  # The metadata too, once git carries it on this machine
   for (pat in c("datamap_*.csv", ".Rhistory", ".RData", ".Rproj.user/**",
-                "Thumbs.db", ".DS_Store", "~$*")) {
+                "Thumbs.db", ".DS_Store", "~$*", metadata_box_excludes())) {
     args <- c(args, "--exclude", shQuote(pat))
   }
 
@@ -148,6 +149,16 @@ if (exists("apply_moved_files")) {
 }
 cat("\n")
 
+# The metadata, from GitHub once it is in git here. Before anything is
+# written, so the job's rows go on top of the other machine's
+job_node <- Sys.info()[["nodename"]]
+if (metadata_in_git()) {
+  cat("Metadata - pulling from GitHub\n")
+  tryCatch(metadata_sync(paste0("Changes found uncommitted when the download job started on ", job_node)),
+           error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
+  cat("\n")
+}
+
 #### 3. Download ####
 token <- Sys.getenv("ZENTRACLOUD_V5_TOKEN")
 if (!nzchar(token)) {
@@ -179,6 +190,16 @@ if (is.null(result)) quit(status = 1)
 # push: the downloaded data still has to reach Box. The release copy is a
 # clean checkout, so build_p2() can name the commit - and the release - that
 # built each file.
+# Committed before Product 2 is built, so each file can name the metadata
+# commit it was built from
+if (metadata_in_git()) {
+  tryCatch(metadata_sync(paste0("Download job on ", job_node, ": ",
+                                if (is.data.frame(result)) sum(result$rows > 0) else 0,
+                                " device(s) with new readings"),
+                         quiet = TRUE),
+           error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
+}
+
 cat("\nProduct 2 - rebuilding what is out of date\n")
 p2_ok <- tryCatch({
   build_p2_stale()
@@ -191,6 +212,12 @@ p2_ok <- tryCatch({
 #### 5. Push ####
 cat("\nBox - pushing what changed\n")
 pushed <- box_transfer("push")
+
+# Anything the build wrote to the metadata, and the run's own log row
+if (metadata_in_git()) {
+  tryCatch(metadata_sync(paste0("Download job on ", job_node, ": after Product 2"), quiet = TRUE),
+           error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
+}
 
 #### 6. What needs attention ####
 # The job has just asked the API about every device, so the answers are as

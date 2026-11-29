@@ -1259,6 +1259,10 @@ build_p2 <- function(stations = NULL, years = NULL, quiet = FALSE, print_report 
     eng$commit <- NA_character_
   }
   ports <- load_zentra_ports_data()
+  # The metadata's commit, where git carries it - the tables a file was built
+  # from, as the engine commit names its code. Recorded, never a reason to
+  # rebuild: the fingerprints already catch a change that matters
+  meta_commit <- if (exists("metadata_commit_id")) metadata_commit_id() else NA_character_
 
   if (is.null(stations)) stations <- sort(unique(windows$station_id))
   manifest <- read_manifest(product)
@@ -1340,6 +1344,7 @@ build_p2 <- function(stations = NULL, years = NULL, quiet = FALSE, print_report 
             metadata_fingerprint = fp$metadata, ports_fingerprint = fp$ports,
             engine       = eng$commit,
             engine_release = build_release(),
+            metadata_commit = meta_commit,
             code_fingerprint = code_fp,
             built_utc    = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "UTC"),
             stringsAsFactors = FALSE)
@@ -1396,7 +1401,8 @@ build_p2 <- function(stations = NULL, years = NULL, quiet = FALSE, print_report 
                                  else "no readings attributed to this station this year",
           inputs = paste(sort(basename(files)), collapse = "; "),
           metadata_fingerprint = fp$metadata, ports_fingerprint = fp$ports,
-          engine = eng$commit, engine_release = build_release(), code_fingerprint = code_fp,
+          engine = eng$commit, engine_release = build_release(), metadata_commit = meta_commit,
+          code_fingerprint = code_fp,
           built_utc = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "UTC"),
           stringsAsFactors = FALSE)
         manifest <- bind_manifest(manifest, empty)
