@@ -544,6 +544,7 @@ deleting anything.
 │       ├── validate_product1_functions.R  # The archive against the log
 │       ├── survey_functions.R       # surveys.csv: heights, falls and reaches between named points
 │       ├── cross_section_functions.R  # Channel cross sections: reading and browsing them
+│       ├── flow_measurement_functions.R  # Flow measurements and FlowTracker2 sets
 │       ├── product2_functions.R     # Product 2: registry, readers, grid, build_p2()
 │       └── inspect_functions.R      # Names for loggers; view_device() draws one's record
 │   └── jobs/

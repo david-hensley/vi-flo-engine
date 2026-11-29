@@ -105,7 +105,7 @@ bta2 is surveyed and measured both, as the check. Both are data, kept under
    `qfits.csv` has, one Jolly Hill measurement known only by a date range, and
    the prototype's stage beside each for comparison. A measurement's level is
    read from the logger's record at its time, not stored with it. SR2's gauge
-   of zero flow is already in `surveys.csv`
+   of zero flow is already in `surveys.csv` (done)
 
 Not scheduled until they are needed: the Emlid Reach RS4, HYPROP and PARIO.
 

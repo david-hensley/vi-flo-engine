@@ -130,8 +130,33 @@ All notable changes to the VI-FLO Engine project are documented here.
   crosses on dashed lines, `e` to hide or show them; or writes them all to one
   PDF. The format is in `DATA_DICTIONARY.md`. Nothing is in the folder yet:
   the prototype's sections and October 2026's TruPulse surveys follow
+- **Flow measurements get a record and a workflow.** Discharge measured in
+  the stream is kept as data, in `internal/discrete/hydro/`: each FlowTracker2
+  measurement's files whole in `flowtracker2/`, named for the station and the
+  FlowTracker's own timestamp, and one record of every flow measurement beside
+  them, `flow_measurements.csv`, whichever meter made it - times, discharge,
+  area, width, mean depth and velocity, both of the FlowTracker's uncertainty
+  estimates, the instrument, the source. A measurement's water level is not
+  stored: it is read from the logger's record at its time. In the metadata
+  manager, under what is now **Field measurements and surveys**,
+  "5. Flow measurement - from a FlowTracker2 export" lists the sets waiting in
+  the folder, shows the one chosen - discharge, uncertainties, any check that
+  did not pass - and on the go-ahead files it, records it, logs a
+  `flow_measurement` entry, a new maintenance action, and moves the last visit.
+  An attempt that gave no discharge can be filed all the same, with none
+- **Every earlier flow measurement, in the record**, by
+  `tools/migrations/import_flow_measurements_v2.10.R`: the eleven FlowTracker2
+  sets in the Raw-FlowTracker archive, filed in `flowtracker2/` - lg1's
+  abandoned attempt of 12 November 2024 among them, with no discharge; the
+  twelve measurements of the 2022-2023 field log, `measured_discharge.csv`,
+  with no files and the meter unrecorded; and Jolly Hill's undated
+  measurement, which only `qfits.csv` has, recorded as falling between lg1's
+  first deployment and its first dated measurement. Each measurement's level
+  from `qfits.csv` is kept beside it for comparison. SR2's zero-discharge row
+  in `qfits.csv` is its gauge of zero flow, already in `surveys.csv`, and is
+  not a measurement. The field log and `qfits.csv` are kept beside the record
 - **Cross sections from a TruPulse export**, a new Field Survey choice in
-  the metadata manager (4; removing a survey row moves to 5). The exports go
+  the metadata manager (4). The exports go
   in the cross-section folder as they come off the device; one may hold
   several sections, as rb2's of 28 October does, or each its own, as bta2's
   three of 14 October do. The sections are found from the shots themselves:

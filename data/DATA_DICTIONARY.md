@@ -262,7 +262,8 @@ change the network for everything else.
   * `station_established`, `station_relocation`, `station_decommissioned`, `station_reactivated`
   * `device_added`, `device_replacement`, `device_removal`, `device_renamed`
   * `port_config_change`
-  * `survey`: a visit on which measurements were taken. The numbers themselves are in `surveys.csv`
+  * `survey`: a visit on which measurements were taken. The numbers themselves are in `surveys.csv`, or, for a cross section, in its survey file
+  * `flow_measurement`: discharge measured in the stream. The measurement itself is in `flow_measurements.csv`
   * `metadata_correction`, `metadata_deletion`
 * `details`: Free text describing what was done
 * `logged_by`: Initials of the person logging
@@ -476,4 +477,36 @@ the metadata manager, Field Survey, "Cross sections - from a TruPulse export".
 * `method`: `level` (rod readings through a level), `laser` (TruPulse or
   other rangefinder) or `tape`
 * `source`: The file the point was read from
+* `notes`: Free text
+
+
+## Flow measurements
+
+`internal/discrete/hydro/flow_measurements.csv`, outside the metadata: discharge
+measured by a person standing in the stream, at one moment - the counterpart
+of the discharge series an instrument records on a schedule. One row per
+measurement, whichever meter made it. Each FlowTracker2 measurement's own
+files are kept whole beside it, in `flowtracker2/`, named
+`<station>_<YYYYMMDD-HHMMSS>` - the FlowTracker's timestamp, the moment the
+measurement ended. Recorded by the metadata manager, Field measurements and
+surveys, "Flow measurement - from a FlowTracker2 export"; read with
+`read_flow_measurements()`.
+
+A measurement's water level is not stored here: it is read from the logger's
+own record at the measurement's time.
+
+* `station_id`: The station
+* `start`, `end`: Local time, `YYYY-MM-DD HH:MM:SS`
+* `time_is`: What the times mean:
+
+  * `exact`: start and end as the instrument recorded them
+  * `logged`: one time, written in the field, in `start`
+  * `within`: only a range is known - no earlier than `start`, no later than `end`
+
+* `discharge_m3s`: Blank for an attempt that gave none
+* `area_m2`, `width_m`, `mean_depth_m`, `mean_velocity_ms`: As the FlowTracker2 computed them
+* `uncertainty_iso_pct`, `uncertainty_ive_pct`: The FlowTracker2's two estimates of the discharge's uncertainty, in percent. At very low flow the IVE estimate can exceed 100%
+* `instrument`: `flowtracker2`, or `unknown` for a measurement written down by hand with no record of the meter
+* `source`: The FlowTracker2 set's name, or the file the row came from - `prototype_measured_discharge.csv`, the field log of 2022-2023, or `prototype_qfits.csv`, the prototype's rating-curve input, both kept beside the record
+* `prototype_stage_m`: The prototype's level for the measurement, from `qfits.csv`, kept for comparison. For a measurement known only by a range of dates, the only level there is
 * `notes`: Free text

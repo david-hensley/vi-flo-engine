@@ -173,6 +173,7 @@ MAINTENANCE_ACTIONS_BY_WORKFLOW <- c(
   "status_change",           # a working status changed - in the field, or seen from the desk
   "port_config_change",
   "survey",                  # the numbers themselves are in the survey records
+  "flow_measurement",        # discharge measured in the stream - in flow_measurements.csv
   "metadata_correction", "metadata_deletion"
 )
 MAINTENANCE_ACTIONS <- c(MAINTENANCE_ACTIONS_BY_HAND, MAINTENANCE_ACTIONS_BY_WORKFLOW)

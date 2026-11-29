@@ -235,7 +235,7 @@ test_that("nothing but the data layer opens a metadata table", {
   #    file here is a new way into the metadata until shown otherwise
   allowed <- c("table_functions.R", "guard_functions.R", "product2_functions.R",
                "setup_functions.R", "local_ingest_functions.R", "survey_functions.R",
-               "release_functions.R", "cross_section_functions.R")
+               "release_functions.R", "cross_section_functions.R", "flow_measurement_functions.R")
   csv <- code[grepl("\\b(read\\.csv|write\\.csv|write\\.table|read\\.table)\\(", code$text) &
                 !code$file %in% allowed, ]
   expect_equal(nrow(csv), 0,

@@ -807,28 +807,30 @@ ui_explain_unattributed <- function(devices = NULL) {
 }
 
 
-#' Interactive field survey workflow
+#' Field measurements and surveys
 #'
-#' Everything measured in the field with an instrument or a tape is recorded
-#' in surveys.csv, as a distance between two named points. This menu leads to
-#' the three ways of recording one, to the cross sections - kept as data, not
-#' in surveys.csv - and to removing a row entered by mistake.
+#' Everything measured in the field with an instrument or a tape. A height,
+#' fall or reach is recorded in surveys.csv, as a distance between two named
+#' points; a cross section or a flow measurement is data, kept under
+#' internal/discrete/. This menu leads to each, and to removing a survey row
+#' entered by mistake.
 #'
 #' @return TRUE if something was saved, NULL if canceled
 ui_survey_elevations <- function() {
   cat("\n============================================\n")
-  cat("  Field Survey\n")
+  cat("  Field Measurements and Surveys\n")
   cat("============================================\n\n")
-  cat("Measurements taken in the field. Each is recorded as how far one\n")
+  cat("Measurements taken in the field. A height is recorded as how far one\n")
   cat("point sits above another - a sensor above the bed, one logger's\n")
   cat("rebar top above another's - so nothing assumes a reference.\n\n")
 
-  cat("What was surveyed?\n")
+  cat("What was measured?\n")
   cat("  1. Paired stream gauge - fall and reach between two loggers\n")
   cat("  2. One logger - a height: sensor, rebar, overflow, or another point\n")
   cat("  3. One logger - ground elevation by GNSS\n")
   cat("  4. Cross sections - from a TruPulse export\n")
-  cat("  5. Remove a survey row entered by mistake\n")
+  cat("  5. Flow measurement - from a FlowTracker2 export\n")
+  cat("  6. Remove a survey row entered by mistake\n")
   cat("  q. Cancel\n\n")
   cat("Enter selection: ")
 
@@ -838,7 +840,8 @@ ui_survey_elevations <- function() {
          "2" = ui_survey_measurement(),
          "3" = ui_survey_ground_elevation(),
          "4" = ui_survey_cross_sections(),
-         "5" = ui_remove_survey(),
+         "5" = ui_flow_measurement(),
+         "6" = ui_remove_survey(),
          "q" = { cat("❌ Canceled\n"); invisible(NULL) },
          { cat("⚠️  Invalid selection\n"); invisible(NULL) })
 }
@@ -872,17 +875,8 @@ ui_survey_cross_sections <- function() {
   if (is.null(ww)) return(cancel())
 
   metadata <- load_zentra_metadata()
-  current <- metadata[!tolower(metadata$status) %in% TERMINAL_STATUSES &
-                        tolower(metadata$station_type) == "hydro", ]
-  stations <- sort(unique(current$station_id))
-  if (length(stations) == 0) return(cancel("No current hydro stations"))
-  label <- vapply(stations, function(sid) {
-    paste0(sid, " (", current$site_full[current$station_id == sid][1], ")")
-  }, character(1))
-  pick <- ui_select_from_menu("Which station?", unname(label))
-  if (is.null(pick)) return(cancel())
-  station <- stations[match(pick, label)]
-  cat("\u2713 Station: ", station, "\n\n", sep = "")
+  station <- ui_pick_hydro_station(metadata)
+  if (is.null(station)) return(cancel())
 
   dir <- cross_section_dir()
   exports <- list.files(dir, pattern = "\\.txt$", ignore.case = TRUE)
@@ -1017,6 +1011,123 @@ ui_survey_cross_sections <- function() {
   visit <- update_last_visit(station, ww$survey_date)
   if (!isTRUE(visit)) cat("\u26a0\ufe0f  Could not update last_visit: ", visit, "\n", sep = "")
   cat("\n\u2713 Cross sections recorded\n")
+  invisible(TRUE)
+}
+
+
+#' A current hydro station, picked from the menu or typed
+#'
+#' @param metadata Data frame, the device table
+#' @return Character station_id, or NULL if canceled
+ui_pick_hydro_station <- function(metadata) {
+  current <- metadata[!tolower(metadata$status) %in% TERMINAL_STATUSES &
+                        tolower(metadata$station_type) == "hydro", ]
+  stations <- sort(unique(current$station_id))
+  if (length(stations) == 0) { cat("\u274c No current hydro stations\n"); return(NULL) }
+  label <- vapply(stations, function(sid) {
+    paste0(sid, " (", current$site_full[current$station_id == sid][1], ")")
+  }, character(1))
+  pick <- ui_select_from_menu("Which station?", unname(label))
+  if (is.null(pick)) return(NULL)
+  station <- stations[match(pick, label)]
+  cat("\u2713 Station: ", station, "\n\n", sep = "")
+  station
+}
+
+
+#' A flow measurement from a FlowTracker2 export
+#'
+#' The set - the .ft file and what the desktop software exported from it - is
+#' put in the FlowTracker2 folder first, as exported. It is read, shown, and
+#' on the go-ahead filed under <station>_<the FlowTracker's timestamp>, with a
+#' row added to flow_measurements.csv, a flow_measurement entry in the
+#' maintenance log, and the station's last visit. A set that gave no discharge
+#' - an attempt abandoned - can be filed all the same, with none.
+#'
+#' @return TRUE if saved, NULL if canceled
+ui_flow_measurement <- function() {
+  cancel <- function(msg = NULL) {
+    if (!is.null(msg)) cat("\u274c ", msg, "\n", sep = "") else cat("\u274c Canceled - nothing saved\n")
+    invisible(NULL)
+  }
+  cat("\n============================================\n")
+  cat("  Flow Measurement - FlowTracker2\n")
+  cat("============================================\n")
+
+  logged_by <- ui_ask_whois_logging()
+  cat("\u2713 Logged by: ", logged_by, "\n\n", sep = "")
+
+  dir <- flowtracker_dir()
+  sets <- flowtracker_sets(dir)
+  waiting <- sets[!sets$filed, ]
+  if (nrow(waiting) == 0) {
+    cat("No measurements waiting. Put the FlowTracker2 set - the .ft file and the\n")
+    cat("files exported from it - in:\n\n     ", dir, "\n\n", sep = "")
+    cat("then choose this again.\n")
+    return(cancel())
+  }
+  summaries <- lapply(file.path(dir, paste0(waiting$stem, ".ft.dis.csv")), read_flowtracker_summary)
+  cat("Measurements waiting in the FlowTracker2 folder:\n")
+  for (k in seq_len(nrow(waiting))) {
+    sm <- summaries[[k]]
+    what <- if (is.character(sm)) sm else paste0(sm$start, ", ",
+      if (is.na(sm$discharge)) "no discharge" else paste0(sm$discharge, " m3/s"))
+    cat("  ", k, ". ", waiting$stem[k], "   ", what, "\n", sep = "")
+  }
+  cat("\nWhich one? (q to cancel): ")
+  a <- trimws(readline())
+  if (tolower(a) == "q") return(cancel())
+  k <- suppressWarnings(as.integer(a))
+  if (is.na(k) || !k %in% seq_len(nrow(waiting))) return(cancel("Not one of the numbers shown"))
+  s <- summaries[[k]]
+  if (is.character(s)) return(cancel(paste0(waiting$stem[k], ": ", s)))
+  cat("\u2713 ", waiting$stem[k], "\n\n", sep = "")
+
+  metadata <- load_zentra_metadata()
+  station <- ui_pick_hydro_station(metadata)
+  if (is.null(station)) return(cancel())
+
+  new_stem <- flowtracker_filed_stem(station, waiting$stem[k], s)
+  cat("============================================\n")
+  cat("  ", station, "  -  ", s$start, " to ", substr(s$end, 12, 19), "\n", sep = "")
+  if (is.na(s$discharge)) {
+    cat("  No discharge - ", s$stations, " station", if (isTRUE(s$stations == 1)) "" else "s", "\n", sep = "")
+  } else {
+    cat("  Discharge   ", s$discharge, " m3/s\n", sep = "")
+    cat("  Area ", s$area, " m2, width ", s$width, " m, mean depth ", s$depth, " m, mean velocity ",
+        s$velocity, " m/s\n", sep = "")
+    cat("  Uncertainty ", s$iso, "% (ISO), ", s$ive, "% (IVE); ", s$stations, " stations\n", sep = "")
+  }
+  if (length(s$failed) > 0) cat("  Checks not passed: ", paste(s$failed, collapse = ", "), "\n", sep = "")
+  cat("  Filed as ", new_stem, "\n", sep = "")
+  cat("============================================\n\n")
+  question <- if (is.na(s$discharge)) "File it anyway, with no discharge?" else "Save?"
+  if (ui_yes_no(question, allow_quit = FALSE) != "Y") return(cancel())
+
+  moved <- file_flowtracker_set(dir, waiting$stem[k], dir, new_stem, move = TRUE)
+  if (!isTRUE(moved)) return(cancel(paste0(moved, " - nothing saved")))
+  ok <- add_flow_measurements(flowtracker_row(s, station, new_stem))
+  if (!isTRUE(ok)) {
+    file_flowtracker_set(dir, new_stem, dir, waiting$stem[k], move = TRUE)
+    return(cancel(paste0(ok, " - nothing saved")))
+  }
+  cat("\u2713 Flow measurement recorded\n")
+
+  day <- as.Date(substr(s$start, 1, 10))
+  uid <- station_deployment_on(station, day, metadata)
+  if (is.na(uid)) {
+    cat("\u26a0\ufe0f  No logger at ", station, " that day - no maintenance entry made\n", sep = "")
+  } else {
+    r <- create_maintenance_entry(
+      field_visit_date = day, station_id = station, unique_id = uid, action_type = "flow_measurement",
+      details = paste0("Flow measurement: ",
+                       if (is.na(s$discharge)) "no discharge" else paste0(s$discharge, " m3/s"),
+                       " by FlowTracker2, ", new_stem),
+      logged_by = logged_by)
+    if (!isTRUE(r)) cat("\u26a0\ufe0f  Saved, but the maintenance log entry failed: ", r, "\n", sep = "")
+  }
+  visit <- update_last_visit(station, day)
+  if (!isTRUE(visit)) cat("\u26a0\ufe0f  Could not update last_visit: ", visit, "\n", sep = "")
   invisible(TRUE)
 }
 
@@ -6879,7 +6990,7 @@ metadata_manager_menu <- function(entries_at_start) {
         cat("  5. Device removal (taking device out of service)\n")
         cat("  6. Station relocated (moved to new location)\n")
         cat("  7. Station decommissioned (entire station shut down)\n")
-        cat("  8. Field survey - sensor heights, falls, reach, cross sections, GNSS\n")
+        cat("  8. Field measurements and surveys - heights, reach, cross sections, flow\n")
         cat("  9. Correct device details (model, name, role, interval, dates, coords)\n")
         cat(" 10. Status changed, seen from the desk (no visit)\n")
         cat("  q. Back to main menu\n")
@@ -7207,7 +7318,7 @@ metadata_manager_menu <- function(entries_at_start) {
                 if (do_survey == "Y") {
                   ui_survey_elevations()
                 } else {
-                  cat("\nNo problem - record it later with 'Field survey'\n")
+                  cat("\nNo problem - record it later with 'Field measurements and surveys'\n")
                   cat("(option 8) under existing station work.\n")
                 }
               }
