@@ -47,9 +47,8 @@ clock.
         (done)
      8. Station photos filed for you, at the end of a session that logged a
         visit and from the menu (done)
-  3. Field hydraulics: the prototype's one-off field measurements carried
-     forward, cross sections from the TruPulse, and FlowTracker gaugings
-     (see *Field hydraulics* below)
+  3. Field hydraulics: cross sections - the prototype's, and the TruPulse's -
+     and flow measurements (see *Field hydraulics* below)
   4. The metadata in git, so every version is a commit and any product can
      be rebuilt exactly as it was. Every writer commits its own changes - the
      metadata manager on exit, the weekly job after each run, a migration
@@ -75,23 +74,38 @@ clock.
   the rest), and v4, Product 4: the workflow for human decisions. Discharge
   sits here, resting on rating curves that are partly experimental
 
-**Field hydraulics.** Three kinds of field measurement with nowhere to go
-yet, designed in conversation when this step is reached:
+**Field hydraulics.** Settled in conversation, November 2026. Cross sections
+are for the stations that will rest on Manning, where flow measurements cannot
+be made: most stations will be rated from FlowTracker measurements alone, and
+bta2 is surveyed and measured both, as the check. Both are data, kept under
+`internal/discrete/`, not new metadata tables. In order:
 
-- *The prototype's one-off measurements.* The backfill dossiers carry forward
-  the streambed slope surveys, the channel cross sections, the roughness
-  values and the gaugings with their stage, since each was measured once and
-  there is no other record (`docs/backfill/README.md`). The surveys table
-  deliberately took nothing from before October 2026, so these are not in
-  VI-FLO yet
-- *Cross sections from the TruPulse*, a new import for its raw cross-section
-  files, starting with bta2
-- *FlowTracker gaugings* - the `.dat`, `.dis`, `.sum` and `.ctl` sets. Moved
-  forward from Product 3: a gauging can happen at any time, and the import
-  should exist before one does. Whether `discrete/hydro/flowtracker2/`
-  becomes `gaugings/` with an instrument column, since some early
-  measurements were not FlowTracker2, and what a gauging record needs to
-  hold, are settled here
+1. *Where cross sections live, their format, and a plot* - `gut_surveys/`
+   split into `slope/` and `cross_sections/`; one tidy CSV per survey beside
+   its raw file, each section measured from its own thalweg; points nobody
+   measured kept and marked `extended`; `browse_cross_sections()` (done)
+2. *The prototype's cross sections*, by migration from `gutsurveys.csv`:
+   nine stations (River and Bethlehem left out), dated on or before
+   3 September 2023, the 5 m extensions and tr2's walls marked `extended`,
+   the points interpolated onto a measured line dropped. The prototype's
+   streambed profiles (`slopedata.csv`) are set aside: a bed gradient is not
+   Manning's slope, which the rebar-to-rebar fall in `surveys.csv` now
+   measures. Their mentions go from the dossiers
+3. *Cross sections from the TruPulse*, a metadata manager workflow: sections
+   split by the export's notes, each shot's bank by its azimuth, left and
+   right from the direction of flow; the plot shown before anything is
+   written. bta2 and rb2, October 2026, first
+4. *Flow measurements*: each FlowTracker2 set kept whole in
+   `discrete/hydro/flowtracker2/`, named for its instrument like the other
+   discrete folders, and one record of every flow measurement beside it,
+   `discrete/hydro/flow_measurements.csv`, whichever meter made it - times,
+   discharge, area, width, both stated uncertainties, and the set it came
+   from. Then the earlier
+   record: the 2022-23 field log (`measured_discharge.csv`), the rows only
+   `qfits.csv` has, one Jolly Hill measurement known only by a date range, and
+   the prototype's stage beside each for comparison. A measurement's level is
+   read from the logger's record at its time, not stored with it. SR2's gauge
+   of zero flow is already in `surveys.csv`
 
 Not scheduled until they are needed: the Emlid Reach RS4, HYPROP and PARIO.
 

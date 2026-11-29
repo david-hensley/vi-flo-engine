@@ -155,6 +155,8 @@ the doctor report names the missing link.
   * `ground`: the ground at the station's coordinates - the reference for a weather station's mounting height
   * `overflow`: the point at the pool's edge where it overflows and streamflow begins - the gauge of zero flow. How deep the pool must be before water flows is the overflow's height above the sensor, recorded directly or chained from other rows
 * `method`: How it was measured: `laser`, `level` (a level and survey rod), `tape`, or `nominal` (a standard value, not measured - weather mounting height, normally 200 cm)
+
+  A paired gauge surveyed by `laser` gives two rows, the secondary's rebar top relative to the primary's and the reach between them, from one export of a few shots. A rod with a fixed target stands on each logger's rebar top in turn, and the laser, on a tripod at one height, shoots both. The difference of the two vertical distances is the difference in rebar-top height; the reach follows from the two horizontal distances and the angle between their azimuths, as a straight line. Two tripod setups give two independent answers, and the rows hold their mean. Where the loggers are too far apart for one setup - RB C - the shots run out by turning points and back again: the two directions' disagreement is the loop's misclosure, the mean of the two is the height, and the reach is the length of the path the shots followed. Each row's `notes` name the file and which shots pair, upstream rebar first
 * `carried_from`: Blank for a measurement made on this deployment. When a logger is replaced and a survey still holds - the same housing, the rebar did not move - the replacement workflow copies the row to the new deployment, keeping its original date and method, and records here the `unique_id` it was copied from. The row then reads truthfully: measured on that date, by that method, on the logger before this one
 * `notes`: Free text - the raw file, conditions, anything worth knowing
 
@@ -432,3 +434,45 @@ only added to, and do not belong in the metadata's history.
 * Filed by the metadata manager at the end of a session that logged a visit,
   or later with "File station photos" - see `code/functions/photo_functions.R`
 
+
+
+## Cross sections
+
+`internal/discrete/surveys/gut_surveys/cross_sections/`, outside the metadata:
+a cross section is a measurement of the channel, kept as data. It belongs to
+the station, not to a logger - the channel stays when a logger is swapped -
+and is the basis of a reach-averaged hydraulic radius where a station rests on
+Manning rather than on flow measurements. Most stations never need one.
+
+Each survey is two files with one stem, `<station>_cross_sections_<method>_<YYYYMMDD>`:
+the instrument's export or the field record as it came, and beside it a CSV
+of what was drawn from it, one row per point. Read with `read_cross_sections()`,
+looked at with `browse_cross_sections()`.
+
+* `station_id`: The station
+* `measured_on`: The survey's date, `YYYY-MM-DD`
+* `date_is`: What `measured_on` means:
+
+  * `exact`: the day it was measured
+  * `on_or_before`: no later than that day, the day itself unknown
+
+* `section`: The section's name within the survey - `1`, `2`, `3`, or
+  `upstream`, `middle`, `lower`
+* `point`: Order across the section, from the left bank
+* `offset_m`: Distance across the channel from the instrument, in meters.
+  Banks are named looking downstream; the left bank is negative
+* `height_m`: Height above the section's thalweg - its lowest measured point -
+  in meters. Each section has its own zero, so none needs tying to a sensor:
+  the logger's height above the bed, in `surveys.csv`, says where the thalweg
+  stands
+* `point_type`:
+
+  * `measured`: a point someone shot or read
+  * `extended`: not measured - a bank carried up past the last shot, or a
+    concrete channel's wall, giving a flood somewhere to go. Drawn as red
+    crosses, and left out of `read_cross_sections()` unless asked for
+
+* `method`: `level` (rod readings through a level), `laser` (TruPulse or
+  other rangefinder) or `tape`
+* `source`: The file the point was read from
+* `notes`: Free text

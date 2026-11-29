@@ -110,7 +110,44 @@ All notable changes to the VI-FLO Engine project are documented here.
   rows alone. Only the date changes. Run once, on one machine: the
   maintenance log reaches the other through Box
 
+- **Cross sections get a place and a format, and `browse_cross_sections()`
+  to look at them.** A cross section is the channel's shape across it,
+  measured once and kept: the basis of a reach-averaged hydraulic radius where
+  a station rests on Manning rather than on flow measurements, which most
+  stations never will. It belongs to the station, not to a logger - the
+  channel stays when a logger is swapped - so it is kept as data, in
+  `internal/discrete/surveys/gut_surveys/cross_sections/`, not in the
+  metadata. Each survey is two files with one stem,
+  `<station>_cross_sections_<method>_<date>`: the export or field record as it
+  came, and beside it a CSV of one row per point. Each section is measured
+  from its own thalweg, its lowest measured point, so none needs tying to a
+  sensor; points nobody measured - a bank carried up past the last shot, a
+  concrete channel's walls - are kept, marked `extended`, and left out of
+  `read_cross_sections()` unless asked for. A survey's file is checked before
+  it is written and never written over. `browse_cross_sections()` steps
+  through them a survey at a time, its sections overlaid on their common
+  thalweg, left bank on the left looking downstream, extended points as red
+  crosses on dashed lines, `e` to hide or show them; or writes them all to one
+  PDF. The format is in `DATA_DICTIONARY.md`. Nothing is in the folder yet:
+  the prototype's sections and October 2026's TruPulse surveys follow
+- **`tools/migrations/tidy_gut_surveys_v2.10.R` tidies the gut survey
+  folder.** It splits it in two by file name - `slope/` for the falls and
+  reaches between a pair's loggers, `cross_sections/` for the channel across -
+  and gives October 2026's laser surveys the standard name the other survey
+  files have, `<station>_slope_trupulse_<date>`: a laser pair survey measures
+  fall and reach from the same shots. RB C's traverse keeps its letter, as
+  the tertiary's photos do. The `surveys.csv` rows drawn from those files cite
+  them in `notes`; the notes get the new names and which shots pair, and
+  nothing else changes. The script that derived the rows,
+  `laser_surveys_2026-10.R`, is deleted: the shots are in the notes, and the
+  method in `DATA_DICTIONARY.md` under `surveys.csv`. Run once on each
+  machine: on the second, the files have arrived through Box, and the old
+  copies are confirmed the same by checksum and removed. A file of the same
+  name with different content stops it with nothing changed
+
 ### Changed
+- The metadata manager files TruPulse reach exports and rod falls in
+  `gut_surveys/slope/`, and looks there for an export to read
 - The ROADMAP's v2.10 section is now one list, in order, holding everything
   agreed for the release, with the detail in the sections below it. The
   metadata manager step is split into its eight parts, and the weekly job's

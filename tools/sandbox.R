@@ -25,7 +25,8 @@ sandbox_start <- function() {
          "\nRun sandbox_end(), or restart R and run start.R.", call. = FALSE)
   }
   real_meta <- wds("meta_internal")
-  real_gut  <- get_gut_survey_dir(create = FALSE)
+  kinds <- c("slope", "cross_sections")
+  real_gut <- vapply(kinds, get_gut_survey_dir, character(1), create = FALSE)
 
   root <- normalizePath(tempfile("viflo-sandbox-"), winslash = "/", mustWork = FALSE)
   dir.create(root, recursive = TRUE)
@@ -47,11 +48,15 @@ sandbox_start <- function() {
                                surveys = read_table("surveys", remember = FALSE),
                                log_rows = nrow(read_table("maintenance_log", remember = FALSE))))
   Sys.setenv(VI_FLO_DATA_ROOT = root)
+  for (k in kinds) {
+    if (dir.exists(real_gut[[k]])) {
+      file.copy(list.files(real_gut[[k]], full.names = TRUE), get_gut_survey_dir(k, create = TRUE))
+    }
+  }
   gut <- get_gut_survey_dir(create = TRUE)
-  if (dir.exists(real_gut)) file.copy(list.files(real_gut, full.names = TRUE), gut)
 
   cat("\n✓ Sandbox ready - ", length(tables), " tables copied", sep = "")
-  if (dir.exists(real_gut)) cat(", and the gut survey files")
+  if (any(dir.exists(real_gut))) cat(", and the gut survey files")
   cat("\n\n  The session now reads and writes a COPY. Your real data is untouched\n")
   cat("  until sandbox_end().\n\n")
   cat("  To try a TruPulse export, copy it into:\n    ", gut, "\n\n", sep = "")

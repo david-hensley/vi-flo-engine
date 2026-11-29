@@ -78,7 +78,8 @@ permanently and never edited.
 ```
 internal/device-data/hobo/shuttle_readouts/     .hobo files
 internal/device-data/zentra/backfill/exports/   ZentraCloud export zips
-internal/discrete/surveys/gut_surveys/          paired-gauge surveys
+internal/discrete/surveys/gut_surveys/slope/            paired-gauge falls and reaches
+internal/discrete/surveys/gut_surveys/cross_sections/   channel cross sections
 ```
 
 Survey records are keyed by STATION, unlike the device-keyed files above: a
@@ -89,6 +90,11 @@ holds the rod readings exactly as typed, in the units they were read in;
 the device. What was concluded from them - a fall, a reach, a height between
 two named points - is a row of `metadata/internal/surveys.csv`, with a
 maintenance log entry saying it was recorded.
+
+A cross section is kept the same way, with what was drawn from it beside it
+rather than in the metadata: `<station>_cross_sections_<method>_<date>.csv`,
+one row per point, each section measured from its own thalweg. It belongs to
+the station, and is data - see *Cross sections* in `data/DATA_DICTIONARY.md`.
 
 ### Product 1 - device-keyed readings
 
@@ -332,22 +338,27 @@ everything to reach P4 would mean releasing nothing.
 
 ```
 internal/discrete/hydro/flowtracker2/
+internal/discrete/hydro/flow_measurements.csv
 internal/discrete/sediment/ssc/
 internal/discrete/soil/saturo/  ksat/  hyprop2/  wp4c/
 ```
 
-A FlowTracker gauging measures discharge. So does the series under
+A flow measurement measures discharge. So does the series under
 `products/hydro/discharge`. The difference is not the quantity but how it was
 arrived at - one logged by an instrument on a schedule, one measured by a
 person standing in the stream. So the two sit beside each other, and someone
 asking what discharge data exists finds both in parallel places.
 
-No product stages here. A gauging is what it is.
+No product stages here. A flow measurement is what it is.
 
-Named for the instrument, because one HYPROP run yields retention and
-unsaturated conductivity together and naming the folder after either would
-leave the other homeless. `ssc` is the exception: there is no instrument,
-bottles go to whichever lab has capacity.
+Named for the instrument that made the raw files, because one HYPROP run
+yields retention and unsaturated conductivity together and naming the folder
+after either would leave the other homeless. A record that spans instruments
+sits beside their folders: `flow_measurements.csv` lists every flow
+measurement, whichever meter made it - the earliest were made with a meter
+other than the FlowTracker2, and left no raw files - with each FlowTracker2
+measurement pointing at its set. `ssc` is the exception: there is no
+instrument, bottles go to whichever lab has capacity.
 
 ---
 
@@ -532,6 +543,7 @@ deleting anything.
 │       ├── orphan_functions.R       # Archived files with no log row
 │       ├── validate_product1_functions.R  # The archive against the log
 │       ├── survey_functions.R       # surveys.csv: heights, falls and reaches between named points
+│       ├── cross_section_functions.R  # Channel cross sections: reading and browsing them
 │       ├── product2_functions.R     # Product 2: registry, readers, grid, build_p2()
 │       └── inspect_functions.R      # Names for loggers; view_device() draws one's record
 │   └── jobs/

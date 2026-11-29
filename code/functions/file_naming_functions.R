@@ -499,20 +499,23 @@ p2_unlisted_files <- function() {
 
 #' Where a discrete measurement file lives
 #'
-#' Parallel to product_path(), because a gauging measures the same quantity
-#' as the series does - the difference is that a person made it rather than an
-#' instrument on a schedule. So the two sit in parallel places:
+#' Parallel to product_path(), because a flow measurement measures the same
+#' quantity as the series does - the difference is that a person made it
+#' rather than an instrument on a schedule. So the two sit in parallel places:
 #'
 #'     products/p2/hydro/sr1_hydro/discharge/   the series
-#'     discrete/hydro/flowtracker2/             gaugings
+#'     discrete/hydro/flowtracker2/             FlowTracker2 measurements
 #'
-#' No product stages. A gauging is what it is - there is nothing to derive from
-#' it that would make a second version of the same measurement.
+#' No product stages. A measurement is what it is - there is nothing to derive
+#' from it that would make a second version of the same measurement.
 #'
-#' Named for the instrument where there is one - a single HYPROP run yields
-#' retention and unsaturated conductivity together, and naming the folder after
-#' one would leave the other homeless. `ssc` is the exception: bottles go to
-#' whichever lab has capacity, so there is no instrument to name.
+#' Named for the instrument that made the raw files - a single HYPROP run
+#' yields retention and unsaturated conductivity together, and naming the
+#' folder after one would leave the other homeless. Where a record spans
+#' instruments, it sits beside their folders: discrete/hydro/flow_measurements.csv
+#' lists every flow measurement, whichever meter made it, each FlowTracker2 one
+#' pointing at its set. `ssc` is the exception: bottles go to whichever lab has
+#' capacity, so there is no instrument to name.
 #'
 #' @param domain Character. "hydro", "sediment", "soil"
 #' @param instrument Character. "flowtracker2", "ssc", "saturo", "ksat",

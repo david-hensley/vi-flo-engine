@@ -337,15 +337,19 @@ compute_slope <- function(fall_m, reach_m) {
 
 #### Product 0: where the raw records live ####
 
-#' The gut survey Product 0 folder
+#' A gut survey Product 0 folder
 #'
-#' Flat, not one folder per station - the filenames carry the station. Pond
-#' surveys will get a sibling folder under surveys/.
+#' Two, by what was surveyed: `slope/` for the falls and reaches between a
+#' pair's loggers, `cross_sections/` for the channel's shape across. Flat
+#' within each, not one folder per station - the filenames carry the station.
+#' Pond surveys will get a sibling folder under surveys/.
 #'
+#' @param kind "slope" or "cross_sections"
 #' @param create Logical. Create it if missing
 #' @return Character. Absolute path
-get_gut_survey_dir <- function(create = TRUE) {
-  d <- file.path(wds("discrete"), "surveys", "gut_surveys")
+get_gut_survey_dir <- function(kind = c("slope", "cross_sections"), create = TRUE) {
+  kind <- match.arg(kind)
+  d <- file.path(wds("discrete"), "surveys", "gut_surveys", kind)
   if (create && !dir.exists(d)) dir.create(d, recursive = TRUE)
   d
 }
