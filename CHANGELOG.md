@@ -92,6 +92,24 @@ All notable changes to the VI-FLO Engine project are documented here.
   per station, as found - and on a machine that has not run the move, says
   so rather than showing the old place
 
+- Validation checks that each event entry in the maintenance log is dated
+  as the deployment start or end it records. A replacement, an addition, a
+  relocation, an establishment or a reactivation is dated as its deployment
+  began, in island time; a removal or a decommissioning as its deployment
+  ended. An entry a day out - dor1_weather's replacement, logged on 30
+  October for a deployment that began on the 29th - is a violation, so no
+  workflow can save one again. Field visits, offloads and other entries keep
+  whatever date they were given. Only entries logged from 28 November 2026 on
+  are checked: six older ones disagree with the device table in ways a
+  re-date would not fix - three removals logged the day the logger came out,
+  where the table has an earlier end - and are left as they are
+- **`tools/migrations/repair_event_entry_dates_v2.10.R` re-dates the event
+  entries already out.** `repair_event_entry_dates()` lists each one - row,
+  station, device, action, the date it has and the date it should have - and
+  changes nothing; `dry_run = FALSE` re-dates them, and `skip` leaves named
+  rows alone. Only the date changes. Run once, on one machine: the
+  maintenance log reaches the other through Box
+
 ### Changed
 - The ROADMAP's v2.10 section is now one list, in order, holding everything
   agreed for the release, with the detail in the sections below it. The
@@ -276,6 +294,11 @@ All notable changes to the VI-FLO Engine project are documented here.
   is unchanged
 
 ### Fixed
+- **Event entries dated a day off their deployment.** dor1_weather's
+  replacement was logged on 30 October, the day it was entered, though the
+  metadata has it done at 12:15 on the 29th - and a photo search took the
+  30th for a visit with no photo. The repair re-dates such entries to the
+  deployment they record, and validation now refuses them
 - **The date of a release tag was read only in this machine's time zone.**
   git writes a tag's time with its offset - "-04:00" here, but "Z" on a
   machine set to UTC - and only the first was understood, so on GitHub's test

@@ -55,6 +55,7 @@ argument defaulting to `TRUE`, as `migrate_fb1_to_fb2.R` does.
 | Migration | What it does |
 |---|---|
 | `migrate_station_photos_v2.10.R` | Moves the station photos from `metadata/internal/station_photos/` to `photos/station_photos/`, out of what becomes the metadata's git repository. Run once on **each** machine: it adds the folder to that machine's datamap, which never syncs, and clears the old folder from Box, which a copy never deletes. Its tests, `tests/testthat/test-photos-migration.R`, go with it |
+| `repair_event_entry_dates_v2.10.R` | Re-dates maintenance log event entries (replacements, additions, removals and the like) to the deployment start or end they record. Run once, on one machine: the maintenance log reaches the other through Box. Its tests, `tests/testthat/test-event-dates.R`, keep the validation check's tests when the repair goes |
 
 ## Applied
 

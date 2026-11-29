@@ -177,6 +177,13 @@ MAINTENANCE_ACTIONS_BY_WORKFLOW <- c(
 )
 MAINTENANCE_ACTIONS <- c(MAINTENANCE_ACTIONS_BY_HAND, MAINTENANCE_ACTIONS_BY_WORKFLOW)
 
+# Entries that record a deployment beginning or ending, and so are dated the
+# day it did. A relocation's entry names the row that went in, a removal's or
+# decommissioning's the row that came out
+MAINTENANCE_ACTIONS_AT_START <- c("station_established", "device_added", "device_replacement",
+                                  "station_relocation", "station_reactivated")
+MAINTENANCE_ACTIONS_AT_END <- c("device_removal", "station_decommissioned")
+
 # A deployment's status, and what each means - the one list every check,
 # workflow and menu reads. Active statuses say how a working device's data
 # reaches the archive, in the order a menu offers them; terminal ones how its

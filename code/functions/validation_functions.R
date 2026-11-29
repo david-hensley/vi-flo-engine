@@ -633,6 +633,21 @@ validate_metadata <- function(verbose = TRUE, stop_on_error = FALSE, tables = NU
         record_pass("maintenance action_types known")
       }
     }
+
+    # CHECK: an entry recording a deployment's start or end is dated the day
+    # it happened - the same day the device table gives it
+    if (!is.null(metadata) && all(c("unique_id", "field_visit_date") %in% names(maint))) {
+      off <- event_entry_mismatches(maint, metadata, since = EVENT_ENTRY_CHECKED_FROM)
+      if (nrow(off) > 0) {
+        record_violation(
+          "EVENT_ENTRY_DATE",
+          paste(nrow(off), "event entr(ies) dated differently from the deployment start or end they record"),
+          off[, c("field_visit_date", "expected", "station_id", "unique_id", "action_type")]
+        )
+      } else {
+        record_pass("event entries dated as their deployments start and end")
+      }
+    }
   }
   
   # ==========================================================================
@@ -1239,3 +1254,54 @@ validation_summary_line <- function() {
   paste0("validation: ", res$checks_failed, " problem", if (res$checks_failed != 1) "s",
          " (", paste(names(res$violations), collapse = ", "), ")")
 }
+
+
+#' Event entries dated differently from the deployment they record
+#'
+#' A replacement, an addition, a removal - each is an entry in the log and a
+#' start or end in the device table, written by the same workflow from the
+#' same moment, so the two should agree on the day. They did not always: until
+#' November 2026 a replacement was dated by when it was saved, and the
+#' migration that re-dated the device rows left their log entries behind -
+#' Dorothea Weather's swap of 29 October 2026 sat in the log under the 30th,
+#' the day it was logged. The device table is the one Product 2 reads, so it
+#' is the one taken as right.
+#'
+#' @param maint Data frame, the maintenance log
+#' @param metadata Data frame, the device table
+#' @return Data frame: row (in maint), field_visit_date, station_id,
+#'   unique_id, action_type, expected - one per entry that disagrees
+#' Entries logged before this are not checked. Six older ones disagree with the
+#' device table - removals logged the day the logger came out, where the table
+#' has an earlier end, and a few whose fix would be a guess - and are left as
+#' they are rather than reported on every run
+EVENT_ENTRY_CHECKED_FROM <- as.POSIXct("2026-11-28 00:00:00", tz = "UTC")
+
+event_entry_mismatches <- function(maint, metadata, since = NULL) {
+  none <- data.frame(row = integer(0), field_visit_date = as.Date(character(0)),
+                     station_id = character(0), unique_id = character(0),
+                     action_type = character(0), expected = as.Date(character(0)))
+  if (is.null(maint) || nrow(maint) == 0) return(none)
+  at_start <- maint$action_type %in% MAINTENANCE_ACTIONS_AT_START
+  at_end <- maint$action_type %in% MAINTENANCE_ACTIONS_AT_END
+  keep <- (at_start | at_end) & !is.na(maint$unique_id)
+  if (!is.null(since)) {
+    logged <- as.POSIXct(maint$logged_utc, tz = "UTC")
+    keep <- keep & !is.na(logged) & logged >= since
+  }
+  idx <- which(keep)
+  if (length(idx) == 0) return(none)
+  m <- match(maint$unique_id[idx], metadata$unique_id)
+  when <- ifelse(at_start[idx], as.numeric(metadata$deploy_datetime[m]),
+                 as.numeric(metadata$end_datetime[m]))
+  expected <- as.Date(format(as.POSIXct(when, origin = "1970-01-01", tz = PROJECT_TZ),
+                             "%Y-%m-%d", tz = PROJECT_TZ))
+  entry <- as.Date(maint$field_visit_date[idx])
+  bad <- !is.na(m) & !is.na(expected) & !is.na(entry) & entry != expected
+  if (!any(bad)) return(none)
+  data.frame(row = idx[bad], field_visit_date = entry[bad],
+             station_id = maint$station_id[idx][bad], unique_id = maint$unique_id[idx][bad],
+             action_type = maint$action_type[idx][bad], expected = expected[bad],
+             stringsAsFactors = FALSE)
+}
+
