@@ -6843,9 +6843,9 @@ ui_exit_metadata_manager <- function(entries_at_start = NA) {
   if (wrote) {
     photo_dir <- tryCatch(wds("station_photos"), error = function(e) NULL)
     if (is.null(photo_dir)) {
-      cat("\nThis machine has not moved its station photos to their new folder yet.\n")
-      cat("Run tools/migrations/migrate_station_photos_v2.10.R, then file any\n")
-      cat("photos from this visit with 'File station photos' in the menu.\n")
+      cat("\nThis machine's datamap has no station_photos folder. Run setup_win.exe\n")
+      cat("in the engine repo, then file any photos from this visit with 'File\n")
+      cat("station photos' in the menu.\n")
     } else {
       visits <- tryCatch(photo_visits(new_rows), error = function(e) NULL)
       if (!is.null(visits) && nrow(visits) > 0) {

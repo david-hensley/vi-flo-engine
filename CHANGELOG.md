@@ -5,6 +5,26 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ## [Unreleased]
 
+---
+
+## [v2.10.0] - 2026-11-29
+
+The metadata release. `metadata/internal/` is its own git repository, synced
+on opening, on quitting the metadata manager and in the weekly job, and Box
+stops carrying it on each machine as that machine moves. The weekly job runs
+the newest release rather than the newest commit, and files moved in the data
+root stay moved. Field hydraulics arrive: cross sections - the prototype's and
+the TruPulse's - with a place, a format and a browser, and every flow
+measurement in one record with a metadata manager workflow. The products can
+be read back and browsed. Station photos leave the metadata and are filed for
+you, and the manual download, status change and to-do list workflows are
+reworked. Product 2 is rebuilt once, for the manifest's new
+`metadata_commit`.
+
+Seven spent migrations are deleted, with their tests; the migrations README
+lists what each did. `move_metadata_to_git_v2.10.R` stays until the desktop
+has run it.
+
 ### Added
 - **The metadata moves into git.** `metadata/internal/` becomes a repository
   of its own, `vi-flo-engine-metadata` on GitHub, and git rather than Box

@@ -1,7 +1,7 @@
 ################################################################################
 # move_metadata_to_git_v2.10.R
 #
-# APPLIED: not yet
+# APPLIED: 2026-11-29, on the laptop; the desktop to follow
 #
 # Moves metadata/internal into git: from now on vi-flo-engine-metadata on
 # GitHub carries it between machines, not Box. See

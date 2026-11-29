@@ -1,9 +1,5 @@
-# Event entries dated as the deployment start or end they record. Delete the
-# repair's tests with tools/migrations/repair_event_entry_dates_v2.10.R once it
-# has been applied; keep the check's.
-
-source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"),
-                 "tools/migrations/repair_event_entry_dates_v2.10.R"))
+# Event entries dated as the deployment start or end they record: the
+# validation check, and the save that refuses a misdated entry.
 
 #' Adds an entry straight to the file, as an older workflow would have
 add_raw_entry <- function(date, station, uid, action,
@@ -64,26 +60,4 @@ test_that("a workflow can no longer save a misdated event entry", {
                                   logged_by = "DAH"))
   expect_false(isTRUE(r))
   expect_true(any(grepl("EVENT_ENTRY_DATE", out)))
-})
-
-test_that("the repair lists in a dry run, re-dates on the go-ahead, and leaves skipped rows alone", {
-  local_test_root()
-  a <- add_raw_entry(format(as.Date(deploy_day("t-0002")) + 1), "bta2_hydro", "t-0002", "device_replacement")
-  b <- add_raw_entry(format(as.Date(deploy_day("t-0007")) + 3), "zzb_hydro", "t-0007", "device_added")
-  before <- readLines(table_path("maintenance_log"))
-  out <- capture.output(repair_event_entry_dates())
-  expect_match(paste(out, collapse = "\n"), "2 to re-date")
-  expect_identical(readLines(table_path("maintenance_log")), before)
-
-  out <- capture.output(repair_event_entry_dates(dry_run = FALSE, skip = b))
-  expect_match(paste(out, collapse = "\n"), "1 entry re-dated")
-  log <- read_table("maintenance_log", remember = FALSE)
-  expect_equal(format(log$field_visit_date[a]), deploy_day("t-0002"))
-  expect_equal(format(log$field_visit_date[b]), format(as.Date(deploy_day("t-0007")) + 3))
-  expect_equal(log$details[a], "test")
-
-  out <- capture.output(repair_event_entry_dates(dry_run = FALSE))
-  expect_equal(nrow(event_entry_mismatches(read_table("maintenance_log", remember = FALSE),
-                                           load_zentra_metadata())), 0)
-  expect_match(paste(capture.output(repair_event_entry_dates()), collapse = "\n"), "Nothing to do")
 })

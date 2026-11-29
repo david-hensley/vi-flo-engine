@@ -7,7 +7,7 @@ recollection, which meant rediscovering it each time — and carrying at least
 one item that had never existed. Anything genuinely finished is deleted rather
 than struck through; `CHANGELOG.md` is the record of what was done.
 
-Last reviewed: **2026-11-28**
+Last reviewed: **2026-11-29**
 
 ---
 
@@ -17,52 +17,18 @@ Engine versions follow the product ladder. The dataset release that gets
 cited - a DOI, its own station list - is numbered separately, on its own
 clock.
 
-- **v2.9.0** - current, released 2026-11-22: the structural work. One data
-  layer for every table, saves that refuse new validation problems, surveys
-  as their own table, deployments that close their ports, one device naming
-  rule, the unattributed-readings workflow, every metadata manager workflow
-  tested end to end, and the Box orphan sweep in the sync tool
-- **v2.10** - in progress, in this order. The one list: anything agreed for
-  v2.10 goes here, and the sections below hold the detail
-  1. Reading the products back and looking at them - `read_product()` and
-     `browse_product()` (done)
-  2. The metadata manager, and the weekly job (done)
-     1. A warning in the launcher when this machine's data differs from Box,
-        naming the files, before the menu opens (done)
-     2. Station photos moved to `photos/station_photos/`, by a migration run
-        once on each machine (done)
-     3. The weekly job run from the newest release tag (done)
-     4. A sensor below the bed counted as surveyed - and the same for a
-        weather sensor and the ground - with every other reading of a sensor
-        height checked for the same one-way reading (done)
-     5. Surveys in the view menu (done)
-     6. Manual downloads and status changes: a local station's offload asked
-        about - Bluetooth to a phone, or a cable to a computer - with
-        ZentraCloud checked for a phone offload; a shared logger's download
-        logged at both its stations, and a status change offered at both;
-        `last_visit` moved only by a field visit; and the to-do list noticing
-        a local station that reaches ZentraCloud again (done)
-     7. The HOBO export saved under the device's own name, and the HOBO
-        import checked for pond stations before the ponds' first download
-        (done)
-     8. Station photos filed for you, at the end of a session that logged a
-        visit and from the menu (done)
-  3. Field hydraulics: cross sections - the prototype's, and the TruPulse's -
-     and flow measurements (see *Field hydraulics* below)
-  4. The metadata in git, so every version is a commit and any product can
-     be rebuilt exactly as it was. Every writer commits its own changes - the
-     metadata manager on exit, the weekly job after each run, a migration
-     when applied - and `start.R` catches anything left uncommitted. The
-     metadata manager pulls when it opens, from the launcher as well as
-     `start.R`, and commits and pushes on exit; offline, it says so, commits
-     locally and pushes next time. The metadata leaves the Box sync. Before
-     Product 3, whose decisions rest on the metadata (see *Metadata into git*
-     below)
-  5. Coordinates on every Product 2 row (see *Where each reading was taken*
+- **v2.10.0** - current, released 2026-11-29: the metadata in its own git
+  repository, synced on opening, on quitting the manager and in the weekly
+  job; the job run from the newest release tag; moved files kept moved; field
+  hydraulics - cross sections and flow measurements; the products read back
+  and browsed; station photos out of the metadata and filed for you
+- **v2.11** - in progress, in this order. The one list: anything agreed for
+  v2.11 goes here, and the sections below hold the detail
+  1. Coordinates on every Product 2 row (see *Where each reading was taken*
      below), and `pressure` renamed `air_pressure`, then one rebuild, looked
      over with `browse_product()`
-  6. An offline snapshot (see below)
-  7. Before the tag, a review of the test suite. Tests are added with every
+  2. An offline snapshot (see below)
+  3. Before the tag, a review of the test suite. Tests are added with every
      change and never taken away, so some now guard what no longer exists -
      a spent migration, a workflow since replaced, a check another test
      repeats. Each is named with why it may be obsolete, and kept or deleted
@@ -74,39 +40,6 @@ clock.
   the rest), and v4, Product 4: the workflow for human decisions. Discharge
   sits here, resting on rating curves that are partly experimental
 
-**Field hydraulics.** Settled in conversation, November 2026. Cross sections
-are for the stations that will rest on Manning, where flow measurements cannot
-be made: most stations will be rated from FlowTracker measurements alone, and
-bta2 is surveyed and measured both, as the check. Both are data, kept under
-`internal/discrete/`, not new metadata tables. In order:
-
-1. *Where cross sections live, their format, and a plot* - `gut_surveys/`
-   split into `slope/` and `cross_sections/`; one tidy CSV per survey beside
-   its raw file, each section measured from its own thalweg; points nobody
-   measured kept and marked `extended`; `browse_cross_sections()` (done)
-2. *The prototype's cross sections*, by migration from `gutsurveys.csv`:
-   eight stations (River, Bethlehem and the old Adventure left out), dated on
-   or before 3 September 2023, the 5 m caps and tr2's walls marked
-   `extended`, the points worked out onto a measured line dropped. The
-   prototype's streambed profiles (`slopedata.csv`) are set aside, TR2's
-   excepted: a bed gradient is not Manning's slope, which the rebar-to-rebar
-   fall in `surveys.csv` now measures (done)
-3. *Cross sections from the TruPulse*, a metadata manager workflow: sections
-   split by where the shots swing back to their first bank, left and
-   right from the direction of flow; the plot shown before anything is
-   written. bta2 and rb2, October 2026, first (done)
-4. *Flow measurements*: each FlowTracker2 set kept whole in
-   `discrete/hydro/flowtracker2/`, named for its instrument like the other
-   discrete folders, and one record of every flow measurement beside it,
-   `discrete/hydro/flow_measurements.csv`, whichever meter made it - times,
-   discharge, area, width, both stated uncertainties, and the set it came
-   from. Then the earlier
-   record: the 2022-23 field log (`measured_discharge.csv`), the rows only
-   `qfits.csv` has, one Jolly Hill measurement known only by a date range, and
-   the prototype's stage beside each for comparison. A measurement's level is
-   read from the logger's record at its time, not stored with it. SR2's gauge
-   of zero flow is already in `surveys.csv` (done)
-
 Not scheduled until they are needed: the Emlid Reach RS4, HYPROP and PARIO.
 
 **Where each reading was taken.** A station that moves keeps its name - fb1
@@ -117,9 +50,8 @@ carry `lat`, `lon` and `elev` from the deployment in place at that moment,
 missing rows included, so a gap never reads as a move. A move is then visible
 in the data itself, with no second naming scheme to keep in step; a future
 downloader can offer a multi-location station's locations to choose from by
-reading them there. A Product 2 format change, so every file is rebuilt once:
-done in v2.10, alongside the metadata move, rather than as a rebuild of its
-own.
+reading them there. A Product 2 format change, so every file is rebuilt once,
+in v2.11.
 
 The same rebuild renames the variable `pressure` to `air_pressure`: the
 barometer's reading, from an ATMOS 41 or a HOBOlink MX2001's own sensor, sat
@@ -145,7 +77,7 @@ earlier. One more reason for the offline snapshot below.
 
 **An offline snapshot.** A copy no cloud mistake or sync can reach, made by
 hand at a release and kept on an external drive. `save_snapshot()` writes one
-new folder, named for the release and the date - `vi-flo_v2.10.0_2027-01-15`
+new folder, named for the release and the date - `vi-flo_v2.11.0_2027-01-15`
 - holding the engine code at that
 release, the metadata with its full history, the raw archive, and Product 2
 for convenience - with a list of every file and its checksum, the release
@@ -153,7 +85,7 @@ tag and the metadata commit. The release, the metadata commit and the raw
 archive together rebuild everything else. It refuses an existing folder and never
 overwrites anything, and checks the copy before calling it done;
 `check_snapshot()` confirms an old one is still intact. Needs the metadata in
-git and the releases, so it comes last in v2.10.
+git and the releases, both done in v2.10, so it comes in v2.11.
 
 ---
 
@@ -317,7 +249,7 @@ wrapper, it moves to a Cloudflare Worker unchanged — which is what makes
 
 ## Product 2
 
-### Metadata into git - v2.10, before Product 3
+### Metadata into git - what is left, before Product 3
 
 Product 2's manifest says whether a file was built from the current metadata
 - each row holds fingerprints of what decided it - but cannot recover the
@@ -329,7 +261,8 @@ Product 3, whose human decisions will rest on the metadata.
 
 *Built in v2.10:* the repository, the syncs on opening, on quitting the
 manager and in the job, and the manifest's `metadata_commit`. Still open: the
-rule below, and the backups.
+rule below, and the backups. Once both machines have moved, Box's own copy of
+`metadata/internal/` is deleted by hand.
 
 **The metadata's shape and the job's release.** The job runs a release, but
 reads today's metadata - it has to, to know where this week's readings

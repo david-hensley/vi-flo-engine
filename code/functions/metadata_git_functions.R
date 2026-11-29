@@ -35,8 +35,8 @@ METADATA_REPO_URL <- "https://github.com/david-hensley/vi-flo-engine-metadata.gi
 
 # What the repository never holds. backups/ is the data layer's own copy of
 # each table before a session changed it - git keeps that history now, but the
-# backups stay as they were, local. station_photos/ is the photos' old folder,
-# for a machine that has not yet run migrate_station_photos_v2.10.R
+# backups stay as they were, local. station_photos/ is where the photos lived
+# until v2.10, in case an old copy ever turns up there
 METADATA_GITIGNORE <- c(
   "backups/",
   "station_photos/",

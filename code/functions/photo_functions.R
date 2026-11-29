@@ -511,8 +511,8 @@ ui_file_photos_menu <- function() {
   cat("  File Station Photos\n")
   cat("============================================\n")
   if (is.null(tryCatch(wds("station_photos"), error = function(e) NULL))) {
-    cat("\nThis machine has not moved its station photos to their new folder yet.\n")
-    cat("Run tools/migrations/migrate_station_photos_v2.10.R first.\n")
+    cat("\nThis machine's datamap has no station_photos folder. Run setup_win.exe\n")
+    cat("in the engine repo to bring it up to date.\n")
     return(invisible(character(0)))
   }
   log <- load_maintenance_log()

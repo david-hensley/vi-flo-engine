@@ -2,7 +2,7 @@
 
 Backend data and code engine for the Virgin Islands Freshwater and Landscapes Observatory (VI-FLO).
 
-**Status:** v2.9.0, released 2026-11-22
+**Status:** v2.10.0, released 2026-11-29
 
 ---
 
