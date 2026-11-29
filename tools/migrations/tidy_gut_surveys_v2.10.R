@@ -1,7 +1,8 @@
 ################################################################################
 # tidy_gut_surveys_v2.10.R
 #
-# APPLIED: (not yet)
+# APPLIED: 2026-11-29, on the laptop; the desktop's old copies are cleared by
+#          data/moved_files.csv
 #
 # Tidies the gut survey folder, in three parts:
 #
@@ -27,9 +28,10 @@
 #    the files. What it held is now in the rows' notes and, for the method, in
 #    data/DATA_DICTIONARY.md under surveys.csv.
 #
-# RUN ONCE ON EACH MACHINE: the files are on each machine's own copy. The
-# surveys.csv notes reach the other machine through Box, so there step 2 finds
-# them already done. Run again anywhere, it does nothing.
+# Run on the laptop, 29 November 2026. Its moves are recorded in
+# data/moved_files.csv, so the weekly job and the sync tool clear the old
+# copies on the desktop and on Box: the desktop needs to run nothing. Run
+# again anywhere, it does nothing.
 #
 # A file is never deleted until its copy is confirmed by checksum. A file of
 # the same name already in place with different content stops the migration

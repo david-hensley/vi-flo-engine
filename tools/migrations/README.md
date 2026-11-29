@@ -17,6 +17,14 @@ anyone ever needs to see what was done, and the change itself is recorded in
 **Not yet applied everywhere?** Leave it. A second machine that has not run a
 migration still needs the script.
 
+**A migration that moves, renames or deletes a file in the data root** records
+each one in `data/moved_files.csv`: the old path, the new path (blank for a
+deletion) and the file's SHA-1. Box and the other machine only ever receive
+copies, so without the record the old path comes back with the next pull.
+With it, the weekly job and the sync tool clear the old copies on their own,
+here and on Box, wherever the bytes match - so a move is made once, on one
+machine. See `code/functions/moved_files_functions.R`.
+
 Each file carries an `APPLIED:` line recording when it was run.
 
 ## What a migration should do

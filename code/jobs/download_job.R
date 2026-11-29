@@ -122,6 +122,15 @@ cat("============================================\n\n")
 # From the engine folder, hand over to the newest release and exit with its
 # status. Nothing below runs here: it runs in the release copy
 if (!running_from_release()) {
+  # Before the release starts, so its pull cannot bring back what was moved
+  # and its push cannot send it back. Here, from the engine folder, so a move
+  # recorded after the last release is cleared all the same - see
+  # moved_files_functions.R
+  cat("Moved files - clearing old copies\n")
+  if (exists("apply_moved_files")) {
+    tryCatch(apply_moved_files(), error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
+  }
+  cat("\n")
   quit(status = run_job_from_release())
 }
 cat("Engine - release ", Sys.getenv(RELEASE_ENV), "\n\n", sep = "")
@@ -133,6 +142,9 @@ if (!pulled) {
   # Not fatal. A download that cannot reach Box is still worth having locally,
   # and the push afterwards will fail the same way and say so.
   cat("  ! continuing anyway - the data is still worth fetching\n")
+}
+if (exists("apply_moved_files")) {
+  tryCatch(apply_moved_files(quiet = TRUE), error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
 }
 cat("\n")
 

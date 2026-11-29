@@ -401,6 +401,23 @@ All notable changes to the VI-FLO Engine project are documented here.
   is unchanged
 
 ### Fixed
+- **Files moved in the data root came back at their old paths.** Box and the
+  other machine receive the data root by copying, which never deletes: the
+  gut survey folder's twelve files, split into `slope/` and `cross_sections/`
+  and renamed, would have returned at every old path with the next pull on
+  either machine, and the weekly job would have sent them back to Box. A
+  move is now recorded in `data/moved_files.csv` - old path, new path, the
+  file's SHA-1 - and `apply_moved_files()` clears the old copies, here and on
+  Box, only where the bytes are the recorded ones and, for a move, the same
+  bytes are at the new path. The weekly job runs it before handing over to
+  the release, so it works on every release from now; the sync tool runs it
+  after each Box transfer, through `tools/apply_moves.R`. Nothing else is
+  touched: a copy made on purpose has no row, and a recorded path holding
+  other content is reported and left. The record starts with this week's
+  moves - the gut survey split and renames, the October TruPulse exports, and
+  the retired laser survey script - so the desktop needs to run nothing
+  A file renamed by hand is recorded with `record_moved_file(old, new)`, which
+  reads the new file's SHA-1 itself
 - **A visit logged late moved the last visit backward.** `last_visit` was set
   to the date of whatever visit was logged most recently, not the latest
   visit, so a survey entered weeks after the fact - October's cross sections,
