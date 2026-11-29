@@ -28,7 +28,7 @@ FLOW_COLUMNS <- c(
   "discharge_m3s",
   "area_m2", "width_m", "mean_depth_m", "mean_velocity_ms",
   "uncertainty_iso_pct", "uncertainty_ive_pct",   # the FlowTracker's own two estimates
-  "instrument",          # flowtracker2, or unknown
+  "instrument",          # FLOW_INSTRUMENTS
   "source",              # the FlowTracker set's stem, or the file the row came from
   "prototype_stage_m",   # the prototype's level for it, from qfits.csv, for comparison
   "notes"
@@ -38,6 +38,13 @@ FLOW_TIME_IS <- c(
   "exact",    # start and end as the instrument recorded them
   "logged",   # one time, written in the field - in start
   "within"    # only a range is known: no earlier than start, no later than end
+)
+
+# The meters, and what each is called in the maintenance log
+FLOW_INSTRUMENTS <- c(
+  flowtracker2 = "FlowTracker2",                    # SonTek, from late 2023
+  geopacks     = "GeoPacks Advanced Flowmeter",     # 2022, before the FlowTracker2
+  unknown      = "a meter not recorded"
 )
 
 # The files a FlowTracker2 measurement leaves, after its stem
@@ -214,6 +221,8 @@ flow_problems <- function(x) {
   if (any(is.na(x$station_id) | x$station_id == "")) out <- c(out, "a row with no station")
   bad <- unique(x$time_is[!x$time_is %in% FLOW_TIME_IS])
   if (length(bad) > 0) out <- c(out, paste0("unknown time_is: ", paste(bad, collapse = ", ")))
+  bad <- unique(x$instrument[!x$instrument %in% names(FLOW_INSTRUMENTS)])
+  if (length(bad) > 0) out <- c(out, paste0("unknown instrument: ", paste(bad, collapse = ", ")))
   if (any(x$time_is %in% c("exact", "logged") & is.na(x$start))) out <- c(out, "a measured time with no start")
   if (any(x$time_is == "within" & is.na(x$end))) out <- c(out, "a range with no end")
   if (any(!is.na(x$discharge_m3s) & x$discharge_m3s < 0)) out <- c(out, "a negative discharge")

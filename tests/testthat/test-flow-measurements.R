@@ -205,3 +205,48 @@ test_that("files that are not the field log or qfits are refused", {
   expect_error(import_flow_measurements(a$dir, a$log, a$log), "Not qfits.csv")
   expect_error(import_flow_measurements(tempfile(), a$log, a$qfits), "Raw-FlowTracker")
 })
+
+#### Completing the earlier ones ####
+
+source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "tools/migrations/complete_flow_measurements_v2.10.R"))
+
+test_that("hand-written measurements get their meter by year; ones with files keep theirs", {
+  x <- data.frame(instrument = c("unknown", "unknown", "unknown", "flowtracker2"),
+                  source = c("prototype_measured_discharge.csv", "prototype_measured_discharge.csv",
+                             "prototype_qfits.csv", "sr2_hydro_20250501-122249"),
+                  start = as.POSIXct(c("2022-09-18 12:00", "2023-11-21 19:15", NA, "2025-05-01 12:06"), tz = PROJECT_TZ),
+                  end = as.POSIXct(c(NA, NA, "2024-02-26", "2025-05-01 12:22"), tz = PROJECT_TZ),
+                  stringsAsFactors = FALSE)
+  expect_equal(flow_meter_by_year(x), c("geopacks", "flowtracker2", "flowtracker2", "flowtracker2"))
+})
+
+test_that("the meters are set, each dated measurement's day is logged once, and again nothing", {
+  local_test_root()
+  a <- flow_archive()
+  put_set(file.path(a$dir, "Adv"), "Adv_20261020-113232", "SR2_20250501-122249.ft.dis.csv")
+  capture.output(import_flow_measurements(a$dir, a$log, a$qfits, dry_run = FALSE))
+  # bta2's measurement, its summary borrowed, dated while bta2's loggers are in
+  r <- utils::read.csv(flow_measurements_path(), colClasses = "character", na.strings = "")
+  i <- r$station_id == "bta2_hydro"
+  r$start[i] <- "2026-10-20 11:10:00"; r$end[i] <- "2026-10-20 11:32:32"
+  utils::write.csv(r, flow_measurements_path(), row.names = FALSE, na = "")
+
+  out <- paste(capture.output(complete_flow_measurements()), collapse = "\n")
+  expect_match(out, "3 meter\\(s\\) to set, 1 entr\\(ies\\) to log")
+  expect_match(out, "skipped, no logger at the station that day")
+  capture.output(complete_flow_measurements(dry_run = FALSE))
+
+  x <- read_flow_measurements()
+  expect_equal(x$instrument[x$station_id == "sr1_hydro" & format(x$start, "%Y") == "2022"], "geopacks")
+  expect_equal(x$instrument[x$station_id == "sr1_hydro" & format(x$start, "%Y") == "2023"], "flowtracker2")
+  expect_equal(x$notes[x$station_id == "sr1_hydro" & format(x$start, "%Y") == "2022"], FLOW_NO_FILES_NOTE)
+  log <- read_table("maintenance_log", remember = FALSE)
+  e <- log[log$action_type == "flow_measurement", ]
+  expect_equal(nrow(e), 1)
+  expect_equal(e$station_id, "bta2_hydro")
+  expect_match(e$details, "0.023 m3/s by FlowTracker2")
+
+  out <- paste(capture.output(complete_flow_measurements(dry_run = FALSE)), collapse = "\n")
+  expect_match(out, "already done")
+  expect_equal(sum(read_table("maintenance_log", remember = FALSE)$action_type == "flow_measurement"), 1)
+})

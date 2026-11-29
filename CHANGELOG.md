@@ -155,6 +155,11 @@ All notable changes to the VI-FLO Engine project are documented here.
   from `qfits.csv` is kept beside it for comparison. SR2's zero-discharge row
   in `qfits.csv` is its gauge of zero flow, already in `surveys.csv`, and is
   not a measurement. The field log and `qfits.csv` are kept beside the record
+- `tools/migrations/complete_flow_measurements_v2.10.R` finishes them: the
+  measurements written down by hand get their meter - a GeoPacks Advanced
+  Flowmeter in 2022, the FlowTracker2 from late 2023, its files not kept -
+  and every dated measurement a `flow_measurement` entry in the maintenance
+  log, one per station and day, as the workflow gives a new one
 - **Cross sections from a TruPulse export**, a new Field Survey choice in
   the metadata manager (4). The exports go
   in the cross-section folder as they come off the device; one may hold
@@ -400,7 +405,10 @@ All notable changes to the VI-FLO Engine project are documented here.
   to the date of whatever visit was logged most recently, not the latest
   visit, so a survey entered weeks after the fact - October's cross sections,
   logged in November - put a station's last visit back by weeks, and every
-  workflow that records a visit did the same. It now only ever moves forward
+  workflow that records a visit did the same. It now only ever moves forward,
+  and `tools/migrations/repair_last_visits_v2.10.R` moves forward every
+  deployment it had moved back, to the latest visit the maintenance log has
+  at its station - leaving out entries made from the desk
 - **Event entries dated a day off their deployment.** dor1_weather's
   replacement was logged on 30 October, the day it was entered, though the
   metadata has it done at 12:15 on the 29th - and a photo search took the

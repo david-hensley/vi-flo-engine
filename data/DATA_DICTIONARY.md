@@ -506,7 +506,7 @@ own record at the measurement's time.
 * `discharge_m3s`: Blank for an attempt that gave none
 * `area_m2`, `width_m`, `mean_depth_m`, `mean_velocity_ms`: As the FlowTracker2 computed them
 * `uncertainty_iso_pct`, `uncertainty_ive_pct`: The FlowTracker2's two estimates of the discharge's uncertainty, in percent. At very low flow the IVE estimate can exceed 100%
-* `instrument`: `flowtracker2`, or `unknown` for a measurement written down by hand with no record of the meter
+* `instrument`: `flowtracker2` (from late 2023), `geopacks` (a GeoPacks Advanced Flowmeter, 2022), or `unknown`. A measurement with no files of its own was written down at the time, the files not kept
 * `source`: The FlowTracker2 set's name, or the file the row came from - `prototype_measured_discharge.csv`, the field log of 2022-2023, or `prototype_qfits.csv`, the prototype's rating-curve input, both kept beside the record
 * `prototype_stage_m`: The prototype's level for the measurement, from `qfits.csv`, kept for comparison. For a measurement known only by a range of dates, the only level there is
 * `notes`: Free text
