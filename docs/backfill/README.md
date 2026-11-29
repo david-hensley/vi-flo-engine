@@ -75,8 +75,8 @@ dossiers exist so that nobody has to read it.
 divides in two:
 
 **Carried forward**, because there is no other source and the measurements were
-made once — the streambed slope surveys, the channel cross sections, the
-roughness values, the gaugings and the stage they were taken at. A dossier that
+made once — the channel cross sections, the roughness values, the flow
+measurements and the stage they were taken at. A dossier that
 cites these is citing the only record of a field measurement, and the values
 belong in VI-FLO's parameter files.
 
@@ -91,8 +91,8 @@ What the cited files are:
 
 | file | what it is |
 |---|---|
-| `slopedata.csv` | streambed profiles up and downstream of each gauge. Horizontal metres, vertical rod readings in **feet** |
-| `gutsurveys.csv` | channel cross sections, three per site, for hydraulic radius |
+| `slopedata.csv` | streambed profiles up and downstream of each gauge. Set aside - a bed gradient is not Manning's slope - except at TR2's concrete channel, where it is |
+| `gutsurveys.csv` | channel cross sections, three per site, for hydraulic radius. In VI-FLO as `<station>_cross_sections_rod_20230903.csv` |
 | `roughness.csv` | Manning's *n* per site. 0.15 everywhere except TR2 (0.017, concrete) and Dorothea (0.20, boulders) |
 | `elevs.csv` | elevation differences used for barometric correction. Two versions exist, bracketing a station relocation |
 | `qfits.csv` | gaugings paired with the stage at the moment of measurement — rating curve calibration points |

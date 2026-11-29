@@ -210,27 +210,13 @@ That is a question for the discrete data work, not for this dossier.
 ## Geometry
 
 ```
-bed gradient    1.63%      slopedata.csv, 14 points over 24.3 m - the densest
-                           survey in the network
 roughness       0.15       roughness.csv
-cross sections  3 reps     gutsurveys.csv
+cross sections  3          sr1_hydro_cross_sections_rod_20230903.csv
 elevation       69.04 m    3DEP lookup
 overbank        2.335 m
 ```
 > The maximum stage in the prototype archive sits below this, so nothing was
 > clipped at SR1. Salt River 2 and Fish Bay were.
-
-> **Established.** Metres horizontally, rod readings in feet, with the 0.3048
-> conversion applied.
->
-> Fourteen survey points, more than any other site, and the rod readings fall
-> monotonically downstream throughout — unlike Adventure, Jolly
-> Hill or Reef Bay. This is the most trustworthy slope survey in the archive.
-
-`discharge_debug.R` gives 21.361 m with a fall of 0.9388 m, or 4.39%, which does
-not reconcile.
-
-> **Unknown**, as at the other sites. `slopedata.csv` is preferred.
 
 The HOBOlink carried its own barometer and needed no external reference. The
 U20s that replaced it do, and take it from the SR1 weather station — which the

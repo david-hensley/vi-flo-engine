@@ -444,7 +444,7 @@ the station, not to a logger - the channel stays when a logger is swapped -
 and is the basis of a reach-averaged hydraulic radius where a station rests on
 Manning rather than on flow measurements. Most stations never need one.
 
-Each survey is two files with one stem, `<station>_cross_sections_<method>_<YYYYMMDD>`:
+Each survey is two files with one stem, `<station>_cross_sections_<instrument>_<YYYYMMDD>`:
 the instrument's export or the field record as it came, and beside it a CSV
 of what was drawn from it, one row per point. Read with `read_cross_sections()`,
 looked at with `browse_cross_sections()`.

@@ -214,9 +214,8 @@ fall            0.253 m      a gradient of 0.5%
 The reach itself was surveyed separately, before the pairs existed:
 
 ```
-bed gradient    0.40%      slopedata.csv, 6 points over 55.0 m
 roughness       0.15       roughness.csv
-cross sections  3 reps     gutsurveys.csv
+cross sections  3          fb2_hydro_cross_sections_rod_20230903.csv
 overbank        1.497 m
 ```
 > **The prototype archive is clipped at this value**, as is Salt River 2's. The
@@ -230,14 +229,6 @@ overbank        1.497 m
 >
 > Whether to clip at all is a Product 3 decision with a declared threshold, not
 > something baked into the archive.
-
-> **Established.** Metres horizontally, rod readings in feet, with the 0.3048
-> conversion applied. `discharge_debug.R` gives 43.749 m with a fall of 0.067 m
-> — 0.15% — which does not reconcile; `slopedata.csv` is the primary survey
-> record and is preferred.
-
-That bed gradient is what the pre-2024 era has to rely on, since Manning takes
-the friction slope and the bed slope is its conventional approximation.
 
 The 2021–2023 pair has no surveyed geometry.
 

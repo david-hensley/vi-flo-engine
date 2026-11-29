@@ -137,28 +137,13 @@ gaugings at SR1 and SR2 — one storm, three sites.
 ## Geometry
 
 ```
-bed gradient    0.71%      slopedata.csv, 9 points over 42.4 m
 roughness       0.15       roughness.csv
-cross sections  3 reps     gutsurveys.csv
+cross sections  3          lg1_hydro_cross_sections_rod_20230903.csv
 elevation       48.59 m    highest gauge in the network
 overbank        2.137 m
 ```
 > The maximum observed stage sits below this, so nothing in the record has been
 > clipped.
-
-> **Established** that the survey exists; metres horizontally, rod readings in
-> feet, with the 0.3048 conversion applied.
-
-Two sources disagree about the reach, as they do at several sites.
-
-> **Unknown.** `discharge_debug.R` gives 29.99 m with a fall of 0.9632 m —
-> 3.21% — against `slopedata.csv`'s 0.71% over 42.4 m. The hand-entered values
-> in that script convert feet to metres inline at some sites and not others,
-> and cannot be reconciled site by site. `slopedata.csv` is the primary survey
-> record and is preferred.
->
-> `slopedata.csv`'s own readings are also non-monotonic at the farthest
-> downstream point, which reads higher than the one before it.
 
 ---
 
@@ -219,6 +204,3 @@ from the maintenance record rather than from reconstruction.
 - Whether the January–March 2025 file should be reprocessed. It exists in raw
   form and was never imported, so the processed archive stops two months short
   of the prototype record.
-- The reach geometry disagrees between `slopedata.csv` and `discharge_debug.R`
-  by a factor of four. Since Jolly Hill has no pair, the bed slope is the only
-  slope available and the discrepancy matters.

@@ -10,9 +10,8 @@ Each claim is graded. **Established** — the data or the code says so directly.
 **Inferred** — the best reading of circumstantial evidence. **Unknown** — not
 recoverable from what survives.
 
-Dorothea is the steepest reach in the network — a bed gradient of 3.4%, large
-boulders with water pooling among them, and 5.8% between the two loggers
-themselves. That shapes everything here, including how they were lost.
+Dorothea is the steepest reach in the network — 5.8% between the two loggers
+of 2024, large boulders with water pooling among them. That shapes everything here, including how they were lost.
 
 ---
 
@@ -157,17 +156,15 @@ cap."* But the pair has no survey.
 > GZF or relative elevations of TR1 and Dor stream gauges."* The November 2025
 > notes list what is needed — a ranging laser, a tripod and a surveying stick.
 
-Until then the new pair cannot give a hydraulic slope, and discharge rests on
-the bed-slope assumption.
+Until then the new pair cannot give a hydraulic slope.
 
 ---
 
 ## Geometry
 
 ```
-bed gradient    3.41%      slopedata.csv, 7 points over 20.2 m around the gauge
 roughness       0.20       roughness.csv — one of only two non-default values
-cross sections  3 reps     gutsurveys.csv, 12 points each
+cross sections  3          dor2_hydro_cross_sections_rod_20230903.csv
 overbank        5.000 m
 ```
 > A round 5.0 m, shared with Turpentine Run 1 and River, which reads as a
@@ -177,13 +174,6 @@ overbank        5.000 m
 > **Established.** Roughness is 0.15 at nearly every site; Dorothea at 0.20 and
 > TR2 at 0.017 are the only two that were considered individually, which fits a
 > boulder-strewn steep channel.
->
-> **Horizontal distances are metres and vertical readings are feet.** The
-> gradient applies the 0.3048 conversion; taken raw the same points give 11.2%.
-> The corrected figure sits consistently with the 5.8% measured directly between
-> the two loggers in 2024, which was itself written as `(5.3 − 3.58) × 0.3048`.
->
-> Dorothea remains the steepest reach in the network by some margin.
 
 The 2024 pair's survey does **not** transfer to the new one. The positions
 differ, and the notes say so directly.

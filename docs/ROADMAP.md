@@ -85,12 +85,12 @@ bta2 is surveyed and measured both, as the check. Both are data, kept under
    its raw file, each section measured from its own thalweg; points nobody
    measured kept and marked `extended`; `browse_cross_sections()` (done)
 2. *The prototype's cross sections*, by migration from `gutsurveys.csv`:
-   nine stations (River and Bethlehem left out), dated on or before
-   3 September 2023, the 5 m extensions and tr2's walls marked `extended`,
-   the points interpolated onto a measured line dropped. The prototype's
-   streambed profiles (`slopedata.csv`) are set aside: a bed gradient is not
-   Manning's slope, which the rebar-to-rebar fall in `surveys.csv` now
-   measures. Their mentions go from the dossiers
+   eight stations (River, Bethlehem and the old Adventure left out), dated on
+   or before 3 September 2023, the 5 m caps and tr2's walls marked
+   `extended`, the points worked out onto a measured line dropped. The
+   prototype's streambed profiles (`slopedata.csv`) are set aside, TR2's
+   excepted: a bed gradient is not Manning's slope, which the rebar-to-rebar
+   fall in `surveys.csv` now measures (done)
 3. *Cross sections from the TruPulse*, a metadata manager workflow: sections
    split by the export's notes, each shot's bank by its azimuth, left and
    right from the direction of flow; the plot shown before anything is

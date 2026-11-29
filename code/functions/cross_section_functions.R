@@ -64,17 +64,19 @@ cross_section_dir <- function(create = TRUE) get_gut_survey_dir("cross_sections"
 
 #' The standard name for a survey's tidy file
 #'
-#' <station_id>_cross_sections_<method>_<YYYYMMDD>.csv - the raw file beside
-#' it keeps the same stem with its own extension. A second survey by the same
-#' method on the same day gets _2, _3.
+#' <station_id>_cross_sections_<instrument>_<YYYYMMDD>.csv, named for the
+#' instrument as the other survey files are - `rod`, `trupulse` - while the
+#' rows' `method` says how it was used. The raw file beside it keeps the same
+#' stem with its own extension. A second survey with the same instrument on
+#' the same day gets _2, _3.
 #'
 #' @param station_id Character
-#' @param method Character. One of CROSS_SECTION_METHODS
+#' @param instrument Character, e.g. "rod", "trupulse"
 #' @param measured_on Date or character
 #' @param dir Character. Folder to check for collisions, NULL to skip
 #' @return Character. Filename only
-cross_section_filename <- function(station_id, method, measured_on, dir = NULL) {
-  build_survey_filename(station_id, "cross_sections", method, measured_on, "csv", dir = dir)
+cross_section_filename <- function(station_id, instrument, measured_on, dir = NULL) {
+  build_survey_filename(station_id, "cross_sections", instrument, measured_on, "csv", dir = dir)
 }
 
 

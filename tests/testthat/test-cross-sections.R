@@ -28,12 +28,12 @@ test_that("the two survey folders sit side by side under gut_surveys", {
 
 test_that("a survey's tidy file is named like the other surveys", {
   local_test_root()
-  expect_equal(cross_section_filename("rb2_hydro", "laser", "2026-10-28"),
-               "rb2_hydro_cross_sections_laser_20261028.csv")
+  expect_equal(cross_section_filename("rb2_hydro", "trupulse", "2026-10-28"),
+               "rb2_hydro_cross_sections_trupulse_20261028.csv")
   dir <- cross_section_dir()
-  file.create(file.path(dir, "rb2_hydro_cross_sections_laser_20261028.csv"))
-  expect_equal(cross_section_filename("rb2_hydro", "laser", "2026-10-28", dir = dir),
-               "rb2_hydro_cross_sections_laser_20261028_2.csv")
+  file.create(file.path(dir, "rb2_hydro_cross_sections_trupulse_20261028.csv"))
+  expect_equal(cross_section_filename("rb2_hydro", "trupulse", "2026-10-28", dir = dir),
+               "rb2_hydro_cross_sections_trupulse_20261028_2.csv")
 })
 
 test_that("each section is measured from its own lowest measured point", {

@@ -147,16 +147,12 @@ nothing near the top of the range.
 ## Geometry
 
 ```
-bed gradient    0.28%      slopedata.csv, 6 points over 28.9 m
 roughness       0.15       roughness.csv
-cross sections  3 reps     gutsurveys.csv
+cross sections  3          sr2_hydro_cross_sections_rod_20230903.csv
 gauge zero-flow 0.27 m     measured, qcurves6
 overbank        2.067 m
 elevation       5.55 m     3DEP lookup - the lowest gauge in the network
 ```
-
-> **Established.** Metres horizontally, rod readings in feet, with the 0.3048
-> conversion applied.
 
 The HOBOlink needed no barometric reference, carrying its own barometer. The U20
 that replaced it does, and takes it from the SR2 weather station.

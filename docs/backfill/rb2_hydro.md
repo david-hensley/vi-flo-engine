@@ -172,32 +172,19 @@ No survey of the separation between the 2024 pair exists.
 What does exist is the reach itself:
 
 ```
-bed gradient    0.60%      slopedata.csv, 7 points over 35.6 m around the gauge
 roughness       0.15       roughness.csv, Manning's n
-cross sections  3 reps     gutsurveys.csv, 12 points each, ~5 m wide, ~1.2 m relief
+cross sections  3          rb2_hydro_cross_sections_rod_20230903.csv, ~5 m wide, ~1.2 m relief
 overbank        1.183 m
 ```
 > The maximum observed stage sits below this, so nothing in the record has been
 > clipped.
 
-> **Established.** `slopedata.csv` holds streambed profiles up and down from each
-> gauge, surveyed when there was one logger per site. It is a property of the
-> reach, not a separation between loggers.
->
-> **Horizontal distances are metres and vertical readings are feet** — a rod
-> read in feet against a tape in metres. The gradient above applies the 0.3048
-> conversion. Taken raw the same points give 1.97%, which does not match a reach
-> described as flat.
+> The sections were surveyed at the gauge's earlier position, a different part
+> of the stream from the 2026 pair's.
 
-**The 2023–2024 record is therefore usable.** Manning's equation takes the
-friction slope, conventionally approximated by the bed slope under uniform flow
-— which is the standard method, not a fallback, and is how every pre-2024 site
-was processed. The `q` in `rb.hydro.rda` was produced that way.
-
-A measured hydraulic slope is a refinement on that assumption, correcting for
-non-uniform flow at high stage. Once RB C accumulates enough paired record with
-the new upstream pair, a stage-dependent correction could be derived and applied
-backwards.
+Manning's slope is the hydraulic slope, measured between paired loggers. Once
+RB C accumulates enough paired record with the new upstream pair, the
+relationship it gives could be applied backwards to the 2023–2024 record.
 
 **How far back it reaches differs by logger.** RB C occupies the position
 `21652377` held, so that logger's record — February 2024 to November 2025 — can
@@ -206,7 +193,7 @@ take the correction directly, with no offset.
 `21652380`'s record cannot. It sat downstream of that position, no logger
 occupies it now, and the separation was never surveyed. That is the window
 containing Philippe, 2023-09-25 to 2024-02-05, before the pair existed at all.
-Its discharge rests on the bed-slope assumption and will continue to.
+It has no measured hydraulic slope and never will.
 
 The correction will take time in any case: Reef Bay has seen little flow since,
 and the 2023–24 period may not be matched for some years.

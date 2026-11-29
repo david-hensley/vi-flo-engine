@@ -118,7 +118,7 @@ All notable changes to the VI-FLO Engine project are documented here.
   channel stays when a logger is swapped - so it is kept as data, in
   `internal/discrete/surveys/gut_surveys/cross_sections/`, not in the
   metadata. Each survey is two files with one stem,
-  `<station>_cross_sections_<method>_<date>`: the export or field record as it
+  `<station>_cross_sections_<instrument>_<date>`: the export or field record as it
   came, and beside it a CSV of one row per point. Each section is measured
   from its own thalweg, its lowest measured point, so none needs tying to a
   sensor; points nobody measured - a bank carried up past the last shot, a
@@ -130,6 +130,24 @@ All notable changes to the VI-FLO Engine project are documented here.
   crosses on dashed lines, `e` to hide or show them; or writes them all to one
   PDF. The format is in `DATA_DICTIONARY.md`. Nothing is in the folder yet:
   the prototype's sections and October 2026's TruPulse surveys follow
+- **The prototype's cross sections, brought into VI-FLO** by
+  `tools/migrations/import_prototype_cross_sections_v2.10.R`, from
+  `gutsurveys.csv` in vi-flo-prototype: three sections at each of eight
+  stations - dor2, tr1, rb2, fb2, sr1, sr2 and lg1, and tr2's single
+  rectangle - measured with a level and rod, the tripod in the thalweg, as
+  `<station>_cross_sections_rod_20230903.csv`, on or before that date, the day
+  the file was written. Rod readings in feet are converted; each section is
+  measured from its own thalweg. The points the prototype added to close its
+  sections are kept, marked `extended` - caps carrying the banks up to about
+  5 m, tr2's concrete walls, and fb2's right banks carried up to match the
+  left - except rb2's three, which were worked out onto the measured line and
+  add nothing. Fish Bay's banks were recorded the other way round - its wall
+  is on the right looking downstream - so its sections are mirrored, each
+  point's notes saying which bank the file had. River (no station), Bethlehem
+  (never recorded) and the old
+  Adventure (the tributary mouth, not bta2's reach) are left out.
+  `gutsurveys.csv` is kept beside them, unchanged, as their raw record. Run
+  once, anywhere
 - **`tools/migrations/tidy_gut_surveys_v2.10.R` tidies the gut survey
   folder.** It splits it in two by file name - `slope/` for the falls and
   reaches between a pair's loggers, `cross_sections/` for the channel across -
@@ -146,6 +164,11 @@ All notable changes to the VI-FLO Engine project are documented here.
   name with different content stops it with nothing changed
 
 ### Changed
+- The backfill dossiers no longer cite the prototype's streambed profiles,
+  `slopedata.csv`: a bed gradient is not Manning's slope, which in a natural
+  channel is the hydraulic slope measured between paired loggers. TR2's is
+  kept, where its straight concrete rectangle makes the two the same. Each
+  dossier names its imported cross sections instead of `gutsurveys.csv`
 - The metadata manager files TruPulse reach exports and rod falls in
   `gut_surveys/slope/`, and looks there for an export to read
 - The ROADMAP's v2.10 section is now one list, in order, holding everything

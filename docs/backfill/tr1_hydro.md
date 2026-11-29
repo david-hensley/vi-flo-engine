@@ -119,25 +119,20 @@ produce a hydraulic slope.
 ## Geometry
 
 ```
-bed gradient    0.33%      slopedata.csv, 7 points over 41.6 m
 roughness       0.15       roughness.csv, the network default
-cross sections  3 reps     gutsurveys.csv, 12 points each
+cross sections  3          tr1_hydro_cross_sections_rod_20230903.csv
 overbank        5.000 m
 ```
 > A round 5.0 m, shared with Turpentine Run 1 and River, which reads as a
 > placeholder rather than a surveyed bank height. Nothing in the record
 > approaches it.
 
-> **Established.** Metres horizontally, rod readings in feet; the gradient
-> applies the 0.3048 conversion.
->
-> The survey points describe the **HOBOlink's** position, not the 2024 pair's.
+> The sections describe the **HOBOlink's** position, not the 2024 pair's.
 > How far they transfer depends on how far the pair was moved, which is not
 > recorded.
 
-Discharge therefore rests on the bed-slope assumption for both eras, with the
-added uncertainty that the geometry was surveyed around a position no logger now
-occupies.
+Neither era has a measured hydraulic slope, and the geometry was surveyed
+around a position no logger now occupies.
 
 ---
 

@@ -23,16 +23,19 @@ gauge here.
 > concrete.
 
 ```
-bed gradient    0.24%      slopedata.csv, 62.7 m span, 0.152 m fall
+bed gradient    0.24%      slopedata.csv, 62.7 m span, 0.152 m fall - the one
+                           prototype bed survey kept, see below
 roughness       0.017      finished concrete
-cross sections  3 reps     gutsurveys.csv
+cross section   1          tr2_hydro_cross_sections_rod_20230903.csv, a rectangle
 overbank        3.588 m
 ```
 > The maximum observed stage sits below this, so nothing in the record has been
 > clipped.
 
 > **Established.** Horizontal distances are metres and vertical rod readings are
-> feet; the gradient applies the 0.3048 conversion.
+> feet; the gradient applies the 0.3048 conversion. The prototype surveyed the
+> bed like this at every gauge, but a bed gradient is not Manning's slope in a
+> natural channel, and VI-FLO keeps no other. TR2's is kept because here it is.
 >
 > Only **two** survey points exist for TR2 — one 31.4 m upstream, one 31.3 m
 > downstream — against seven or more at other sites. Enough for a gradient

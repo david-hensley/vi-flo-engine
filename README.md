@@ -92,7 +92,7 @@ two named points - is a row of `metadata/internal/surveys.csv`, with a
 maintenance log entry saying it was recorded.
 
 A cross section is kept the same way, with what was drawn from it beside it
-rather than in the metadata: `<station>_cross_sections_<method>_<date>.csv`,
+rather than in the metadata: `<station>_cross_sections_<instrument>_<date>.csv`,
 one row per point, each section measured from its own thalweg. It belongs to
 the station, and is data - see *Cross sections* in `data/DATA_DICTIONARY.md`.
 

@@ -36,10 +36,9 @@ would be Bethlehem Adventure West. The names, and the reasons for them, are in
 
 **The name `adv` was reused**, which is the trap here.
 
-> **Established** by file dates. The Adventure survey, cross sections, slope
-> and rating curve were all written in autumn 2023 — `gutsurveys.csv` on
-> 2023-09-03, `qcurves1.csv` on 2023-09-04, `slopedata.csv` and
-> `roughness.csv` on 2023-10-13. `bta2_hydro` was not deployed until
+> **Established** by file dates. The Adventure cross sections, roughness and
+> rating curve were all written in autumn 2023 — `gutsurveys.csv` on
+> 2023-09-03, `qcurves1.csv` on 2023-09-04, `roughness.csv` on 2023-10-13. `bta2_hydro` was not deployed until
 > 2024-11-05, over a year later. So "Adventure" in every parameter file is the
 > OLD site.
 >
@@ -71,8 +70,7 @@ afterwards.
 
 **Neither old Adventure nor Bethlehem has any data in the prototype archive.**
 
-> **Established.** Both appear in `gutsurveys.csv`, `slopedata.csv`,
-> `roughness.csv`, `qcurves1-6` and `qfits.csv` — and in none of
+> **Established.** Both appear in `gutsurveys.csv`, `roughness.csv`, `qcurves1-6` and `qfits.csv` — and in none of
 > `all_discharge1-8`, nor `splices.csv`, nor the processed `.rda` files.
 > Bethlehem has no entry in `site.coords.csv` at all.
 >
@@ -174,22 +172,7 @@ needed, and the site is on St Croix.
 
 ---
 
-## The prototype geometry does not reconcile
-
-Three sources disagree about the reach:
-
-```
-slopedata.csv        6 points over 23.3 m, rod range 0.341 ft    0.45%
-discharge_debug.R    18.085 m, fall 0.4389 m                     2.43%
-```
-
-> **Unknown.** Neither span matches the other, and `slopedata.csv`'s rod
-> readings do not fall monotonically downstream — the point 14.17 m below the
-> gauge reads higher than the one at 9.47 m. One of these is mismeasured or
-> mistranscribed and there is no way to tell which.
-
-It matters less here than elsewhere, because the 2026 pair supersedes it: a
-measured elevation difference exists, and only the distance is missing.
+## Roughness
 
 Roughness across the network is **0.15**, with Dorothea at 0.20 and TR2 at
 0.017. The 0.07 seen in `discharge_debug.R` was a first attempt: `qcurves_meta.csv`
