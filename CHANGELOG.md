@@ -130,6 +130,23 @@ All notable changes to the VI-FLO Engine project are documented here.
   crosses on dashed lines, `e` to hide or show them; or writes them all to one
   PDF. The format is in `DATA_DICTIONARY.md`. Nothing is in the folder yet:
   the prototype's sections and October 2026's TruPulse surveys follow
+- **Cross sections from a TruPulse export**, a new Field Survey choice in
+  the metadata manager (4; removing a survey row moves to 5). The exports go
+  in the cross-section folder as they come off the device; one may hold
+  several sections, as rb2's of 28 October does, or each its own, as bta2's
+  three of 14 October do. The sections are found from the shots themselves:
+  each is shot one bank and then the other, along one line, and a section
+  ends where the shots swing back to its first bank - so a note typed a shot
+  late, or not at all, changes nothing. Which bank is which comes from the
+  direction the water flows, asked once as a compass point or degrees and
+  right enough within 90 degrees; where a section runs nearly along the
+  direction given, it says so. The sections found are listed with the notes
+  typed in the field, each by its shot. Each section is named, drawn looking
+  downstream before anything is saved, and can have its banks flipped with
+  `f`. Saved as `<station>_cross_sections_trupulse_<date>.csv`, the exports
+  renamed beside it to the same stem - each with its section's name where
+  there are several - every point's notes giving its shot; a survey entry in
+  the maintenance log unless the day has one; and the station's last visit
 - **The prototype's cross sections, brought into VI-FLO** by
   `tools/migrations/import_prototype_cross_sections_v2.10.R`, from
   `gutsurveys.csv` in vi-flo-prototype: three sections at each of eight
@@ -354,6 +371,11 @@ All notable changes to the VI-FLO Engine project are documented here.
   is unchanged
 
 ### Fixed
+- **A visit logged late moved the last visit backward.** `last_visit` was set
+  to the date of whatever visit was logged most recently, not the latest
+  visit, so a survey entered weeks after the fact - October's cross sections,
+  logged in November - put a station's last visit back by weeks, and every
+  workflow that records a visit did the same. It now only ever moves forward
 - **Event entries dated a day off their deployment.** dor1_weather's
   replacement was logged on 30 October, the day it was entered, though the
   metadata has it done at 12:15 on the 29th - and a photo search took the

@@ -447,7 +447,8 @@ Manning rather than on flow measurements. Most stations never need one.
 Each survey is two files with one stem, `<station>_cross_sections_<instrument>_<YYYYMMDD>`:
 the instrument's export or the field record as it came, and beside it a CSV
 of what was drawn from it, one row per point. Read with `read_cross_sections()`,
-looked at with `browse_cross_sections()`.
+looked at with `browse_cross_sections()`. A TruPulse survey is brought in by
+the metadata manager, Field Survey, "Cross sections - from a TruPulse export".
 
 * `station_id`: The station
 * `measured_on`: The survey's date, `YYYY-MM-DD`

@@ -35,6 +35,16 @@ for (status in c("removed", "replaced", "relocated", "decommissioned")) {
   })
 }
 
+test_that("a visit logged after a later one leaves the last visit where it was", {
+  local_test_root()
+  expect_true(isTRUE(update_last_visit("bta2_hydro", as.Date("2026-11-25"))))
+  expect_true(isTRUE(update_last_visit("bta2_hydro", as.Date("2026-10-14"))))
+  expect_equal(lv("t-0001"), "2026-11-25")
+  expect_equal(lv("t-0002"), "2026-11-25")
+  expect_true(isTRUE(update_last_visit("bta2_hydro", as.Date("2026-11-26"))))
+  expect_equal(lv("t-0001"), "2026-11-26")
+})
+
 test_that("retire_row ends the deployment at the moment its logger left", {
   local_test_root()
   before <- lv("t-0001")

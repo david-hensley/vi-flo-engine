@@ -811,7 +811,8 @@ ui_explain_unattributed <- function(devices = NULL) {
 #'
 #' Everything measured in the field with an instrument or a tape is recorded
 #' in surveys.csv, as a distance between two named points. This menu leads to
-#' the three ways of recording one, and to removing a row entered by mistake.
+#' the three ways of recording one, to the cross sections - kept as data, not
+#' in surveys.csv - and to removing a row entered by mistake.
 #'
 #' @return TRUE if something was saved, NULL if canceled
 ui_survey_elevations <- function() {
@@ -826,7 +827,8 @@ ui_survey_elevations <- function() {
   cat("  1. Paired stream gauge - fall and reach between two loggers\n")
   cat("  2. One logger - a height: sensor, rebar, overflow, or another point\n")
   cat("  3. One logger - ground elevation by GNSS\n")
-  cat("  4. Remove a survey row entered by mistake\n")
+  cat("  4. Cross sections - from a TruPulse export\n")
+  cat("  5. Remove a survey row entered by mistake\n")
   cat("  q. Cancel\n\n")
   cat("Enter selection: ")
 
@@ -835,9 +837,208 @@ ui_survey_elevations <- function() {
          "1" = ui_survey_gut_pair(),
          "2" = ui_survey_measurement(),
          "3" = ui_survey_ground_elevation(),
-         "4" = ui_remove_survey(),
+         "4" = ui_survey_cross_sections(),
+         "5" = ui_remove_survey(),
          "q" = { cat("❌ Canceled\n"); invisible(NULL) },
          { cat("⚠️  Invalid selection\n"); invisible(NULL) })
+}
+
+
+#' Cross sections from TruPulse exports
+#'
+#' The exports are put in the cross-section folder first, as they come off the
+#' device. One export may hold several sections, or each its own; the sections
+#' are found from the shots. Which bank is which comes from the direction the
+#' water flows, asked once - it need only be right to within 90 degrees - and
+#' the sections are drawn before anything is saved, with each one's banks
+#' there to be flipped if they look wrong.
+#'
+#' Saved as one tidy file, <station>_cross_sections_trupulse_<date>.csv, with
+#' the exports renamed beside it to the same stem; a survey entry in the
+#' maintenance log, unless that day already has one; and the station's last
+#' visit.
+#'
+#' @return TRUE if saved, NULL if canceled
+ui_survey_cross_sections <- function() {
+  cancel <- function(msg = NULL) {
+    if (!is.null(msg)) cat("\u274c ", msg, "\n", sep = "") else cat("\u274c Canceled - nothing saved\n")
+    invisible(NULL)
+  }
+  cat("\n============================================\n")
+  cat("  Cross Sections - TruPulse\n")
+  cat("============================================\n\n")
+
+  ww <- survey_ask_when_who()
+  if (is.null(ww)) return(cancel())
+
+  metadata <- load_zentra_metadata()
+  current <- metadata[!tolower(metadata$status) %in% TERMINAL_STATUSES &
+                        tolower(metadata$station_type) == "hydro", ]
+  stations <- sort(unique(current$station_id))
+  if (length(stations) == 0) return(cancel("No current hydro stations"))
+  label <- vapply(stations, function(sid) {
+    paste0(sid, " (", current$site_full[current$station_id == sid][1], ")")
+  }, character(1))
+  pick <- ui_select_from_menu("Which station?", unname(label))
+  if (is.null(pick)) return(cancel())
+  station <- stations[match(pick, label)]
+  cat("\u2713 Station: ", station, "\n\n", sep = "")
+
+  dir <- cross_section_dir()
+  exports <- list.files(dir, pattern = "\\.txt$", ignore.case = TRUE)
+  exports <- exports[!grepl("_cross_sections_[a-z0-9]+_[0-9]{8}", exports)]
+  if (length(exports) == 0) {
+    cat("No exports waiting. Put the TruPulse export(s) in:\n\n     ", dir, "\n\n", sep = "")
+    cat("then choose this again.\n")
+    return(cancel())
+  }
+  cat("Exports waiting in the cross-section folder:\n")
+  for (k in seq_along(exports)) cat("  ", k, ". ", exports[k], "\n", sep = "")
+  cat("\nWhich export(s)? Numbers, separated by commas (q to cancel): ")
+  a <- trimws(readline())
+  if (tolower(a) == "q") return(cancel())
+  pick <- suppressWarnings(as.integer(trimws(strsplit(a, ",")[[1]])))
+  if (length(pick) == 0 || any(is.na(pick)) || any(!pick %in% seq_along(exports)) || anyDuplicated(pick)) {
+    return(cancel("Not a list of the numbers shown"))
+  }
+  files <- exports[pick]
+  shots <- lapply(file.path(dir, files), read_trupulse_shots)
+  bad <- which(vapply(shots, is.character, logical(1)))
+  if (length(bad) > 0) return(cancel(paste0(files[bad[1]], ": ", shots[[bad[1]]])))
+  cat("\u2713 ", length(files), " export(s)\n\n", sep = "")
+
+  flow <- NA_real_
+  while (is.na(flow)) {
+    cat("Which way does the water flow here? N, NE, E, SE, S, SW, W, NW, or degrees\n")
+    cat("(roughly is enough - within 90 degrees): ")
+    a <- trimws(readline())
+    if (tolower(a) == "q") return(cancel())
+    flow <- compass_bearing(a)
+    if (is.na(flow)) cat("\u26a0\ufe0f  Not a direction\n")
+  }
+  cat("\u2713 Flowing toward ", flow, " degrees\n\n", sep = "")
+
+  # Sections first, to name them; the names then give the exports theirs
+  stem <- sub("\\.csv$", "", cross_section_filename(station, "trupulse", ww$survey_date, dir = dir))
+  found <- trupulse_cross_sections(shots, station, ww$survey_date, flow, sources = files)$sections
+  cat(nrow(found), " section(s) found:\n", sep = "")
+  for (k in seq_len(nrow(found))) {
+    cat("  ", k, ". ", found$shots[k], " shots, in ", found$source[k], "\n", sep = "")
+    if (nzchar(found$notes[k])) {
+      for (l in strsplit(found$notes[k], "\n", fixed = TRUE)[[1]]) cat("       ", l, "\n", sep = "")
+    }
+  }
+  cat("\n")
+  names <- character(nrow(found))
+  for (k in seq_len(nrow(found))) {
+    cat("Name for section ", k, " (Enter for ", k, "): ", sep = "")
+    a <- tolower(gsub("[^A-Za-z0-9]+", "_", trimws(readline())))
+    a <- gsub("^_+|_+$", "", a)
+    names[k] <- if (nzchar(a)) a else as.character(k)
+  }
+  if (anyDuplicated(names)) return(cancel("Two sections given one name"))
+  filed <- vapply(seq_along(files), function(f) {
+    if (length(files) == 1) return(paste0(stem, ".txt"))
+    own <- names[found$source == files[f]]
+    paste0(stem, "_", if (length(own) == 1) own else f, ".txt")
+  }, character(1))
+
+  res <- trupulse_cross_sections(shots, station, ww$survey_date, flow, sources = filed, names = names)
+  rows <- res$rows
+  for (k in which(res$sections$doubtful)) {
+    cat("\u26a0\ufe0f  Section ", res$sections$section[k], " runs nearly along the direction given, not across\n",
+        "   it - check its banks in the plot, and flip it if they are the wrong way round\n", sep = "")
+  }
+
+  repeat {
+    tryCatch(draw_cross_sections(rows), error = function(e) {
+      cat("(Could not draw the plot: ", conditionMessage(e), ")\n", sep = "")
+    })
+    cat("\nThe plot shows each section looking downstream, left bank on the left.\n")
+    cat("y to save, f and a section to flip its banks (f ", names[1], "), q to cancel: ", sep = "")
+    a <- trimws(readline())
+    if (tolower(a) == "q") return(cancel())
+    if (tolower(a) %in% c("y", "yes", "1")) break
+    if (grepl("^[fF]\\s+", a)) {
+      sec <- tolower(trimws(sub("^[fF]\\s+", "", a)))
+      if (sec %in% names) {
+        rows <- flip_cross_section(rows, sec)
+        cat("\u2713 Section ", sec, " flipped\n", sep = "")
+      } else {
+        cat("\u26a0\ufe0f  No section ", sec, "\n", sep = "")
+      }
+      next
+    }
+    cat("\u26a0\ufe0f  y, f and a section, or q\n")
+  }
+
+  # The exports first, each confirmed by checksum, then the tidy file; if the
+  # tidy file cannot be written, the exports go back to their own names
+  moved <- character(0)
+  for (f in seq_along(files)) {
+    from <- file.path(dir, files[f]); to <- file.path(dir, filed[f])
+    ok <- !file.exists(to) && file.copy(from, to, copy.date = TRUE) &&
+      unname(tools::md5sum(from)) == unname(tools::md5sum(to))
+    if (!ok) {
+      for (m in moved) file.rename(file.path(dir, filed[m]), file.path(dir, files[m]))
+      return(cancel(paste0("Could not file ", files[f], " as ", filed[f], " - nothing saved")))
+    }
+    unlink(from)
+    moved <- c(moved, f)
+  }
+  tidy <- paste0(stem, ".csv")
+  ok <- write_cross_sections(rows, file.path(dir, tidy))
+  if (!isTRUE(ok)) {
+    for (m in moved) file.rename(file.path(dir, filed[m]), file.path(dir, files[m]))
+    return(cancel(paste0(ok, " - nothing saved")))
+  }
+  cat("\n\u2713 Saved ", tidy, "\n", sep = "")
+  for (f in seq_along(files)) cat("  ", files[f], " -> ", filed[f], "\n", sep = "")
+
+  # A survey entry for the day, unless the day already has one
+  log <- read_table("maintenance_log", remember = FALSE)
+  already <- any(log$station_id == station & as.Date(log$field_visit_date) == as.Date(ww$survey_date) &
+                   log$action_type == "survey", na.rm = TRUE)
+  if (already) {
+    cat("  The maintenance log already has a survey at ", station, " that day\n", sep = "")
+  } else {
+    uid <- station_deployment_on(station, ww$survey_date, metadata)
+    if (is.na(uid)) {
+      cat("\u26a0\ufe0f  No logger at ", station, " that day - no maintenance entry made\n", sep = "")
+    } else {
+      r <- create_maintenance_entry(
+        field_visit_date = ww$survey_date, station_id = station, unique_id = uid,
+        action_type = "survey",
+        details = paste0("Survey: ", nrow(res$sections), " cross section(s) by TruPulse, ", tidy),
+        logged_by = ww$logged_by)
+      if (!isTRUE(r)) cat("\u26a0\ufe0f  Saved, but the maintenance log entry failed: ", r, "\n", sep = "")
+    }
+  }
+  visit <- update_last_visit(station, ww$survey_date)
+  if (!isTRUE(visit)) cat("\u26a0\ufe0f  Could not update last_visit: ", visit, "\n", sep = "")
+  cat("\n\u2713 Cross sections recorded\n")
+  invisible(TRUE)
+}
+
+
+#' The deployment a station-level entry belongs to on a day
+#'
+#' The primary's, where the station has one; otherwise the first logger there.
+#'
+#' @param station Character
+#' @param when Date
+#' @param metadata Data frame, the device table
+#' @return Character unique_id, or NA if no logger was there that day
+station_deployment_on <- function(station, when, metadata = NULL) {
+  if (is.null(metadata)) metadata <- load_zentra_metadata()
+  w <- deployment_windows(metadata)
+  w <- w[w$station_id == station, , drop = FALSE]
+  day0 <- as.POSIXct(paste(as.Date(when), "00:00:00"), tz = PROJECT_TZ)
+  w <- w[w$starts < day0 + 86400 & (is.na(w$ends) | w$ends >= day0), , drop = FALSE]
+  if (nrow(w) == 0) return(NA_character_)
+  role <- tolower(metadata$device_role[match(w$unique_id, metadata$unique_id)])
+  if (any(role %in% "primary")) return(w$unique_id[role %in% "primary"][1])
+  w$unique_id[1]
 }
 
 
@@ -6678,7 +6879,7 @@ metadata_manager_menu <- function(entries_at_start) {
         cat("  5. Device removal (taking device out of service)\n")
         cat("  6. Station relocated (moved to new location)\n")
         cat("  7. Station decommissioned (entire station shut down)\n")
-        cat("  8. Field survey - sensor heights, falls, reach, GNSS elevation\n")
+        cat("  8. Field survey - sensor heights, falls, reach, cross sections, GNSS\n")
         cat("  9. Correct device details (model, name, role, interval, dates, coords)\n")
         cat(" 10. Status changed, seen from the desk (no visit)\n")
         cat("  q. Back to main menu\n")

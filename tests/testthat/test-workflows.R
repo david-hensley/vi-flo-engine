@@ -10,7 +10,7 @@ no_surveys <- function() write_table("surveys", load_surveys()[0, ], guard = FAL
 test_that("the BTA2 paired survey of 14 October records what the rod measured", {
   local_test_root()
   no_surveys()
-  file.copy(fixture_path("trupulse_bta2_20261014.txt"),
+  file.copy(fixture_path("trupulse", "bta2_hydro_reach_trupulse_20261014.txt"),
             file.path(get_gut_survey_dir(), "BTA_2_Reach_Length_2026-10-14.txt"))
 
   answers <- c(

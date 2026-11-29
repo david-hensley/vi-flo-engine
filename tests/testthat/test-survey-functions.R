@@ -49,7 +49,7 @@ test_that("agreement exactly at the tolerance passes; beyond it does not", {
 })
 
 test_that("the real BTA2 TruPulse export reads as 24.16 m in two legs", {
-  p <- read_trupulse_export(fixture_path("trupulse_bta2_20261014.txt"))
+  p <- read_trupulse_export(fixture_path("trupulse", "bta2_hydro_reach_trupulse_20261014.txt"))
   expect_true(p$ok)
   expect_equal(p$legs, c(7.67, 16.49))
   expect_equal(p$total_m, 24.16)
@@ -57,7 +57,7 @@ test_that("the real BTA2 TruPulse export reads as 24.16 m in two legs", {
 })
 
 test_that("a TruPulse export in feet converts, and one that mixes units is refused", {
-  x <- readLines(fixture_path("trupulse_bta2_20261014.txt"))
+  x <- readLines(fixture_path("trupulse", "bta2_hydro_reach_trupulse_20261014.txt"))
   feet <- sub("Units: Meters", "Units: Feet", x)
   feet <- sub("([0-9.]+) Meters", "\\1 Feet", feet)
   f <- withr::local_tempfile(fileext = ".txt"); writeLines(feet, f)
@@ -71,7 +71,7 @@ test_that("a TruPulse export in feet converts, and one that mixes units is refus
 })
 
 test_that("a TruPulse export whose leg count disagrees with its header is refused", {
-  x <- readLines(fixture_path("trupulse_bta2_20261014.txt"))
+  x <- readLines(fixture_path("trupulse", "bta2_hydro_reach_trupulse_20261014.txt"))
   x <- sub("Total Measurements: 2", "Total Measurements: 3", x)
   f <- withr::local_tempfile(fileext = ".txt"); writeLines(x, f)
   expect_false(read_trupulse_export(f)$ok)

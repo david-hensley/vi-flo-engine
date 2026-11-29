@@ -92,9 +92,9 @@ bta2 is surveyed and measured both, as the check. Both are data, kept under
    excepted: a bed gradient is not Manning's slope, which the rebar-to-rebar
    fall in `surveys.csv` now measures (done)
 3. *Cross sections from the TruPulse*, a metadata manager workflow: sections
-   split by the export's notes, each shot's bank by its azimuth, left and
+   split by where the shots swing back to their first bank, left and
    right from the direction of flow; the plot shown before anything is
-   written. bta2 and rb2, October 2026, first
+   written. bta2 and rb2, October 2026, first (done)
 4. *Flow measurements*: each FlowTracker2 set kept whole in
    `discrete/hydro/flowtracker2/`, named for its instrument like the other
    discrete folders, and one record of every flow measurement beside it,

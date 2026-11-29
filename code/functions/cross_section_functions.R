@@ -219,9 +219,7 @@ draw_cross_sections <- function(x, position = NULL) {
   title <- paste0(x$station_id[1], "  -  ", x$method[1], ", ", when)
   if (!is.null(position)) title <- paste0(title, "   (", position, ")")
 
-  # Headroom above the highest point, for the legend
   xr <- range(x$offset_m); yr <- range(c(0, x$height_m))
-  yr[2] <- yr[2] + 0.12 * diff(yr)
   graphics::plot(NA, xlim = xr, ylim = yr, las = 1, main = title,
                  xlab = paste0("Distance across (m), ", CROSS_SECTION_LEFT),
                  ylab = "Height above the thalweg (m)")
@@ -242,13 +240,25 @@ draw_cross_sections <- function(x, position = NULL) {
     graphics::points(d$offset_m[m], d$height_m[m], col = col, pch = 19, cex = 0.7)
     if (any(!m)) graphics::points(d$offset_m[!m], d$height_m[!m], col = "red", pch = 4, cex = 1.2, lwd = 2)
   }
-  labels <- paste("section", sections)
-  if (any(x$point_type == "extended")) labels <- c(labels, "extended, not measured")
-  graphics::legend("top", legend = labels, bty = "n", horiz = TRUE, cex = 0.85,
-                   col = c(cols[(seq_along(sections) - 1) %% length(cols) + 1],
-                           if (any(x$point_type == "extended")) "red"),
-                   lwd = c(rep(2, length(sections)), if (any(x$point_type == "extended")) NA),
-                   pch = c(rep(NA, length(sections)), if (any(x$point_type == "extended")) 4))
+  # The key goes in the margin under the title, one colored word per section:
+  # a legend inside the plot either covers a bank or, in a small window, runs
+  # off its edges
+  labels <- if (all(grepl("^[0-9]+$", sections))) paste("section", sections) else sections
+  key_col <- cols[(seq_along(sections) - 1) %% length(cols) + 1]
+  if (any(x$point_type == "extended")) {
+    labels <- c(labels, "x extended, not measured")
+    key_col <- c(key_col, "red")
+  }
+  gap <- graphics::strwidth("    ", units = "figure", cex = 0.85)
+  w <- graphics::strwidth(labels, units = "figure", cex = 0.85)
+  start <- 0.5 - (sum(w) + gap * (length(w) - 1)) / 2
+  at <- start + cumsum(c(0, w[-length(w)] + gap))
+  usr <- graphics::par("usr"); plt <- graphics::par("plt")
+  to_user <- function(f) usr[1] + (f - plt[1]) / (plt[2] - plt[1]) * (usr[2] - usr[1])
+  for (k in seq_along(labels)) {
+    graphics::mtext(labels[k], side = 3, line = 0.4, at = to_user(at[k]), adj = 0,
+                    col = key_col[k], cex = 0.85)
+  }
   invisible(length(sections))
 }
 
@@ -311,4 +321,168 @@ browse_cross_sections <- function(station = NULL, pdf = NULL, extended = TRUE) {
     k <- k + 1
   }
   invisible(shown)
+}
+
+
+#### From a TruPulse export ####
+#
+# A TruPulse cross section is shot from a tripod in the channel: one bank
+# out from the instrument, then the instrument turned to the other. Every
+# shot's horizontal distance is its distance across; its vertical distance,
+# from the laser's fixed height, gives its height. One export can hold several
+# sections, one after another, or one section each.
+
+#' Every shot in a TruPulse export
+#'
+#' The export the measure2 app writes: a block per measurement, each with
+#' "Horizontal Distance:", "Vertical Distance:", "Azimuth:" and perhaps
+#' "Notes:". A measurement with no horizontal distance - a shot that missed -
+#' is left out.
+#'
+#' @param path Character
+#' @return Data frame: shot, hd, vd, az, note - or a character message saying
+#'   why the file could not be read
+read_trupulse_shots <- function(path) {
+  if (!file.exists(path)) return("File not found")
+  x <- tryCatch(trimws(readLines(path, warn = FALSE, encoding = "UTF-8")), error = function(e) NULL)
+  if (is.null(x)) return("Could not read the file")
+  unit <- grep("^Units:", x, value = TRUE)
+  if (length(unit) == 0) return("No 'Units:' line - this does not look like a TruPulse export")
+  if (!grepl("^met", tolower(trimws(sub("^Units:", "", unit[1]))))) {
+    return(paste0("Units are '", trimws(sub("^Units:", "", unit[1])), "' - only meters are read"))
+  }
+  starts <- grep("^Measurement #[0-9]+", x)
+  if (length(starts) == 0) return("No measurements in the file")
+  ends <- c(starts[-1] - 1, length(x))
+  get <- function(b, key) {
+    l <- grep(paste0("^", key, ":"), b, value = TRUE)
+    if (length(l) == 0) NA_character_ else trimws(sub(paste0("^", key, ":"), "", l[1]))
+  }
+  num <- function(s) suppressWarnings(as.numeric(sub("^(-?[0-9.]+).*$", "\\1", s)))
+  shots <- do.call(rbind, lapply(seq_along(starts), function(i) {
+    b <- x[starts[i]:ends[i]]
+    data.frame(shot = as.integer(sub("^Measurement #([0-9]+).*$", "\\1", b[1])),
+               hd = num(get(b, "Horizontal Distance")), vd = num(get(b, "Vertical Distance")),
+               az = num(get(b, "Azimuth")), note = get(b, "Notes"), stringsAsFactors = FALSE)
+  }))
+  shots <- shots[!is.na(shots$hd) & !is.na(shots$vd) & !is.na(shots$az), ]
+  if (nrow(shots) == 0) return("No shot in the file has a distance, height and azimuth")
+  rownames(shots) <- NULL
+  shots
+}
+
+#' A compass direction as degrees
+#'
+#' @param x Character. "N", "NE", "SSW"... or a number of degrees
+#' @return Numeric degrees from north, or NA if not understood
+compass_bearing <- function(x) {
+  x <- toupper(trimws(x))
+  points <- c("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+              "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
+  if (x %in% points) return((match(x, points) - 1) * 22.5)
+  v <- suppressWarnings(as.numeric(x))
+  if (!is.na(v) && v >= 0 && v <= 360) return(v %% 360)
+  NA_real_
+}
+
+#' The smaller angle between two bearings, in degrees
+angle_between <- function(a, b) {
+  d <- abs(a - b) %% 360
+  pmin(d, 360 - d)
+}
+
+#' The sections in one export's shots, and each shot's side
+#'
+#' The shots of a cross section point two opposite ways along one line, one
+#' way for each bank. That line is found from the azimuths themselves, each
+#' shot is put on one side of it, and a section ends where the shots come back
+#' to the side its first shot was on - the next section's first bank.
+#'
+#' @param az Numeric. Azimuths in degrees, in the order shot
+#' @return List: section (integer per shot), side ("A" or "B" per shot, A
+#'   being the side of the section's first shot), axis (degrees, 0-180)
+trupulse_sections <- function(az) {
+  th <- az * pi / 180
+  axis <- (atan2(mean(sin(2 * th)), mean(cos(2 * th))) / 2) * 180 / pi
+  raw_side <- angle_between(az, axis) < 90
+  section <- integer(length(az)); side <- character(length(az))
+  k <- 1; first <- raw_side[1]; crossed <- FALSE
+  for (i in seq_along(az)) {
+    if (raw_side[i] != first) crossed <- TRUE
+    if (crossed && raw_side[i] == first) { k <- k + 1; crossed <- FALSE }
+    section[i] <- k
+    side[i] <- if (raw_side[i] == first) "A" else "B"
+  }
+  list(section = section, side = side, axis = axis %% 180)
+}
+
+#' Cross-section rows from TruPulse exports
+#'
+#' Each export's shots split into sections, numbered on across the exports
+#' in order. A section's two sides are told apart by where they point: the
+#' left bank, looking downstream, is the side nearer 90 degrees anticlockwise
+#' of the direction the water flows. The flow direction need only be right to
+#' within 90 degrees; where a section's sides lie nearly along the flow given
+#' instead of across it, which side is which cannot be told, and `doubtful`
+#' says so.
+#'
+#' @param shots List of data frames from read_trupulse_shots(), one per export
+#' @param station_id Character
+#' @param measured_on Date
+#' @param flow Numeric. The direction the water flows, degrees
+#' @param sources Character. Each export's name as filed, for `source`
+#' @param names Character. A name for each section, or NULL for 1, 2, 3...
+#' @return List: rows (CROSS_SECTION_COLUMNS), sections (data frame: section,
+#'   source, shots, margin - degrees between the left side and the direction
+#'   expected of it - doubtful, and notes: the notes typed in the field, each
+#'   with its shot, one per line)
+trupulse_cross_sections <- function(shots, station_id, measured_on, flow, sources, names = NULL) {
+  left_dir <- (flow - 90) %% 360
+  rows <- list(); info <- list(); n <- 0
+  for (f in seq_along(shots)) {
+    s <- shots[[f]]
+    sp <- trupulse_sections(s$az)
+    for (k in unique(sp$section)) {
+      n <- n + 1
+      i <- sp$section == k
+      d <- s[i, ]; side <- sp$side[i]
+      mean_az <- function(a) (atan2(mean(sin(a * pi / 180)), mean(cos(a * pi / 180))) * 180 / pi) %% 360
+      off <- c(A = angle_between(mean_az(d$az[side == "A"]), left_dir),
+               B = if (any(side == "B")) angle_between(mean_az(d$az[side == "B"]), left_dir) else NA)
+      left <- if (is.na(off["B"]) || off["A"] <= off["B"]) "A" else "B"
+      margin <- min(off, na.rm = TRUE)
+      name <- if (!is.null(names) && length(names) >= n && nzchar(names[n])) names[n] else as.character(n)
+      offset <- ifelse(side == left, -d$hd, d$hd)
+      o <- order(offset)
+      rows[[n]] <- data.frame(
+        station_id = station_id, measured_on = as.Date(measured_on), date_is = "exact",
+        section = name, point = seq_along(o), offset_m = offset[o],
+        height_m = (d$vd - min(d$vd))[o], point_type = "measured", method = "laser",
+        source = sources[f], notes = paste0("shot ", d$shot[o]), stringsAsFactors = FALSE)
+      noted <- !is.na(d$note) & nzchar(trimws(d$note))
+      info[[n]] <- data.frame(section = name, source = sources[f], shots = nrow(d),
+                              margin = round(margin), doubtful = margin > 60,
+                              notes = paste0("shot ", d$shot[noted], ": ", trimws(d$note[noted]), collapse = "\n"),
+                              stringsAsFactors = FALSE)
+    }
+  }
+  list(rows = do.call(rbind, rows), sections = do.call(rbind, info))
+}
+
+#' One section's banks swapped
+#'
+#' @param rows Data frame from trupulse_cross_sections()$rows
+#' @param section Character. The section to flip
+#' @return The rows, that section mirrored and renumbered across
+flip_cross_section <- function(rows, section) {
+  i <- rows$section == section
+  d <- rows[i, ]
+  d$offset_m <- -d$offset_m
+  d <- d[order(d$offset_m), ]
+  d$point <- seq_len(nrow(d))
+  sections <- unique(rows$section)
+  out <- rbind(rows[!i, ], d)
+  out <- out[order(match(out$section, sections), out$point), ]
+  rownames(out) <- NULL
+  out
 }

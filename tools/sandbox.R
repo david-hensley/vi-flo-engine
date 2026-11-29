@@ -53,13 +53,14 @@ sandbox_start <- function() {
       file.copy(list.files(real_gut[[k]], full.names = TRUE), get_gut_survey_dir(k, create = TRUE))
     }
   }
-  gut <- get_gut_survey_dir(create = TRUE)
 
   cat("\n✓ Sandbox ready - ", length(tables), " tables copied", sep = "")
   if (any(dir.exists(real_gut))) cat(", and the gut survey files")
   cat("\n\n  The session now reads and writes a COPY. Your real data is untouched\n")
   cat("  until sandbox_end().\n\n")
-  cat("  To try a TruPulse export, copy it into:\n    ", gut, "\n\n", sep = "")
+  cat("  To try a TruPulse export, copy it into the sandbox's own folder:\n")
+  cat("    reach or fall:  ", get_gut_survey_dir("slope"), "\n", sep = "")
+  cat("    cross section:  ", get_gut_survey_dir("cross_sections"), "\n\n", sep = "")
   cat("  metadata_manager()    run any workflow\n")
   cat("  sandbox_changes()     see what it did to the copy\n")
   cat("  sandbox_end()         back to the real data; the copy is deleted\n\n")

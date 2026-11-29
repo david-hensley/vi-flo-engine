@@ -668,8 +668,15 @@ update_last_visit <- function(station_id, visit_date) {
       return("No active devices found at this station")
     }
     
-    # Update last_visit
-    metadata$last_visit[metadata$unique_id %in% active_unique_ids] <- as.Date(visit_date)
+    # Only ever forward. A visit logged after a later one - a survey entered
+    # weeks after the fact, a maintenance entry caught up on - is a visit, but
+    # not the last one; October's cross sections, logged in November, once
+    # put bta2's last visit back from 25 November to 14 October
+    when <- as.Date(visit_date)
+    had <- as.Date(metadata$last_visit)
+    move <- metadata$unique_id %in% active_unique_ids & (is.na(had) | had < when)
+    if (!any(move)) return(TRUE)
+    metadata$last_visit[move] <- when
     save_device_metadata(metadata)
     
     return(TRUE)

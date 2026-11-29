@@ -1,0 +1,659 @@
+PROJECT REPORT
+===============================================
+
+Project Name: Reef Bay cross sections
+Description: 3 cross sections
+Units: Meters
+Created: 10/28/2026
+Last Modified: 10/28/2026
+Total Measurements: 53
+Export Date: 10/28/2026 10:21:19 AM
+
+MEASUREMENTS
+===============================================
+
+Measurement #1 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:07:11 AM
+Horizontal Distance: 15.42 Meters
+Slope Distance: 15.42 Meters
+Vertical Distance: 0.05 Meters
+Azimuth: 261.80°
+Horizontal Angle: N/A
+Inclination: 0.20°
+Slope Percentage: 0.35%
+Notes: Toward right bank 
+
+Measurement #2 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:07:53 AM
+Horizontal Distance: 11.47 Meters
+Slope Distance: 11.48 Meters
+Vertical Distance: -0.44 Meters
+Azimuth: 262.00°
+Horizontal Angle: N/A
+Inclination: -2.20°
+Slope Percentage: -3.84%
+
+Measurement #3 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:08:11 AM
+Horizontal Distance: 6.75 Meters
+Slope Distance: 6.78 Meters
+Vertical Distance: -0.61 Meters
+Azimuth: 261.80°
+Horizontal Angle: N/A
+Inclination: -5.20°
+Slope Percentage: -9.10%
+
+Measurement #4 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:08:34 AM
+Horizontal Distance: 4.09 Meters
+Slope Distance: 4.14 Meters
+Vertical Distance: -0.63 Meters
+Azimuth: 261.40°
+Horizontal Angle: N/A
+Inclination: -8.80°
+Slope Percentage: -15.48%
+
+Measurement #5 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:08:39 AM
+Horizontal Distance: 3.03 Meters
+Slope Distance: 3.12 Meters
+Vertical Distance: -0.75 Meters
+Azimuth: 261.00°
+Horizontal Angle: N/A
+Inclination: -14.00°
+Slope Percentage: -24.93%
+
+Measurement #6 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:08:49 AM
+Horizontal Distance: 2.62 Meters
+Slope Distance: 2.76 Meters
+Vertical Distance: -0.87 Meters
+Azimuth: 260.80°
+Horizontal Angle: N/A
+Inclination: -18.30°
+Slope Percentage: -33.07%
+
+Measurement #7 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:08:58 AM
+Horizontal Distance: 2.27 Meters
+Slope Distance: 2.48 Meters
+Vertical Distance: -0.99 Meters
+Azimuth: 260.50°
+Horizontal Angle: N/A
+Inclination: -23.50°
+Slope Percentage: -43.48%
+
+Measurement #8 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:09:06 AM
+Horizontal Distance: 1.88 Meters
+Slope Distance: 2.16 Meters
+Vertical Distance: -1.07 Meters
+Azimuth: 260.30°
+Horizontal Angle: N/A
+Inclination: -29.60°
+Slope Percentage: -56.81%
+
+Measurement #9 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:09:19 AM
+Horizontal Distance: 1.08 Meters
+Slope Distance: 1.62 Meters
+Vertical Distance: -1.21 Meters
+Azimuth: 257.30°
+Horizontal Angle: N/A
+Inclination: -48.30°
+Slope Percentage: -112.24%
+
+Measurement #10 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:09:45 AM
+Horizontal Distance: 0.82 Meters
+Slope Distance: 1.58 Meters
+Vertical Distance: -1.35 Meters
+Azimuth: 81.60°
+Horizontal Angle: N/A
+Inclination: -58.80°
+Slope Percentage: -165.12%
+Notes: Turned toward left bank
+
+Measurement #11 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:09:58 AM
+Horizontal Distance: 1.26 Meters
+Slope Distance: 1.83 Meters
+Vertical Distance: -1.33 Meters
+Azimuth: 82.90°
+Horizontal Angle: N/A
+Inclination: -46.40°
+Slope Percentage: -105.01%
+
+Measurement #12 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:10:07 AM
+Horizontal Distance: 1.75 Meters
+Slope Distance: 2.17 Meters
+Vertical Distance: -1.28 Meters
+Azimuth: 82.80°
+Horizontal Angle: N/A
+Inclination: -36.30°
+Slope Percentage: -73.46%
+
+Measurement #13 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:10:22 AM
+Horizontal Distance: 2.07 Meters
+Slope Distance: 2.34 Meters
+Vertical Distance: -1.09 Meters
+Azimuth: 82.50°
+Horizontal Angle: N/A
+Inclination: -27.70°
+Slope Percentage: -52.50%
+
+Measurement #14 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:10:43 AM
+Horizontal Distance: 2.62 Meters
+Slope Distance: 2.72 Meters
+Vertical Distance: -0.75 Meters
+Azimuth: 82.20°
+Horizontal Angle: N/A
+Inclination: -16.10°
+Slope Percentage: -28.86%
+
+Measurement #15 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:10:53 AM
+Horizontal Distance: 2.94 Meters
+Slope Distance: 2.99 Meters
+Vertical Distance: -0.57 Meters
+Azimuth: 81.50°
+Horizontal Angle: N/A
+Inclination: -11.00°
+Slope Percentage: -19.44%
+
+Measurement #16 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:11:03 AM
+Horizontal Distance: 5.05 Meters
+Slope Distance: 5.06 Meters
+Vertical Distance: -0.34 Meters
+Azimuth: 80.90°
+Horizontal Angle: N/A
+Inclination: -3.80°
+Slope Percentage: -6.64%
+
+Measurement #17 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:11:18 AM
+Horizontal Distance: 6.37 Meters
+Slope Distance: 6.38 Meters
+Vertical Distance: -0.39 Meters
+Azimuth: 81.60°
+Horizontal Angle: N/A
+Inclination: -3.50°
+Slope Percentage: -6.12%
+
+Measurement #18 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:12:19 AM
+Horizontal Distance: 13.20 Meters
+Slope Distance: 13.20 Meters
+Vertical Distance: 0.14 Meters
+Azimuth: 268.00°
+Horizontal Angle: N/A
+Inclination: 0.60°
+Slope Percentage: 1.05%
+Notes: Second Cross Section, moving upstream between loggers, facing right bank
+
+Measurement #19 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:12:48 AM
+Horizontal Distance: 12.11 Meters
+Slope Distance: 12.11 Meters
+Vertical Distance: -0.25 Meters
+Azimuth: 267.60°
+Horizontal Angle: N/A
+Inclination: -1.20°
+Slope Percentage: -2.09%
+
+Measurement #20 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:12:58 AM
+Horizontal Distance: 10.15 Meters
+Slope Distance: 10.16 Meters
+Vertical Distance: -0.51 Meters
+Azimuth: 267.70°
+Horizontal Angle: N/A
+Inclination: -2.90°
+Slope Percentage: -5.07%
+
+Measurement #21 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:13:12 AM
+Horizontal Distance: 4.71 Meters
+Slope Distance: 4.74 Meters
+Vertical Distance: -0.52 Meters
+Azimuth: 267.20°
+Horizontal Angle: N/A
+Inclination: -6.30°
+Slope Percentage: -11.04%
+
+Measurement #22 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:13:24 AM
+Horizontal Distance: 2.98 Meters
+Slope Distance: 3.04 Meters
+Vertical Distance: -0.60 Meters
+Azimuth: 266.90°
+Horizontal Angle: N/A
+Inclination: -11.30°
+Slope Percentage: -19.98%
+
+Measurement #23 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:13:35 AM
+Horizontal Distance: 2.54 Meters
+Slope Distance: 2.64 Meters
+Vertical Distance: -0.72 Meters
+Azimuth: 266.10°
+Horizontal Angle: N/A
+Inclination: -15.80°
+Slope Percentage: -28.30%
+
+Measurement #24 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:13:45 AM
+Horizontal Distance: 2.18 Meters
+Slope Distance: 2.34 Meters
+Vertical Distance: -0.85 Meters
+Azimuth: 265.50°
+Horizontal Angle: N/A
+Inclination: -21.30°
+Slope Percentage: -38.99%
+
+Measurement #25 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:13:55 AM
+Horizontal Distance: 1.73 Meters
+Slope Distance: 2.01 Meters
+Vertical Distance: -1.02 Meters
+Azimuth: 264.10°
+Horizontal Angle: N/A
+Inclination: -30.60°
+Slope Percentage: -59.14%
+
+Measurement #26 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:14:06 AM
+Horizontal Distance: 1.11 Meters
+Slope Distance: 1.62 Meters
+Vertical Distance: -1.18 Meters
+Azimuth: 262.70°
+Horizontal Angle: N/A
+Inclination: -46.90°
+Slope Percentage: -106.86%
+
+Measurement #27 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:14:30 AM
+Horizontal Distance: 0.38 Meters
+Slope Distance: 1.26 Meters
+Vertical Distance: -1.20 Meters
+Azimuth: 79.70°
+Horizontal Angle: N/A
+Inclination: -72.70°
+Slope Percentage: -321.06%
+Notes: Turn to left bank
+
+Measurement #28 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:14:44 AM
+Horizontal Distance: 0.86 Meters
+Slope Distance: 1.49 Meters
+Vertical Distance: -1.22 Meters
+Azimuth: 86.60°
+Horizontal Angle: N/A
+Inclination: -54.90°
+Slope Percentage: -142.29%
+
+Measurement #29 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:14:55 AM
+Horizontal Distance: 1.40 Meters
+Slope Distance: 1.84 Meters
+Vertical Distance: -1.20 Meters
+Azimuth: 85.40°
+Horizontal Angle: N/A
+Inclination: -40.60°
+Slope Percentage: -85.71%
+
+Measurement #30 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:15:16 AM
+Horizontal Distance: 2.24 Meters
+Slope Distance: 2.45 Meters
+Vertical Distance: -0.99 Meters
+Azimuth: 83.30°
+Horizontal Angle: N/A
+Inclination: -23.80°
+Slope Percentage: -44.11%
+
+Measurement #31 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:15:28 AM
+Horizontal Distance: 2.63 Meters
+Slope Distance: 2.75 Meters
+Vertical Distance: -0.79 Meters
+Azimuth: 85.20°
+Horizontal Angle: N/A
+Inclination: -16.60°
+Slope Percentage: -29.81%
+
+Measurement #32 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:15:40 AM
+Horizontal Distance: 2.86 Meters
+Slope Distance: 2.90 Meters
+Vertical Distance: -0.51 Meters
+Azimuth: 84.20°
+Horizontal Angle: N/A
+Inclination: -10.20°
+Slope Percentage: -17.99%
+
+Measurement #33 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:15:50 AM
+Horizontal Distance: 3.43 Meters
+Slope Distance: 3.44 Meters
+Vertical Distance: -0.22 Meters
+Azimuth: 83.00°
+Horizontal Angle: N/A
+Inclination: -3.60°
+Slope Percentage: -6.29%
+
+Measurement #34 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:16:07 AM
+Horizontal Distance: 4.41 Meters
+Slope Distance: 4.41 Meters
+Vertical Distance: -0.12 Meters
+Azimuth: 82.80°
+Horizontal Angle: N/A
+Inclination: -1.60°
+Slope Percentage: -2.79%
+
+Measurement #35 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:17:49 AM
+Horizontal Distance: 11.12 Meters
+Slope Distance: 11.12 Meters
+Vertical Distance: 0.08 Meters
+Azimuth: 261.00°
+Horizontal Angle: N/A
+Inclination: 0.40°
+Slope Percentage: 0.70%
+Notes: Third cross section, right bank 
+
+Measurement #36 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:17:59 AM
+Horizontal Distance: 10.44 Meters
+Slope Distance: 10.44 Meters
+Vertical Distance: -0.31 Meters
+Azimuth: 261.40°
+Horizontal Angle: N/A
+Inclination: -1.70°
+Slope Percentage: -2.97%
+
+Measurement #37 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:18:08 AM
+Horizontal Distance: 8.97 Meters
+Slope Distance: 9.00 Meters
+Vertical Distance: -0.82 Meters
+Azimuth: 261.30°
+Horizontal Angle: N/A
+Inclination: -5.20°
+Slope Percentage: -9.10%
+
+Measurement #38 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:18:16 AM
+Horizontal Distance: 5.61 Meters
+Slope Distance: 5.70 Meters
+Vertical Distance: -0.97 Meters
+Azimuth: 261.20°
+Horizontal Angle: N/A
+Inclination: -9.80°
+Slope Percentage: -17.27%
+
+Measurement #39 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:18:26 AM
+Horizontal Distance: 4.64 Meters
+Slope Distance: 4.76 Meters
+Vertical Distance: -1.08 Meters
+Azimuth: 261.40°
+Horizontal Angle: N/A
+Inclination: -13.10°
+Slope Percentage: -23.27%
+
+Measurement #40 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:18:35 AM
+Horizontal Distance: 3.36 Meters
+Slope Distance: 3.57 Meters
+Vertical Distance: -1.20 Meters
+Azimuth: 261.60°
+Horizontal Angle: N/A
+Inclination: -19.60°
+Slope Percentage: -35.61%
+
+Measurement #41 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:18:44 AM
+Horizontal Distance: 2.34 Meters
+Slope Distance: 2.67 Meters
+Vertical Distance: -1.29 Meters
+Azimuth: 262.30°
+Horizontal Angle: N/A
+Inclination: -28.80°
+Slope Percentage: -54.98%
+
+Measurement #42 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:18:54 AM
+Horizontal Distance: 1.43 Meters
+Slope Distance: 1.89 Meters
+Vertical Distance: -1.23 Meters
+Azimuth: 263.30°
+Horizontal Angle: N/A
+Inclination: -40.80°
+Slope Percentage: -86.32%
+
+Measurement #43 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:19:01 AM
+Horizontal Distance: 0.39 Meters
+Slope Distance: 1.25 Meters
+Vertical Distance: -1.19 Meters
+Azimuth: 277.30°
+Horizontal Angle: N/A
+Inclination: -71.90°
+Slope Percentage: -305.95%
+
+Measurement #44 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:19:28 AM
+Horizontal Distance: 0.26 Meters
+Slope Distance: 1.25 Meters
+Vertical Distance: -1.22 Meters
+Azimuth: 98.00°
+Horizontal Angle: N/A
+Inclination: -77.80°
+Slope Percentage: -462.52%
+Notes: Left bank
+
+Measurement #45 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:19:39 AM
+Horizontal Distance: 0.70 Meters
+Slope Distance: 1.48 Meters
+Vertical Distance: -1.30 Meters
+Azimuth: 94.10°
+Horizontal Angle: N/A
+Inclination: -61.60°
+Slope Percentage: -184.95%
+
+Measurement #46 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:19:47 AM
+Horizontal Distance: 1.14 Meters
+Slope Distance: 1.79 Meters
+Vertical Distance: -1.38 Meters
+Azimuth: 93.10°
+Horizontal Angle: N/A
+Inclination: -50.40°
+Slope Percentage: -120.88%
+
+Measurement #47 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:19:56 AM
+Horizontal Distance: 1.93 Meters
+Slope Distance: 2.32 Meters
+Vertical Distance: -1.28 Meters
+Azimuth: 91.70°
+Horizontal Angle: N/A
+Inclination: -33.50°
+Slope Percentage: -66.19%
+
+Measurement #48 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:20:09 AM
+Horizontal Distance: 2.67 Meters
+Slope Distance: 2.92 Meters
+Vertical Distance: -1.18 Meters
+Azimuth: 90.90°
+Horizontal Angle: N/A
+Inclination: -23.90°
+Slope Percentage: -44.31%
+
+Measurement #49 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:20:19 AM
+Horizontal Distance: 3.32 Meters
+Slope Distance: 3.47 Meters
+Vertical Distance: -1.01 Meters
+Azimuth: 90.40°
+Horizontal Angle: N/A
+Inclination: -16.90°
+Slope Percentage: -30.38%
+
+Measurement #50 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:20:28 AM
+Horizontal Distance: 3.65 Meters
+Slope Distance: 3.75 Meters
+Vertical Distance: -0.86 Meters
+Azimuth: 90.00°
+Horizontal Angle: N/A
+Inclination: -13.20°
+Slope Percentage: -23.45%
+
+Measurement #51 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:20:52 AM
+Horizontal Distance: 4.04 Meters
+Slope Distance: 4.09 Meters
+Vertical Distance: -0.64 Meters
+Azimuth: 88.40°
+Horizontal Angle: N/A
+Inclination: -9.00°
+Slope Percentage: -15.84%
+
+Measurement #52 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:21:01 AM
+Horizontal Distance: 5.64 Meters
+Slope Distance: 5.65 Meters
+Vertical Distance: -0.44 Meters
+Azimuth: 88.10°
+Horizontal Angle: N/A
+Inclination: -4.50°
+Slope Percentage: -7.87%
+
+Measurement #53 — Distance
+--------------------------------
+Date: 10/28/2026
+Time: 10:21:12 AM
+Horizontal Distance: 7.51 Meters
+Slope Distance: 7.52 Meters
+Vertical Distance: -0.33 Meters
+Azimuth: 88.90°
+Horizontal Angle: N/A
+Inclination: -2.50°
+Slope Percentage: -4.37%
+
+===============================================
+End of Report
+Generated by measure2 app
