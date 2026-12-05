@@ -117,25 +117,6 @@ test_that("a table is replaced without a copy - git keeps its history", {
   expect_false(dir.exists(file.path(wds("meta_internal"), "backups")))
 })
 
-test_that("save_device_metadata writes through the layer, from POSIXct or text alike", {
-  local_test_root()
-  x <- load_zentra_metadata()
-  x$deploy_datetime <- format_datetime_safe(x$deploy_datetime)    # as some callers do
-  x$last_visit <- as.character(x$last_visit)
-  w <- which(x$unique_id == "t-0004")                            # not part of a pair
-  x$elev[w] <- "41.96"                                           # a number typed as text
-  expect_true(save_device_metadata(x))
-  y <- load_zentra_metadata()
-  expect_equal(y$elev[w], 41.96)
-  expect_s3_class(y$deploy_datetime, "POSIXct")
-  expect_true(table_round_trip("device_metadata")$bytes_identical)
-
-  x <- load_zentra_metadata()
-  x$elev[1] <- "high"
-  expect_error(save_device_metadata(x), "Not a number")
-  expect_error(save_device_metadata(cbind(x, scratch = 1)), "Not a column")
-})
-
 test_that("a write leaves no temporary file behind", {
   local_test_root()
   write_table("zentra_ports", read_table("zentra_ports"))
@@ -147,25 +128,6 @@ test_that("a missing table reads as empty, with the schema's columns", {
   x <- read_table("record_confirmed")
   expect_equal(nrow(x), 0)
   expect_identical(names(x), names(TABLE_SCHEMA$record_confirmed$columns))
-})
-
-test_that("the loaders read through the layer", {
-  local_test_root()
-  # The download log no longer grows a stray `timestamp` column - partial
-  # matching once handed it timestamp_utc, parsed as local time
-  expect_false("timestamp" %in% names(load_download_log()))
-  expect_type(load_download_log()$timestamp_utc, "character")
-
-  # Counts are whole numbers, as they always were
-  expect_type(load_zentra_ports_data()$port, "integer")
-  expect_type(load_zentra_metadata()$interval_min, "integer")
-
-  # A value the layer cannot read stops the loader, rather than becoming NA
-  p <- table_path("zentra_ports")
-  lines <- readLines(p)
-  lines[2] <- sub('"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8}"', '"not a date"', lines[2])
-  writeLines(lines, p)
-  expect_error(load_zentra_ports_data(), "not a datetime_local")
 })
 
 test_that("pending ingest reads as text, missing as empty, with or without rows", {

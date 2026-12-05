@@ -19,7 +19,12 @@ Once per computer:
    machine's `datamap_engine.csv`, which never travels between machines
 4. **Add the ZentraCloud key** with `tools/set_api_tokens.py`. It goes in
    `api_tokens.csv`, which git ignores - never commit it
-5. **Install the R packages**: `zentraR`, `jsonlite`, and for the tests
+5. **Clone the metadata**, the private repository
+   `vi-flo-engine-metadata`, into the data root as `metadata/internal/`,
+   after pulling the rest of the data root from Box. From then on it syncs
+   itself: on opening start.R or the launcher, on quitting the metadata
+   manager, and in the weekly job
+6. **Install the R packages**: `zentraR`, `jsonlite`, and for the tests
    `testthat` and `withr`
 
 ---
@@ -28,7 +33,8 @@ Once per computer:
 
 1. **Pull first**, with VI-FLO Tools' Pull tab - git, and Box if the data
    may have moved. Two machines that both changed the same file make a merge
-   to sort out; pulling first avoids most of them
+   to sort out; pulling first avoids most of them. The metadata needs no
+   pull: start.R syncs it
 2. **Start a session**: `source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"),
    "code/start.R"))`. It loads everything and says what state things are in,
    including whether the metadata is valid
@@ -36,15 +42,18 @@ Once per computer:
 4. **Try it on a copy** if it touches a metadata manager workflow:
    `sandbox_start()` (start.R loads it), run the workflow,
    `sandbox_changes()` to see what it did, `sandbox_end()`
-5. **Run the tests**: `run_tests()`, which start.R loads. Every test must
-   pass. A fixed bug arrives with the
-   test that would have caught it
+5. **Run the tests**: `run_tests("cross-sections")` for the files a change
+   touches, in seconds, while working; `run_tests()`, the whole suite, before
+   a tag. start.R loads it. Every test must pass. A fixed bug arrives with the
+   test that would have caught it - one test for the rule, not one per
+   symptom
 6. **Write the CHANGELOG entry** under `## [Unreleased]` - what changed and
    why, for someone with no context. Group it under Added, Changed or Fixed
 7. **Commit and push with VI-FLO Tools**: Push tab, Engine, a one-line
    message, *Upload data to Box* ticked if the data changed. After the
-   upload it offers to clear retired product files from Box; it asks before
-   deleting anything. GitHub runs the tests again on the push
+   upload it clears, on its own, the old copies of files recorded as moved
+   or deleted, and retired product files and empty product folders on Box.
+   GitHub runs the whole suite on the push
 
 A change to code Product 2 runs makes its files stale, and the weekly job
 rebuilds them. `build_p2_stale(dry_run = TRUE)` shows what a change will
@@ -60,8 +69,9 @@ see *Versions ahead* in `docs/ROADMAP.md`. To release:
 1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## [vX.Y] - YYYY-MM-DD`, and
    update the status line at the top of the README
 2. Move that version's migrations from *In progress* to *Applied* in
-   `tools/migrations/README.md`, and delete the spent scripts
-3. Commit and push with VI-FLO Tools, with *Version update* ticked and the
+   `tools/migrations/README.md`, and delete the spent scripts and their tests
+3. Run the whole suite, `run_tests()`
+4. Commit and push with VI-FLO Tools, with *Version update* ticked and the
    version typed. It pushes the commit first and tags it after, so the tag
    always names a commit already on GitHub
 
@@ -70,15 +80,19 @@ see *Versions ahead* in `docs/ROADMAP.md`. To release:
 ## Migrations
 
 A change to a table's shape, or a one-off repair of its contents, is a script
-in `tools/migrations/`. Its README sets out the rules: back up first, safe to
-run twice, read raw, write through the data layer, verify afterwards, never
-guess a value. In practice:
+in `tools/migrations/`. Its README sets out the rules: start from a commit
+and end with one, safe to run twice, read raw, write through the data layer,
+verify afterwards, never guess a value. A change to a table's columns lands
+in one sitting with its release, and a moved or deleted file is recorded in
+`data/moved_files.csv`. In practice:
 
 1. Run it as a **dry run** first - `dry_run = TRUE` is the default - and read
    what it would do
 2. **Apply** it: `dry_run = FALSE`
 3. Mark it **APPLIED** with the date, in the script's header and the README
-4. Run it on **every machine** before deleting it at the next release
+4. Run it on every machine that needs it - the metadata reaches the other
+   through git, and recorded moves reach it through the job - then delete it
+   at the next release
 
 ---
 
@@ -128,3 +142,8 @@ resolve:
   each, delete the marker lines, and commit - the commit finishes the merge
 - **"Unable to create index.lock"**: another git process is running, or one
   crashed. Close other git programs; if it persists, delete `.git/index.lock`
+- **"this machine and the other both changed ..."** when the metadata syncs:
+  both machines changed the same table before either synced. Nothing is lost
+  and nothing was sent; the sync tries again each time, and stops again,
+  until the two are joined by hand in `metadata/internal/` - a merge like any
+  other, in that repository. Rare while one person keeps the metadata

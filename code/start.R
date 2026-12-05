@@ -21,8 +21,13 @@ load_all_functions()
 source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "tools/sandbox.R"))
 
 # The test suite, by name, so the one line to remember is start.R. It reloads
-# the functions from disk itself, so it tests the files as they stand
-run_tests <- function() {
+# the functions from disk itself, so it tests the files as they stand.
+# run_tests("cross-sections") runs only that file's tests - quick, for the
+# change in hand; GitHub runs them all on every push, and run_tests() runs
+# them all here before a tag
+run_tests <- function(only = NULL) {
+  old <- options(viflo.test_only = only)
+  on.exit(options(old), add = TRUE)
   invisible(source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "tests/run_tests.R"))$value)
 }
 

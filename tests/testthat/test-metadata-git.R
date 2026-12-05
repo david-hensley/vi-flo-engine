@@ -29,15 +29,6 @@ remote_log <- function(remote) {
 }
 
 
-test_that("a dry run changes nothing", {
-  m <- local_two_machines()
-  out <- capture.output(r <- metadata_adopt(url = m$remote, repo = m$laptop))
-  expect_equal(r, "dry_run")
-  expect_false(metadata_in_git(m$laptop))
-  expect_true(any(grepl("maintenance_log.csv", out)))
-  expect_false(any(grepl("backups/", out)))
-})
-
 test_that("the first machine commits its tables and pushes them, backups left out", {
   m <- local_two_machines()
   capture.output(r <- metadata_adopt(url = m$remote, repo = m$laptop, dry_run = FALSE))
@@ -72,17 +63,6 @@ test_that("the second machine joins, keeping what it changed since the move", {
   capture.output(s <- metadata_sync("nothing", m$laptop))
   expect_equal(s$pulled, 1L)
   expect_true(any(grepl("desktop-download", readLines(file.path(m$laptop, "download_log.csv")))))
-})
-
-test_that("a machine that changed nothing since the move just catches up", {
-  m <- local_two_machines()
-  capture.output(metadata_adopt(url = m$remote, repo = m$laptop, dry_run = FALSE))
-  append_line(m$laptop, "maintenance_log.csv", "laptop-visit")
-  capture.output(metadata_sync("one entry", m$laptop))
-  capture.output(r <- metadata_adopt(url = m$remote, repo = m$desktop, dry_run = FALSE))
-  expect_equal(r, "joined")
-  expect_length(remote_log(m$remote), 2)
-  expect_equal(metadata_changed_files(m$desktop), character(0))
 })
 
 test_that("each commit names its files, and a session's entries", {

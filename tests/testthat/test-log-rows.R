@@ -5,30 +5,6 @@
 
 dl_path <- function() file.path(wds("meta_internal"), "download_log.csv")
 
-test_that("a HOBO ingest logs its file under the right columns", {
-  local_test_root()
-  csv <- tempfile(fileext = ".csv"); writeLines("x", csv)
-  parsed <- list(data = data.frame(a = 1),
-                 start = as.POSIXct("2026-03-23 14:20:51", tz = "America/Puerto_Rico"),
-                 end   = as.POSIXct("2026-10-27 16:35:51", tz = "America/Puerto_Rico"),
-                 n_records = 20938)
-  name <- "21652379_20260323_20261027_raw.rds"
-  r <- archive_local_data("zzb_hydro", "21652379", csv, parsed, name, wds("device_hobo"))
-  expect_true(isTRUE(r$success))
-
-  raw <- utils::read.csv(dl_path(), stringsAsFactors = FALSE, colClasses = "character")
-  last <- raw[nrow(raw), ]
-  expect_equal(last$device_serial, "21652379")
-  expect_equal(basename(last$filepath), name)
-  expect_equal(last$download_type, "manual")
-  expect_equal(last$n_records, "20938")
-  line <- readLines(dl_path())[nrow(raw) + 1]
-  expect_equal(lengths(regmatches(line, gregexpr(",", line))) + 1,
-               ncol(raw))                                    # as many fields as the header
-  # And so the build sees it as part of the archive
-  expect_true(name %in% basename(load_download_log()$filepath))
-})
-
 test_that("append_log_row puts each value under its column, whatever its order", {
   local_test_root()
   entry <- data.frame(download_type = "manual", filepath = "internal/x.rds",

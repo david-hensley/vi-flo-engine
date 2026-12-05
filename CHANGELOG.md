@@ -36,6 +36,26 @@ All notable changes to the VI-FLO Engine project are documented here.
   not here yet - pull from Box" - and only a file Box lacks too is a problem
 - `move_metadata_to_git_v2.10.R` is retired, applied on both machines; the
   migrations README lists what it did
+- **The tests can be run a file at a time.** `run_tests("cross-sections")`
+  runs one file's tests in seconds, `run_tests(c("tables", "photos"))`
+  several; `run_tests()` runs them all, before a tag, and GitHub on every
+  push. Fourteen tests are gone: the metadata move's dry run and catch-up,
+  both done on both machines; the stale check for manifests from before
+  fingerprints, which no manifest is; the HOBO export under its pre-November
+  name, with the code that looked for it; and tests another already covers -
+  a scoped survey write, devices named in the to-do list, a HOBO row's
+  columns, the loaders and the device table's writer going through the data
+  layer, a time typed without seconds, z6-38175's two fetches (twice), and
+  two menu layouts. The orphaned-file finder's tests stay: it is live, in
+  validation, and they are its only tests
+- **The metadata sync asks git who it is once a session**, not before every
+  command - half the git processes, which on Windows are slow to start
+- **The documentation caught up**: the contributor guide sets a new machine
+  up with the metadata repository, says what to do when the metadata sync
+  stops on a table both machines changed, and gives the migration rules and
+  release steps as they now are; the README and the scheduling notes describe
+  the job's pull from GitHub and Box, Box tidying itself, and what two
+  machines running the job would now do
 
 ---
 

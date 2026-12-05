@@ -78,16 +78,7 @@ metadata_in_git <- function(repo = metadata_repo()) {
 #' @param timeout Numeric. Seconds before giving up
 #' @return List: ok (TRUE/FALSE), out (character, stdout and stderr)
 meta_git <- function(args, repo = metadata_repo(), timeout = 60) {
-  who <- character(0)
-  email <- suppressWarnings(tryCatch(
-    system2("git", c("-C", shQuote(repo), "config", "user.email"),
-            stdout = TRUE, stderr = FALSE, timeout = 10),
-    error = function(e) character(0)))
-  if (length(email) == 0 || !nzchar(email[1])) {
-    node <- Sys.info()[["nodename"]]
-    who <- c("-c", shQuote(paste0("user.name=VI-FLO on ", node)),
-             "-c", shQuote(paste0("user.email=vi-flo@", tolower(node), ".local")))
-  }
+  who <- meta_git_identity(repo)
   out <- tryCatch(
     suppressWarnings(system2("git", c("-C", shQuote(repo), who,
                                       "-c", "core.quotepath=off", args),
@@ -96,6 +87,29 @@ meta_git <- function(args, repo = metadata_repo(), timeout = 60) {
   status <- attr(out, "status")
   list(ok = is.null(status) || identical(as.integer(status), 0L),
        out = as.character(out))
+}
+
+
+# The identity each repository commits under, asked of git once a session:
+# every git call is a process, and on Windows a slow one to start
+.meta_git_identities <- new.env(parent = emptyenv())
+
+#' The -c arguments giving git an identity, where the machine has none
+meta_git_identity <- function(repo) {
+  key <- normalizePath(repo, winslash = "/", mustWork = FALSE)
+  if (!is.null(.meta_git_identities[[key]])) return(.meta_git_identities[[key]])
+  email <- suppressWarnings(tryCatch(
+    system2("git", c("-C", shQuote(repo), "config", "user.email"),
+            stdout = TRUE, stderr = FALSE, timeout = 10),
+    error = function(e) character(0)))
+  who <- character(0)
+  if (length(email) == 0 || !nzchar(email[1])) {
+    node <- Sys.info()[["nodename"]]
+    who <- c("-c", shQuote(paste0("user.name=VI-FLO on ", node)),
+             "-c", shQuote(paste0("user.email=vi-flo@", tolower(node), ".local")))
+  }
+  assign(key, who, envir = .meta_git_identities)
+  who
 }
 
 

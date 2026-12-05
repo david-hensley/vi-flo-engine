@@ -42,17 +42,6 @@ test_that("the network status names devices, and keeps the cloud and archive dat
   expect_false(any(grepl("90000002", out)))                # not its serial
 })
 
-test_that("the to-do list names devices too", {
-  local_test_root()
-  todo <- data.frame(station = "bta2_hydro", device = "90000002", severity = "low",
-                     issue = "no survey", type = "survey", stringsAsFactors = FALSE)
-  todo$severity <- factor(todo$severity, levels = c("high", "medium", "low", "error"))
-  todo$type <- factor(todo$type, levels = c(TODO_FIELD, TODO_DESK, "error"))
-  out <- utils::capture.output(print_network_todo(todo))
-  expect_true(any(grepl("testb", out)))
-  expect_false(any(grepl("90000002", out)))
-})
-
 test_that("the to-do prints field and desk in boxes, every section, names for unknown loggers", {
   local_test_root()
   devices <- data.frame(device_id = c("z6-13368", "z6-77001"), name = c("real ZL6", "near southeast"),

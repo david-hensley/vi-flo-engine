@@ -22,14 +22,15 @@ clock.
   job; the job run from the newest release tag; moved files kept moved; field
   hydraulics - cross sections and flow measurements; the products read back
   and browsed; station photos out of the metadata and filed for you
-- **v2.11** - housekeeping after the metadata's move into git: no more
-  table backups, the old ones zipped away; the rule for a migration that
-  reshapes a table; a download on Box but not yet pulled said as that
-- **v2.12** - the archive to Hugging Face (see *Where the archive lives*):
-  two datasets, an archive that only grows and keeps its history, and the
-  products, rebuilt wholesale, history squashable, public at the dataset
-  release. Designed in conversation first
-- **v2.13** - the last v2 release: cleaning up after ourselves before v3.
+- **v2.11** - in progress: housekeeping after the metadata's move into git
+  (done - no more table backups, the old ones zipped into `backup/`; the rule
+  for a migration that reshapes a table; a download on Box but not yet pulled
+  said as that; the tests run a file at a time, and pruned), then the archive
+  to Hugging Face (see *Where the archive lives*): two datasets, an archive
+  that only grows and keeps its history, and the products, rebuilt
+  wholesale, history squashable, public at the dataset release. Designed in
+  conversation first
+- **v2.12** - the last v2 release: cleaning up after ourselves before v3.
   Nothing on it is dropped; its order is still to be discussed
   1. Coordinates on every Product 2 row (see *Where each reading was taken*
      below), and `pressure` renamed `air_pressure`, then one rebuild, looked
@@ -64,7 +65,7 @@ missing rows included, so a gap never reads as a move. A move is then visible
 in the data itself, with no second naming scheme to keep in step; a future
 downloader can offer a multi-location station's locations to choose from by
 reading them there. A Product 2 format change, so every file is rebuilt once,
-in v2.13.
+in v2.12.
 
 The same rebuild renames the variable `pressure` to `air_pressure`: the
 barometer's reading, from an ATMOS 41 or a HOBOlink MX2001's own sensor, sat
@@ -90,7 +91,7 @@ earlier. One more reason for the offline snapshot below.
 
 **An offline snapshot.** A copy no cloud mistake or sync can reach, made by
 hand at a release and kept on an external drive. `save_snapshot()` writes one
-new folder, named for the release and the date - `vi-flo_v2.13.0_2027-01-15`
+new folder, named for the release and the date - `vi-flo_v2.12.0_2027-01-15`
 - holding the engine code at that
 release, the metadata with its full history, the raw archive, and Product 2
 for convenience - with a list of every file and its checksum, the release
@@ -98,7 +99,7 @@ tag and the metadata commit. The release, the metadata commit and the raw
 archive together rebuild everything else. It refuses an existing folder and never
 overwrites anything, and checks the copy before calling it done;
 `check_snapshot()` confirms an old one is still intact. Needs the metadata in
-git and the releases, both done in v2.10, so it comes in v2.13.
+git and the releases, both done in v2.10, so it comes in v2.12.
 
 ---
 

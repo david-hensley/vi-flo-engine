@@ -464,8 +464,9 @@ is doing, or `print_network_todo()` for what needs attention. Both are also in
 the metadata manager under option 3.
 
 **To download the latest data**, double-click `tools/download/run_download.bat`.
-It runs the newest release of the engine from GitHub, pulls from Box, fetches
-whatever ZentraCloud has that you do not, and pushes the result back.
+It runs the newest release of the engine from GitHub, pulls the data from
+Box and the metadata from GitHub, fetches whatever ZentraCloud has that you do
+not, and pushes the result back to both.
 
 The same job runs weekly on whichever machine holds the scheduled task, and a
 logon or unlock after a missed Monday offers to run it. All three routes run
@@ -500,7 +501,8 @@ every year joined.
 **To run the tests**, before calling a change good, after `start.R`:
 
 ```r
-run_tests()
+run_tests("cross-sections")   # one file's tests, for the change in hand
+run_tests()                   # all of them, before a tag
 ```
 
 Each test builds its own throwaway data root, so real metadata is never in
@@ -514,9 +516,13 @@ it): the metadata manager works on a temporary copy of the
 tables, `sandbox_changes()` shows what it did, and `sandbox_end()` returns to
 the real data.
 
-**To clear retired product files from Box**, push the engine with VI-FLO
-Tools: after the Box upload it runs `tools/orphan_sweep.R` and asks before
-deleting anything.
+**Box is kept tidy by itself.** Box only ever receives copies, so a file
+moved or deleted here would come back with the next pull. A move or deletion
+recorded in `data/moved_files.csv` - which a migration does, and
+`record_moved_file()` or `record_deleted_files()` by hand - is carried out
+here, on Box and on the other machine by the weekly job and by VI-FLO Tools
+after each Box transfer; VI-FLO Tools also clears retired product files with
+`tools/orphan_sweep.R`.
 
 ---
 

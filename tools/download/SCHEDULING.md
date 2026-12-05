@@ -4,8 +4,9 @@ Two scheduled tasks, created on **one machine only**. The scripts live in the
 repo so every clone has them, but nothing runs until the tasks exist — and they
 are Windows settings, not repository files, so a second clone does nothing.
 
-**Only one machine should run these.** Two would write `download_log.csv`
-independently, and Box keeps whichever file is newer — losing the other's rows.
+**Only one machine should run these.** Two would each write
+`download_log.csv`, and the metadata's git sync would stop on the clash every
+week until joined by hand.
 The `machine` column in `run_log.csv` records which computer ran each job, so
 two names alternating there means a task was installed somewhere and forgotten.
 
@@ -128,14 +129,14 @@ and set it back.
 2. On the new machine: follow this document
 3. Confirm with the `machine` column in `run_log.csv` after the next run
 
-Deleting first matters. Two machines running the job is the one configuration
-that loses data.
+Deleting first matters. Two machines running the job clash on the same
+logs every week.
 
 ---
 
 ## Which code the job runs
 
-The newest release tag on GitHub (`v2.9.0`, `v2.10.0`, ...), never the engine
+The newest release tag on GitHub (`v2.10.0`, `v2.11.0`, ...), never the engine
 folder's own code. The engine folder's job only hands over: it finds the
 newest tag, clones it into a temporary folder, checks every file in the
 release arrived, checks the metadata's columns are ones that release can
@@ -174,8 +175,8 @@ keeps 914 days, so the next run catches up. The message says which:
   `.bat` in `tools/download`, which it once flagged as a trojan. Check
   Defender's protection history, and restore and allow the file it names
 - *the metadata has columns ... does not know* - a table's columns changed
-  in code newer than the release, and metadata was saved in the new shape.
-  Tag a release
+  in code newer than the release, and metadata was saved in the new shape -
+  the order `tools/migrations/README.md` rules out. Tag a release
 
 **The job runs but fetches nothing.** Normal if a run happened recently. Check
 `devices_up_to_date` in `run_log.csv` — if it equals `devices_seen`, there was

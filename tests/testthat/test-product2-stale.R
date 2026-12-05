@@ -84,14 +84,6 @@ test_that("rebuilding the stale leaves nothing stale, and a dry run builds nothi
   expect_equal(nrow(p2_stale()), 0)
 })
 
-test_that("a manifest from before fingerprints counts as stale", {
-  local_test_root(); place_p1(U20)
-  build_p2("zzb_hydro", 2026, quiet = TRUE)
-  m <- read_manifest(2); m$metadata_fingerprint <- NULL; m$inputs <- NULL
-  write.csv(m, manifest_path(2), row.names = FALSE)
-  expect_equal(reasons(p2_stale(), "zzb_hydro"), "built before fingerprints were recorded")
-})
-
 test_that("only a change to the code a build runs counts as the code changing", {
   local_test_root(); place_p1(U20)
   build_p2("zzb_hydro", 2026, quiet = TRUE)

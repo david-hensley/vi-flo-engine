@@ -21,20 +21,6 @@ test_that("a file the log does not know stops the build", {
 
 #### The real duplicate pair ####
 
-test_that("z6-38175's two fetches collapse to one copy, with no conflict", {
-  local_test_root()
-  paths <- place_p1(c(VWC_A, VWC_B))
-  one <- read_p1_set(paths[1])
-  both <- read_p1_set(paths)
-
-  expect_equal(nrow(both), nrow(one))
-  expect_false(any(both$conflict))
-  expect_true(all(both$source_file == VWC_B))         # the later fetch is kept
-  d <- attr(both, "dedup")
-  expect_equal(unname(d["removed"]), nrow(one))
-  expect_equal(unname(d["conflicts"]), 0)
-})
-
 test_that("the later fetch wins whichever order the files are given in", {
   local_test_root()
   paths <- place_p1(c(VWC_A, VWC_B))

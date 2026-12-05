@@ -1,7 +1,7 @@
 ################################################################################
 # archive_metadata_backups_v2.11.R
 #
-# APPLIED: not yet
+# APPLIED: 2026-12-05, on the laptop - 194 backups zipped, 258 snapshot files cleared
 #
 # Until the metadata moved into git, the data layer kept a copy of each table
 # before a session first changed it, in metadata/internal/backups/. Git keeps

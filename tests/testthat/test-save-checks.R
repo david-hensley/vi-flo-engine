@@ -160,11 +160,6 @@ test_that("a refused save is reported as a failure, never as done", {
   expect_identical(readLines(table_path("device_metadata")), before)
 })
 
-test_that("a field time can be typed without seconds", {
-  out <- with_inputs("2026-11-03 14:30", ui_prompt_datetime("When?", allow_now = TRUE))
-  expect_equal(format(out$value, "%Y-%m-%d %H:%M:%S"), "2026-11-03 14:30:00")
-})
-
 test_that("a replaced row ending after its successor began is refused", {
   local_test_root()
   m <- load_zentra_metadata()

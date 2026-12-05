@@ -191,26 +191,22 @@ export_file_name <- function(device_name, device_serial) {
 #' Finds the export a person has just saved
 #'
 #' In order: the name asked for; the same name with a stray space or capital
-#' - "Windsor Pond level .csv" is the same file to anyone looking at it; an
-#' export left under the old "<serial>_raw_temp.csv" name, from a task begun
-#' before the change; and failing all three, the newest CSV saved in the
-#' folder since the instructions were shown - which the caller offers rather
-#' than takes. Whichever is found, the reader still checks the serial inside.
+#' - "Windsor Pond level .csv" is the same file to anyone looking at it; and
+#' failing both, the newest CSV saved in the folder since the instructions
+#' were shown - which the caller offers rather than takes. Whichever is found,
+#' the reader still checks the serial inside.
 #'
 #' @param dir Character. The folder it was saved in
 #' @param name Character. The name asked for
 #' @param device_serial Character
 #' @param since POSIXct. When the instructions were shown
-#' @return List: path (NA if nothing), how ("name", "near", "old name",
-#'   "newest")
+#' @return List: path (NA if nothing), how ("name", "near", "newest")
 find_export <- function(dir, name, device_serial, since) {
   csvs <- list.files(dir, pattern = "\\.csv$", ignore.case = TRUE)
   if (file.exists(file.path(dir, name))) return(list(path = file.path(dir, name), how = "name"))
   squash <- function(x) tolower(gsub("\\s+", "", x))
   near <- csvs[squash(csvs) == squash(name)]
   if (length(near) == 1) return(list(path = file.path(dir, near), how = "near"))
-  old <- paste0(device_serial, "_raw_temp.csv")
-  if (old %in% csvs) return(list(path = file.path(dir, old), how = "old name"))
   if (length(csvs) > 0) {
     t <- file.mtime(file.path(dir, csvs))
     fresh <- which(!is.na(t) & t > since)

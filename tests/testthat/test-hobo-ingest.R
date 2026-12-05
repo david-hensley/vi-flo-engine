@@ -73,13 +73,6 @@ test_that("a file under the right name but from another logger is refused by its
   expect_equal(load_pending_ingest()$stage, "awaiting_temp_csv")
 })
 
-test_that("an export begun before the change, under the old name, is still found", {
-  local_test_root()
-  write_pond_export(file.path(wds("device_hobo"), "90000003_raw_temp.csv"))
-  r <- ingest_pond(c("Y", "Y", "", "Y"))
-  expect_true(isTRUE(r$value))
-})
-
 test_that("a pond logger goes through to Product 2 as a gauge's does", {
   local_test_root()
   write_pond_export(file.path(wds("device_hobo"), "Test Pond level.csv"))

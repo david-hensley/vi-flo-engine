@@ -59,12 +59,3 @@ test_that("all surveys are grouped by station; q goes back", {
   expect_null(with_inputs("q", ui_view_surveys())$value)
 })
 
-test_that("the view menu offers the surveys, with the network views after them", {
-  local_test_root()
-  r <- with_inputs(c("3", "5", "5", "N"), metadata_manager())
-  out <- out_of(r)
-  expect_match(out, "  5. Surveys\n\n  6. Network status", fixed = TRUE)
-  expect_match(out, "  7. What needs attention", fixed = TRUE)
-  expect_match(out, "View Surveys")
-  expect_match(out, "Found 6 surveys")
-})

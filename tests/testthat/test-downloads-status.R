@@ -129,15 +129,6 @@ test_that("a status changed from the desk is logged at both stations and moves n
   expect_match(sc$details[sc$station_id == "uvi_vwc1"], "Changed with uvi_weather. From the desk")
 })
 
-test_that("the desk status change is option 10 of existing station work", {
-  local_test_root()
-  r <- with_inputs(c("1", "10", pick_station("zzv_vwc1"), "Y", "q", "N"), metadata_manager())
-  out <- paste(r$output, collapse = "\n")
-  expect_match(out, "10. Status changed, seen from the desk (no visit)", fixed = TRUE)
-  expect_match(out, "Status Changed - Seen From the Desk")
-  expect_match(out, "Status unchanged - nothing to record")
-})
-
 test_that("a local station heard from by itself is suggested back to online; a fresh offload is not", {
   local_uvi()
   recent <- Sys.time() - 3 * 3600
