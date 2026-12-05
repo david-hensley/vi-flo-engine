@@ -1169,8 +1169,7 @@ p1_files_for <- function(station, year, windows, logged = NULL) {
   devices <- station_year_devices(station, year, windows)
   if (length(devices) == 0) return(structure(character(0), unlogged = character(0)))
 
-  files <- c(list.files(wds("device_zentra"), pattern = "_raw\\.rds$", full.names = TRUE),
-             list.files(wds("device_hobo"),   pattern = "_raw\\.rds$", full.names = TRUE))
+  files <- list_device_files()
   keep <- vapply(files, function(f) {
     p <- parse_raw_filename(basename(f))
     !is.null(p) && !is.na(p$device_serial) && p$device_serial %in% devices &&
@@ -1196,8 +1195,7 @@ p2_years_for <- function(station, windows) {
   tz <- PROJECT_TZ
   first <- as.integer(format(min(w$starts), "%Y", tz = tz))
   last  <- if (any(is.na(w$ends))) 9999L else as.integer(format(max(w$ends), "%Y", tz = tz))
-  files <- c(list.files(wds("device_zentra"), pattern = "_raw\\.rds$"),
-             list.files(wds("device_hobo"),   pattern = "_raw\\.rds$"))
+  files <- list_device_files(full.names = FALSE)
   yrs <- integer(0)
   for (f in files) {
     p <- parse_raw_filename(f)

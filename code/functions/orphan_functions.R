@@ -34,7 +34,9 @@ find_orphan_raw_files <- function(verify_duplicates = TRUE) {
     dir <- tryCatch(wds(named), error = function(e) NULL)
     if (is.null(dir) || !dir.exists(dir)) next
 
-    files <- list.files(dir, pattern = "_raw\\.rds$")
+    paths <- list_device_files(named)
+    where <- setNames(paths, basename(paths))
+    files <- names(where)
     orphans <- setdiff(files, logged)
     if (length(orphans) == 0) next
 
@@ -73,8 +75,8 @@ find_orphan_raw_files <- function(verify_duplicates = TRUE) {
 
         if (length(candidates) > 0) {
           dup <- candidates[1]
-          a <- file.path(dir, o)
-          b <- file.path(dir, dup)
+          a <- where[[o]]
+          b <- if (dup %in% names(where)) where[[dup]] else file.path(dir, dup)
           if (file.exists(b)) {
             # Size first - cheap, and settles almost every case
             same <- file.size(a) == file.size(b) &&
@@ -91,7 +93,7 @@ find_orphan_raw_files <- function(verify_duplicates = TRUE) {
 
       found[[length(found) + 1]] <- data.frame(
         file = o, directory = named, device = sn,
-        duplicate_of = dup, identical = same,
+        duplicate_of = dup, identical = same, path = where[[o]],
         stringsAsFactors = FALSE)
     }
   }
@@ -99,7 +101,8 @@ find_orphan_raw_files <- function(verify_duplicates = TRUE) {
   if (length(found) == 0) {
     return(data.frame(file = character(0), directory = character(0),
                       device = character(0), duplicate_of = character(0),
-                      identical = logical(0), stringsAsFactors = FALSE))
+                      identical = logical(0), path = character(0),
+                      stringsAsFactors = FALSE))
   }
 
   do.call(rbind, found)
@@ -208,8 +211,7 @@ remove_duplicate_orphans <- function(dry_run = TRUE) {
 
   removed <- 0
   for (i in seq_len(nrow(dupes))) {
-    dir <- wds(dupes$directory[i])
-    if (file.remove(file.path(dir, dupes$file[i]))) removed <- removed + 1
+    if (file.remove(dupes$path[i])) removed <- removed + 1
   }
   cat("+ Removed ", removed, " locally\n", sep = "")
 
@@ -217,7 +219,7 @@ remove_duplicate_orphans <- function(dry_run = TRUE) {
   box_removed <- 0
 
   for (i in seq_len(nrow(dupes))) {
-    rel <- path_relative_to(file.path(wds(dupes$directory[i]), dupes$file[i]))
+    rel <- path_relative_to(dupes$path[i])
     remote <- paste0(sub("/$", "", BOX_DATA_PATH), "/", rel)
     out <- tryCatch(
       suppressWarnings(system2("rclone", c("deletefile", shQuote(remote)),

@@ -70,6 +70,18 @@ One side is written once and never touched. The other is thrown away and
 rebuilt whenever a parameter changes. That decides what is backed up carefully,
 what is versioned, and what a migration has to preserve.
 
+**Where it lives.** Each of these folders, and `photos/`, is a git repository
+and a private dataset of the VI-FLO organization on Hugging Face:
+`vi-flo-engine-device-data`, `-discrete`, `-products` and `-photos`. Git
+carries them between machines as it carries the metadata
+(`vi-flo-engine-metadata` on GitHub) - new files, and moves and deletions
+too - syncing on opening start.R or the launcher, on quitting the metadata
+manager, and in the weekly job. Products are published only by the weekly
+job, built by a tagged release; a build by hand stays on the machine that
+made it until `reset_products()`. Every machine keeps a full copy. Box still
+carries a copy too, without git's `.git` folders, until it is stopped - see
+`docs/ROADMAP.md`.
+
 ### Product 0 - source artifacts
 
 Exactly what came off the instrument or out of the vendor's export, kept
@@ -102,13 +114,16 @@ One row per measurement, identified by device serial and port number. No
 station, no depth, no interpretation.
 
 ```
-internal/device-data/zentra/
+internal/device-data/zentra/z6-12874/
     z6-12874_20260925_20260928_20260928T090359_raw.rds
     serial _ first record _ last record _ when fetched
 
-internal/device-data/hobo/
+internal/device-data/hobo/21352826/
     21352826_20250903_20260201_raw.rds
 ```
+
+A folder per device, since every question asked of Product 1 is about one
+device - and so no folder nears the 10,000 files Hugging Face allows in one.
 
 A station name in a filename is an ATTRIBUTION, and attributions can be wrong:
 a logger swapped between stations and logged late leaves files filed under the
@@ -464,9 +479,10 @@ is doing, or `print_network_todo()` for what needs attention. Both are also in
 the metadata manager under option 3.
 
 **To download the latest data**, double-click `tools/download/run_download.bat`.
-It runs the newest release of the engine from GitHub, pulls the data from
-Box and the metadata from GitHub, fetches whatever ZentraCloud has that you do
-not, and pushes the result back to both.
+It runs the newest release of the engine from GitHub, pulls the metadata from
+GitHub and the data from Hugging Face (and Box, until it stops), fetches
+whatever ZentraCloud has that you do not, rebuilds and publishes Product 2,
+and pushes the result back.
 
 The same job runs weekly on whichever machine holds the scheduled task, and a
 logon or unlock after a missed Monday offers to run it. All three routes run
@@ -554,6 +570,7 @@ after each Box transfer; VI-FLO Tools also clears retired product files with
 │       ├── flow_measurement_functions.R  # Flow measurements and FlowTracker2 sets
 │       ├── moved_files_functions.R  # Moves and deletions carried to Box and the other machine
 │       ├── metadata_git_functions.R # The metadata's own git repository: commit, pull, push
+│       ├── data_git_functions.R     # The data's datasets on Hugging Face, synced the same way
 │       ├── product2_functions.R     # Product 2: registry, readers, grid, build_p2()
 │       └── inspect_functions.R      # Names for loggers; view_device() draws one's record
 │   └── jobs/

@@ -6,6 +6,34 @@ All notable changes to the VI-FLO Engine project are documented here.
 ## [Unreleased]
 
 ### Added
+- **The data moves to Hugging Face.** `internal/device-data`,
+  `internal/discrete`, `internal/products` and `photos/` each become a git
+  repository and a private dataset of the VI-FLO organization:
+  `vi-flo-engine-device-data`, `-discrete`, `-products` and `-photos`. Git
+  carries them between machines as it does the metadata, so a move or a
+  deletion on one machine reaches the other - which Box, only ever copying,
+  never could. They sync at the metadata's moments, through the same sync:
+  on opening start.R or the launcher, on quitting the metadata manager (not
+  products), and in the weekly job, which pulls first, sends its downloads
+  before Product 2 is built and publishes Product 2 after. Products are
+  published only by the job, from a tagged release; a build by hand stays on
+  its machine, said on opening, until `reset_products()` takes what was
+  published. start.R reports the four on one line. The token is
+  `VI_FLO_HF_TOKEN` in `api_tokens.csv`, given to git as a password for
+  huggingface.co alone and never stored in a repository; Windows' sign-in
+  window is kept shut, so a refusal is a message. Every file is stored as a
+  large file, through git-xet. `data_to_hugging_face_v2.11.R` moves each
+  machine, laptop first; the second machine joins without deleting or
+  overwriting anything. Box goes on carrying a copy, never a `.git` folder,
+  until it stops
+- **Product 1 in a folder per device** - `zentra/z6-12885/`,
+  `hobo/21352826/` - since every question asked of it is about one device,
+  and so no folder nears Hugging Face's 10,000 files. New downloads and
+  ingests are archived there; everything that reads Product 1 reads both
+  layouts, so a machine whose files have not moved yet still works. A HOBO
+  export still lands at the top of `hobo/`, where it always has, and is
+  filed into the logger's folder. `device_folders_v2.11.R` moves the files
+  and the download log's paths, once, after the v2.11 tag
 - **A migration that reshapes a table waits for its release.** The weekly
   job runs the newest release tag against today's metadata, and stops on a
   table whose columns its code does not know. The rule, now in the
@@ -49,7 +77,9 @@ All notable changes to the VI-FLO Engine project are documented here.
   two menu layouts. The orphaned-file finder's tests stay: it is live, in
   validation, and they are its only tests
 - **The metadata sync asks git who it is once a session**, not before every
-  command - half the git processes, which on Windows are slow to start
+  command - half the git processes, which on Windows are slow to start. The
+  sync itself now takes the way git is run as an argument, so the data's
+  datasets use the very same one
 - **The documentation caught up**: the contributor guide sets a new machine
   up with the metadata repository, says what to do when the metadata sync
   stops on a table both machines changed, and gives the migration rules and

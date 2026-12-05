@@ -24,8 +24,17 @@ Once per computer:
    after pulling the rest of the data root from Box. From then on it syncs
    itself: on opening start.R or the launcher, on quitting the metadata
    manager, and in the weekly job
-6. **Install the R packages**: `zentraR`, `jsonlite`, and for the tests
+6. **Install the R packages**: `zentraR`, `jsonlite`, `zip`, and for the tests
    `testthat` and `withr`
+7. **Connect the data to Hugging Face**: install git-xet (`winget install
+   git-xet`, then `git xet install` in a new PowerShell window); add
+   `VI_FLO_HF_TOKEN` to `api_tokens.csv` - a fine-grained token, reading and
+   writing the VI-FLO organization's repositories only - and run
+   `set_api_tokens.py`; restart RStudio; then, after start.R,
+   `move_data_to_hugging_face()` from
+   `tools/migrations/data_to_hugging_face_v2.11.R`, a dry run first. On a new
+   machine it brings every dataset down. Until that script is retired, it is
+   the way in; after, clone each dataset into its folder
 
 ---
 
@@ -33,8 +42,8 @@ Once per computer:
 
 1. **Pull first**, with VI-FLO Tools' Pull tab - git, and Box if the data
    may have moved. Two machines that both changed the same file make a merge
-   to sort out; pulling first avoids most of them. The metadata needs no
-   pull: start.R syncs it
+   to sort out; pulling first avoids most of them. The metadata and the data
+   need no pull: start.R syncs them
 2. **Start a session**: `source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"),
    "code/start.R"))`. It loads everything and says what state things are in,
    including whether the metadata is valid
@@ -56,7 +65,11 @@ Once per computer:
    GitHub runs the whole suite on the push
 
 A change to code Product 2 runs makes its files stale, and the weekly job
-rebuilds them. `build_p2_stale(dry_run = TRUE)` shows what a change will
+rebuilds them - and publishes them: products reach Hugging Face only from the
+job, built by a tagged release. A build by hand is an experiment that stays
+on its machine; `reset_products()` throws it away for what was published. To
+publish at once rather than on Monday, tag, then run
+`tools/download/run_download.bat`. `build_p2_stale(dry_run = TRUE)` shows what a change will
 cost before you commit it. A build refuses uncommitted code, so commit first.
 
 ---

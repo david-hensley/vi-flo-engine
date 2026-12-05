@@ -144,6 +144,7 @@ get_session_status <- function(fetch = TRUE, box = TRUE, quiet = FALSE) {
   list(
     engine   = git_state(Sys.getenv("VI_FLO_ENGINE_ROOT"), fetch = fetch),
     metadata = if (exists("metadata_git_state")) metadata_git_state(fetch = fetch) else NULL,
+    data     = if (exists("data_git_state")) data_git_state(fetch = fetch) else NULL,
     run      = last_run(),
     box      = if (box) box_data_state() else NULL
   )
@@ -230,6 +231,35 @@ print_session_status <- function(status) {
       } else {
         cat(paste(bits, collapse = ", "), "\n", sep = "")
         for (f in head(m$files, 6)) cat("                   ", f, "\n", sep = "")
+      }
+    }
+  }
+
+  #### Data on Hugging Face ####
+  # One line for the four datasets when all is well; a line each that is not
+  d <- status$data
+  if (!is.null(d)) {
+    in_git <- vapply(d, function(x) isTRUE(x$in_git), logical(1))
+    if (!any(in_git)) {
+      label("Data:"); cat("carried by Box (not on Hugging Face on this machine)\n")
+    } else {
+      notes <- character(0)
+      for (k in names(d)[in_git]) {
+        x <- d[[k]]
+        bits <- character(0)
+        if (!isTRUE(x$clean)) bits <- c(bits, paste0(x$uncommitted, if (k == "products") " built here" else " uncommitted"))
+        if (!is.na(x$ahead) && x$ahead > 0) bits <- c(bits, paste0(x$ahead, " not sent"))
+        if (!is.na(x$behind) && x$behind > 0) bits <- c(bits, paste0(x$behind, " to pull"))
+        if (!isTRUE(x$fetched)) bits <- c(bits, "could not reach Hugging Face")
+        if (length(bits) > 0) notes <- c(notes, paste0(k, ": ", paste(bits, collapse = ", ")))
+      }
+      label("Data:")
+      if (length(notes) == 0) {
+        cat("on Hugging Face, up to date",
+            if (!all(in_git)) paste0(" (", paste(names(d)[!in_git], collapse = ", "), " not yet)"), "\n", sep = "")
+      } else {
+        cat(notes[1], "\n", sep = "")
+        for (n in notes[-1]) cat("                 ", n, "\n", sep = "")
       }
     }
   }
@@ -412,8 +442,9 @@ box_data_state <- function(timeout = 60) {
   # .Rhistory is a warning that stops being read.
   ignore <- c("datamap_*.csv", ".Rhistory", ".RData", ".Rproj.user/**",
               "Thumbs.db", ".DS_Store", "~$*")
-  # And the metadata, once git carries it here
+  # And the metadata, once git carries it here; and git's own folders always
   if (exists("metadata_box_excludes")) ignore <- c(ignore, metadata_box_excludes())
+  ignore <- c(ignore, ".git/**")
 
   check <- function(src, dst) {
     args <- c("check", shQuote(src), shQuote(dst), "--one-way")

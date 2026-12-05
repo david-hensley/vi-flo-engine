@@ -136,7 +136,7 @@ logs every week.
 
 ## Which code the job runs
 
-The newest release tag on GitHub (`v2.10.0`, `v2.11.0`, ...), never the engine
+The newest release tag on GitHub (`v2.11.0`, `v2.12.0`, ...), never the engine
 folder's own code. The engine folder's job only hands over: it finds the
 newest tag, clones it into a temporary folder, checks every file in the
 release arrived, checks the metadata's columns are ones that release can

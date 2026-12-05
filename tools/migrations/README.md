@@ -80,6 +80,8 @@ argument defaulting to `TRUE`, as `migrate_fb1_to_fb2.R` does.
 | Migration | What it does |
 |---|---|
 | `archive_metadata_backups_v2.11.R` | APPLIED 2026-12-05, on the laptop, the only machine it runs on: zipped 194 table backups into `backup/metadata_backups_before_git.zip` and deleted `metadata/internal/backups/`; deleted `backup/`'s old snapshot of the metadata, 258 files, whose 164 backups the zip already held. The desktop's folder is left for git to ignore, to be deleted by hand. Deleted, with `tests/testthat/test-backups-archive.R`, at the v2.11 tag |
+| `device_folders_v2.11.R` | Moves each Product 1 file into its device's folder - `zentra/z6-12885/`, `hobo/21352826/` - and rewrites `download_log.csv`'s paths to match; each move recorded in `data/moved_files.csv`, so Box and the desktop drop the old copies. Once, on the laptop, **after** v2.11 is tagged - it refuses before, since v2.10's job reads only the old layout - and before the data moves to Hugging Face. Its tests are the last part of `tests/testthat/test-data-git.R` |
+| `data_to_hugging_face_v2.11.R` | Makes `internal/device-data`, `internal/discrete`, `internal/products` and `photos/` git repositories, datasets of the VI-FLO organization on Hugging Face. Once on **each** machine, laptop first, after the device folders: the first pushes everything, the second joins - sending what only it has, bringing down what it lacks, never deleting or overwriting, and stopping on a file the two hold differently. Needs git-xet and `VI_FLO_HF_TOKEN`. Its function, `data_adopt()`, stays in the engine: on a new machine it brings every dataset down |
 
 ## Applied
 

@@ -56,8 +56,7 @@ view_device <- function(device_serial, from = NULL, to = NULL, variables = NULL,
   pwindows <- port_windows()
 
   logged <- basename(load_download_log()$filepath)
-  files <- c(list.files(wds("device_zentra"), "_raw\\.rds$", full.names = TRUE),
-             list.files(wds("device_hobo"),   "_raw\\.rds$", full.names = TRUE))
+  files <- list_device_files()
   files <- files[startsWith(basename(files), paste0(device_serial, "_")) &
                    basename(files) %in% logged]
   if (length(files) == 0) stop("No logged Product 1 files for ", device_serial, call. = FALSE)

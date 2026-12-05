@@ -262,6 +262,51 @@ parse_raw_filename <- function(filename) {
 }
 
 
+#' The folder a device's Product 1 files are archived in
+#'
+#' One folder per device - device-data/zentra/z6-12885/,
+#' device-data/hobo/21352826/ - since every question asked of Product 1 is
+#' about one device: where its downloads resume, what it holds, what it
+#' overlaps. A folder per device also keeps any one folder far below the
+#' 10,000 files Hugging Face allows in one.
+#'
+#' @param device_serial Character
+#' @return Character. Absolute path - not created here
+device_data_dir <- function(device_serial) {
+  base <- if (grepl("^z6-", device_serial)) wds("device_zentra") else wds("device_hobo")
+  file.path(base, device_serial)
+}
+
+
+#' Every Product 1 file of the named kinds
+#'
+#' Reads both layouts: the device folders, and files still lying at the top
+#' of zentra/ or hobo/ - as they all did before v2.11, and as they do on a
+#' machine whose files have not yet been moved. Never the folders beside the
+#' device folders that hold something else: backfill/ and shuttle_readouts/.
+#'
+#' @param kinds Character. Named paths - "device_zentra", "device_hobo"
+#' @param pattern Character. Regular expression the file name must match
+#' @param full.names Logical
+#' @return Character
+list_device_files <- function(kinds = c("device_zentra", "device_hobo"),
+                              pattern = "_raw\\.rds$", full.names = TRUE) {
+  out <- character(0)
+  for (k in kinds) {
+    base <- tryCatch(wds(k), error = function(e) NULL)
+    if (is.null(base) || !dir.exists(base)) next
+    flat <- list.files(base, pattern = pattern, full.names = TRUE)
+    flat <- flat[!dir.exists(flat)]
+    subs <- list.dirs(base, recursive = FALSE)
+    subs <- subs[!basename(subs) %in% c("backfill", "shuttle_readouts")]
+    nested <- unlist(lapply(subs, list.files, pattern = pattern, full.names = TRUE),
+                     use.names = FALSE)
+    out <- c(out, flat, nested)
+  }
+  if (full.names) out else basename(out)
+}
+
+
 #' List a device's Product 1 files, newest coverage last
 #'
 #' Scans the directory for files matching the naming convention. The files on
@@ -269,15 +314,11 @@ parse_raw_filename <- function(filename) {
 #' records intent and provenance, but a file that is not there is not archived.
 #'
 #' @param dir Character. Directory to scan, or NULL for the device's own -
-#'   device-data/zentra for a ZL6, device-data/hobo otherwise
+#'   its folder, and any of its files not yet moved into one
 #' @param device_serial Character
 #' @return Data frame with filename, device_serial, start, end - zero rows if
 #'   none found
 list_raw_files <- function(dir = NULL, device_serial) {
-
-  if (is.null(dir)) {
-    dir <- if (grepl("^z6-", device_serial)) wds("device_zentra") else wds("device_hobo")
-  }
 
   empty <- data.frame(filename = character(0),
                       device_serial = character(0),
@@ -285,9 +326,13 @@ list_raw_files <- function(dir = NULL, device_serial) {
                       end = as.Date(character(0)),
                       stringsAsFactors = FALSE)
 
-  if (!dir.exists(dir)) return(empty)
-
-  files <- list.files(dir, pattern = "_raw\\.[A-Za-z0-9]+$")
+  if (is.null(dir)) {
+    kind <- if (grepl("^z6-", device_serial)) "device_zentra" else "device_hobo"
+    files <- list_device_files(kind, pattern = "_raw\\.[A-Za-z0-9]+$", full.names = FALSE)
+  } else {
+    if (!dir.exists(dir)) return(empty)
+    files <- list.files(dir, pattern = "_raw\\.[A-Za-z0-9]+$")
+  }
   if (length(files) == 0) return(empty)
 
   rows <- lapply(files, function(f) {

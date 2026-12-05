@@ -36,6 +36,11 @@ setHook("rstudio.sessionInit", function(newSession) {
     })
     if (!isTRUE(go)) return(invisible(NULL))
   }
+  if (exists("data_sync_on_opening")) {
+    tryCatch(data_sync_on_opening(), error = function(e) {
+      cat("  ! Could not sync the data: ", conditionMessage(e), "\n\n", sep = "")
+    })
+  }
 
   # Whether this machine's data is behind Box, before anything can be changed
   # on a stale copy. Asks only when the two differ; a check that cannot run

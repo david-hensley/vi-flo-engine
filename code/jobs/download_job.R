@@ -81,7 +81,7 @@ box_transfer <- function(direction) {
             "--create-empty-src-dirs", "--stats-one-line", "--stats", "30s")
   # The metadata too, once git carries it on this machine
   for (pat in c("datamap_*.csv", ".Rhistory", ".RData", ".Rproj.user/**",
-                "Thumbs.db", ".DS_Store", "~$*", metadata_box_excludes())) {
+                "Thumbs.db", ".DS_Store", "~$*", metadata_box_excludes(), ".git/**")) {
     args <- c(args, "--exclude", shQuote(pat))
   }
 
@@ -159,6 +159,16 @@ if (metadata_in_git()) {
   cat("\n")
 }
 
+# The data, from Hugging Face where it is in git here. The job is the one
+# publisher of products: what it builds, it sends
+options(viflo.publish_products = TRUE)
+if (exists("data_sync_all") && any(vapply(DATA_REPOS$key, function(k) metadata_in_git(data_repo_dir(k)), logical(1)))) {
+  cat("Data - pulling from Hugging Face\n")
+  data_sync_all(paste0("Changes found uncommitted when the download job started on ", job_node),
+                quiet = FALSE)
+  cat("\n")
+}
+
 #### 3. Download ####
 token <- Sys.getenv("ZENTRACLOUD_V5_TOKEN")
 if (!nzchar(token)) {
@@ -199,6 +209,11 @@ if (metadata_in_git()) {
                          quiet = TRUE),
            error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
 }
+if (exists("data_sync")) {
+  data_sync("device-data", paste0("Download job on ", job_node, ": ",
+                                  if (is.data.frame(result)) sum(result$rows > 0) else 0,
+                                  " device(s) with new readings"), quiet = TRUE)
+}
 
 cat("\nProduct 2 - rebuilding what is out of date\n")
 p2_ok <- tryCatch({
@@ -217,6 +232,10 @@ pushed <- box_transfer("push")
 if (metadata_in_git()) {
   tryCatch(metadata_sync(paste0("Download job on ", job_node, ": after Product 2"), quiet = TRUE),
            error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
+}
+# Product 2 as this release built it - published only here
+if (exists("data_sync")) {
+  data_sync("products", paste0("Product 2 built by ", build_release(), " on ", job_node), quiet = TRUE)
 }
 
 #### 6. What needs attention ####

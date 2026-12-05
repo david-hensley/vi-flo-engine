@@ -23,19 +23,17 @@ clock.
   hydraulics - cross sections and flow measurements; the products read back
   and browsed; station photos out of the metadata and filed for you
 - **v2.11** - in progress: housekeeping after the metadata's move into git
-  (done - no more table backups, the old ones zipped into `backup/`; the rule
-  for a migration that reshapes a table; a download on Box but not yet pulled
-  said as that; the tests run a file at a time, and pruned), then the archive
-  to Hugging Face (see *Where the archive lives*): two datasets, an archive
-  that only grows and keeps its history, and the products, rebuilt
-  wholesale, history squashable, public at the dataset release. Designed in
-  conversation first
+  (no more table backups, the old ones zipped into `backup/`; the rule for a
+  migration that reshapes a table; a download on Box not yet pulled said as
+  that; the tests run a file at a time, and pruned), and the data to Hugging
+  Face as four datasets, Product 1 in a folder per device
 - **v2.12** - the last v2 release: cleaning up after ourselves before v3.
   Nothing on it is dropped; its order is still to be discussed
   1. Coordinates on every Product 2 row (see *Where each reading was taken*
      below), and `pressure` renamed `air_pressure`, then one rebuild, looked
      over with `browse_product()`
-  2. An offline snapshot (see below), reshaped by the move to Hugging Face
+  2. An offline snapshot (see below), reshaped by the move to Hugging Face -
+     and then Box stops (see *What Box becomes*)
   3. Subscription expiry from ZentraCloud (see below)
   4. The metadata manager's wishlist and monthly review (see *Metadata
      manager*)
@@ -195,24 +193,11 @@ chosen — `removed` is the logger taken out with the station continuing,
 `decommissioned` the station itself shut down. Whether the older rows follow
 those meanings has not been checked.
 
-### `archive/` versus `device-data/`
-
-The top-level split encodes immutable against regenerable, which is the most
-consequential property in the system — it determines what is backed up
-carefully, what is versioned, and what a migration has to preserve.
-`device-data` names something true but secondary: that it is keyed by serial.
-
-`archive/` + `products/` says what the distinction actually is. The cost is
-that it is vaguer about what is inside, which `device-data` tells you at a
-glance. Raised, not decided — and worth settling before the move to Hugging
-Face rather than after, since the layout travels with it.
-
 ---
 
 ## Where the archive lives
 
-Sketched on 7 October and never written down. Three things move, four
-decisions remain.
+Sketched on 7 October. Three things move; two have.
 
 ### Three things move
 
@@ -222,37 +207,30 @@ overwrites, and a place a runner can both read and write. *Done in v2.10* -
 `vi-flo-engine-metadata`; how a change to a table's columns lands is in
 `tools/migrations/README.md`.
 
-**The archive to a Hugging Face dataset.** Product 0 and Product 1 — 441 MB
-when measured, more now. Free, versioned, CDN-backed.
+**The data to Hugging Face.** *Done in v2.11*, as four private datasets of
+the VI-FLO organization - device data, discrete data, products and photos -
+each a git clone of its folder on every machine, so moves and deletions
+travel too. Products are published only by the weekly job. `device-data/`
+kept its name: `archive/` was weighed and judged too vague.
 
 **The scheduled job to GitHub Actions.** All R; the workflow file is YAML.
 
-### Four decisions
-
-**Credentials.** The ZentraCloud key, a GitHub token for the metadata
-repository, a Hugging Face token. All in repository secrets, which is
-straightforward — but it is the first time secrets exist outside one machine.
-
-**Write conflicts, which shapes the rest.** The runner writes metadata
-weekly; the metadata manager writes it from a desk. If both happen between
-syncs, git will say so, which is the point — but somebody resolves it. The
-question underneath: does the runner write metadata at all, or only the
-archive and its logs?
-
-**Versioning cost.** Per-download files keep git-lfs storage linear rather
-than quadratic, which was the reason for the current naming. Hugging Face's
-free tier has limits worth checking before committing to it.
-
-**The local copy.** A scheduled pull from Hugging Face and git, so the archive
-exists on hardware under your control rather than only on someone's server.
-This is the one job worth keeping once the cloud one works — and it is
-insurance, not a download.
-
 ### What Box becomes
 
-Box is currently the only off-machine copy, and `rclone` is the only thing
-keeping it current. Whether it stays as a third copy, or retires once the
-archive is on Hugging Face, has not been decided.
+Box goes on receiving copies of the data, without `.git` folders, while
+Hugging Face proves itself. It stops in v2.12, once the offline snapshot
+exists - so there is never one safety net fewer than before - and stays as a
+frozen copy. Its code is removed during v3, once Hugging Face has run under
+Product 3's rebuilds.
+
+### Still to decide
+
+**The job to GitHub Actions** - the last of the three moves, in a release of
+its own. A runner would upload new files straight to the device-data dataset
+rather than clone it, and needs the ZentraCloud key and a Hugging Face token
+as repository secrets. **Squashing the products dataset's history** when its
+rebuilds near the 100 GB private allowance: the machines' clones follow it on
+their next pull.
 
 ### The query tool is the seed of this
 

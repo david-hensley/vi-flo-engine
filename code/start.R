@@ -35,6 +35,10 @@ run_tests <- function(only = NULL) {
 if (exists("metadata_sync_on_opening")) {
   try(metadata_sync_on_opening(), silent = TRUE)
 }
+# And the data on Hugging Face, where this machine has it in git
+if (exists("data_sync_on_opening")) {
+  try(data_sync_on_opening(), silent = TRUE)
+}
 
 # Uncommitted work, a stale archive, a data root that differs from Box.
 # Silent when there is nothing to say, so that when it speaks it is read.

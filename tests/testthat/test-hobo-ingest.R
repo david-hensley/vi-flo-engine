@@ -17,7 +17,8 @@ ingest_pond <- function(answers) {
   with_inputs(answers, ui_ingest_local_data("srl1_pond", "90000003", "pond", "HOBO",
                                             "2026-11-20", "DAH"))
 }
-archived <- function() list.files(wds("device_hobo"), pattern = "^90000003_.*_raw\\.rds$")
+# Archived in the logger's own folder; the export it came from lands at the top
+archived <- function() list.files(device_data_dir("90000003"), pattern = "^90000003_.*_raw\\.rds$")
 
 test_that("the export is asked for under the logger's own name, and found there", {
   local_test_root()

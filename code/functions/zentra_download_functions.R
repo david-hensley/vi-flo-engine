@@ -64,8 +64,7 @@ zc_call <- function(fn, ...) {
 zentra_last_held <- function(device_sn) {
 
   #### Product 1 files ####
-  p1 <- list.files(wds("device_zentra"), pattern = "_raw\\.rds$",
-                   full.names = TRUE)
+  p1 <- list_device_files("device_zentra")
   mine <- p1[startsWith(basename(p1), paste0(device_sn, "_"))]
 
   if (length(mine) > 0) {
@@ -298,7 +297,9 @@ zentra_download <- function(devices = NULL, end = NULL, max_active = 4L,
                     format(last,  "%Y%m%d", tz = PROJECT_TZ), "_",
                     stamp, "_raw.rds")
 
-    saveRDS(data, file.path(out_dir, fname))
+    dev_dir <- device_data_dir(sn)
+    if (!dir.exists(dev_dir)) dir.create(dev_dir, recursive = TRUE)
+    saveRDS(data, file.path(dev_dir, fname))
 
     # Battery and the newest reading, from what was just fetched. Port 7 is the
     # logger's own battery; a fetch that carried none records none
@@ -371,7 +372,7 @@ zentra_download <- function(devices = NULL, end = NULL, max_active = 4L,
 zentra_log_download <- function(device_sn, first, last, n, fname, fetched_at,
                                 run_id = NA_character_, battery = NA_real_) {
 
-  rel <- path_relative_to(file.path(wds("device_zentra"), fname))
+  rel <- path_relative_to(file.path(device_data_dir(device_sn), fname))
 
   # Two timezones, deliberately. A reading belongs to a place with a recorded
   # timezone, so start and end are project-local and match what the HOBO path

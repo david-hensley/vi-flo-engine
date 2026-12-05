@@ -256,8 +256,7 @@ get_network_todo <- function(devices = NULL) {
     interval <- NA_real_
     basis <- "declared"
     held <- tryCatch(
-      list.files(wds("device_hobo"), pattern = paste0("^", sn, "_"),
-                 full.names = TRUE),
+      list_device_files("device_hobo", pattern = paste0("^", sn, "_")),
       error = function(e) character(0))
 
     if (length(held) > 0) {

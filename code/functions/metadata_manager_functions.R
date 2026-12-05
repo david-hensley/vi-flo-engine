@@ -6882,6 +6882,13 @@ ui_exit_metadata_manager <- function(entries_at_start = NA) {
     tryCatch(metadata_sync(metadata_session_message(new_rows)),
              error = function(e) cat("  ! Metadata not synced: ", conditionMessage(e), "\n", sep = ""))
   }
+  # And the files the session filed - a download, a survey, a photo. Not
+  # products: only the weekly job publishes those
+  if (exists("data_sync_all")) {
+    tryCatch(data_sync_all(metadata_session_message(new_rows)[1],
+                           keys = c("device-data", "discrete", "photos")),
+             error = function(e) cat("  ! Data not synced: ", conditionMessage(e), "\n", sep = ""))
+  }
 
   cat("\n\u2713 Exiting Metadata Manager\n")
   invisible(TRUE)

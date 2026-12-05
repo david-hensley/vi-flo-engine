@@ -686,7 +686,7 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
     cat("  Last record:   ", format(parsed$end,   "%Y-%m-%d %H:%M:%S"), "\n", sep = "")
     cat("  Records:       ", format(parsed$n_records, big.mark = ","), "\n\n", sep = "")
 
-    check_raw_overlap(start = parsed$start, end = parsed$end, dir = raw_dir,
+    check_raw_overlap(start = parsed$start, end = parsed$end, dir = NULL,
                       device_serial = device_serial)
 
     #### Do the readings fall inside this station's deployment? ####
@@ -822,7 +822,7 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
     csv_path      = temp_path,
     parsed        = parsed,
     final_name    = final_name,
-    raw_dir       = raw_dir
+    raw_dir       = device_data_dir(device_serial)   # the export lands in raw_dir; the archive in the device's folder
   )
 
   if (!isTRUE(result$success)) {
@@ -858,7 +858,8 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
 #' @param csv_path Character. Path to the exported CSV to archive
 #' @param parsed List. Output of read_exported_csv()
 #' @param final_name Character. Filename from build_raw_filename()
-#' @param raw_dir Character. Directory to archive into
+#' @param raw_dir Character. Directory to archive into - the device's folder,
+#'   device_data_dir()
 #' @return List with success (logical), message (character), messages and
 #'   warnings (character vectors for the caller to display)
 archive_local_data <- function(station_id, device_serial, csv_path, parsed,
@@ -867,6 +868,7 @@ archive_local_data <- function(station_id, device_serial, csv_path, parsed,
   messages <- character(0)
   warnings <- character(0)
 
+  if (!dir.exists(raw_dir)) dir.create(raw_dir, recursive = TRUE)
   final_path <- file.path(raw_dir, final_name)
   filepath_relative <- path_relative_to(final_path)
   already_logged <- tryCatch(filepath_relative %in% load_download_log()$filepath,

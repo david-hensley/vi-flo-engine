@@ -117,8 +117,8 @@ meta_git_identity <- function(repo) {
 #'
 #' @param repo Character
 #' @return Character vector of paths, relative to the repository
-metadata_changed_files <- function(repo = metadata_repo()) {
-  r <- meta_git(c("status", "--porcelain", "--untracked-files=all"), repo)
+metadata_changed_files <- function(repo = metadata_repo(), git = meta_git) {
+  r <- git(c("status", "--porcelain", "--untracked-files=all"), repo)
   if (!r$ok || length(r$out) == 0) return(character(0))
   sub('^"(.*)"$', "\\1", substring(r$out, 4))
 }
@@ -135,26 +135,29 @@ metadata_changed_files <- function(repo = metadata_repo()) {
 #'
 #' @param message Character. First line, then any further lines
 #' @param repo Character
+#' @param git Function. How git is run - meta_git() for GitHub, data_git()
+#'   for Hugging Face
 #' @return Invisibly, the files committed - empty when there was nothing to
 #'   commit
-commit_metadata <- function(message, repo = metadata_repo()) {
+commit_metadata <- function(message, repo = metadata_repo(), git = meta_git) {
   if (!metadata_in_git(repo)) {
-    stop("This machine's metadata is not in git yet", call. = FALSE)
+    stop("This machine's ", basename(repo), " is not in git yet", call. = FALSE)
   }
-  files <- metadata_changed_files(repo)
+  files <- metadata_changed_files(repo, git)
   if (length(files) == 0) return(invisible(character(0)))
 
-  add <- meta_git(c("add", "--all"), repo)
-  if (!add$ok) stop("git could not stage the metadata:\n  ",
+  add <- git(c("add", "--all"), repo, timeout = 3600)
+  if (!add$ok) stop("git could not stage the changes:\n  ",
                     paste(add$out, collapse = "\n  "), call. = FALSE)
 
-  text <- c(message, "", "Changed:", paste0("  ", files))
+  text <- c(message, "", "Changed:", paste0("  ", head(files, 50)),
+            if (length(files) > 50) paste0("  ... and ", length(files) - 50, " more"))
   f <- tempfile(fileext = ".txt")
   on.exit(unlink(f), add = TRUE)
   writeBin(charToRaw(enc2utf8(paste0(paste(text, collapse = "\n"), "\n"))), f)
 
-  done <- meta_git(c("commit", "--quiet", "-F", shQuote(f)), repo)
-  if (!done$ok) stop("git could not commit the metadata:\n  ",
+  done <- git(c("commit", "--quiet", "-F", shQuote(f)), repo)
+  if (!done$ok) stop("git could not commit the changes:\n  ",
                      paste(done$out, collapse = "\n  "), call. = FALSE)
   invisible(files)
 }
@@ -175,28 +178,37 @@ commit_metadata <- function(message, repo = metadata_repo()) {
 #'             kept; nothing is pushed until the two are joined by hand
 #'   unpushed  pulled, but the push was refused
 #'
+#' The same sync serves the data's repositories on Hugging Face - see
+#' data_sync() - given their own way of running git, a name for its lines, and
+#' longer to push a week's files.
+#'
 #' @param message Character. The commit message, if there is anything to commit
 #' @param repo Character
 #' @param quiet Logical. Say nothing when nothing happened
+#' @param git Function. meta_git() or data_git()
+#' @param label Character. What its lines begin with
+#' @param host Character. Where the other machine's work is, as said
+#' @param push_timeout Numeric. Seconds a push may take
 #' @return Invisibly, a list: status ("ok", "offline", "conflict", "unpushed",
 #'   "not_in_git", "failed"), committed, pulled, pushed, conflicts, detail
-metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE) {
+metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE, git = meta_git,
+                          label = "Metadata", host = "GitHub", push_timeout = 60) {
   res <- list(status = "ok", committed = character(0), pulled = 0L, pushed = 0L,
               conflicts = character(0), detail = character(0))
   if (!metadata_in_git(repo)) {
     res$status <- "not_in_git"
     return(invisible(res))
   }
-  say <- function(...) cat("  Metadata: ", ..., "\n", sep = "")
+  say <- function(...) cat("  ", label, ": ", ..., "\n", sep = "")
 
   # A rebase left half-done - by a crash, or by hand - is not something to
   # build on. Undone, so the sync starts from this machine's own commits
   if (dir.exists(file.path(repo, ".git", "rebase-merge")) ||
       dir.exists(file.path(repo, ".git", "rebase-apply"))) {
-    meta_git(c("rebase", "--abort"), repo)
+    git(c("rebase", "--abort"), repo)
   }
 
-  res$committed <- tryCatch(commit_metadata(message, repo), error = function(e) {
+  res$committed <- tryCatch(commit_metadata(message, repo, git), error = function(e) {
     res$detail <<- conditionMessage(e)
     NULL
   })
@@ -212,30 +224,30 @@ metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE) {
         if (length(res$committed) > 4) ", ...")
   }
 
-  fetched <- meta_git(c("fetch", "--quiet", "origin"), repo, timeout = 30)
+  fetched <- git(c("fetch", "--quiet", "origin"), repo, timeout = 120)
   if (!fetched$ok) {
     res$status <- "offline"
     res$detail <- fetched$out
-    ahead <- metadata_count("origin/main..HEAD", repo)
-    say("GitHub could not be reached - working on this machine's copy",
+    ahead <- metadata_count("origin/main..HEAD", repo, git)
+    say(host, " could not be reached - working on this machine's copy",
         if (!is.na(ahead) && ahead > 0) paste0("; ", ahead, " commit",
                                                if (ahead != 1) "s", " to send next time"))
     return(invisible(res))
   }
 
-  has_remote <- meta_git(c("rev-parse", "--verify", "--quiet", "origin/main"), repo)$ok
+  has_remote <- git(c("rev-parse", "--verify", "--quiet", "origin/main"), repo)$ok
   if (has_remote) {
-    res$pulled <- metadata_count("HEAD..origin/main", repo)
+    res$pulled <- metadata_count("HEAD..origin/main", repo, git)
     if (!is.na(res$pulled) && res$pulled > 0) {
-      rb <- meta_git(c("rebase", "--quiet", "origin/main"), repo)
+      rb <- git(c("rebase", "--quiet", "origin/main"), repo, timeout = 3600)
       if (!rb$ok) {
-        meta_git(c("rebase", "--abort"), repo)
-        mine   <- meta_git(c("diff", "--name-only", "origin/main...HEAD"), repo)$out
-        theirs <- meta_git(c("diff", "--name-only", "HEAD...origin/main"), repo)$out
+        git(c("rebase", "--abort"), repo)
+        mine   <- git(c("diff", "--name-only", "origin/main...HEAD"), repo)$out
+        theirs <- git(c("diff", "--name-only", "HEAD...origin/main"), repo)$out
         res$status <- "conflict"
         res$conflicts <- intersect(mine, theirs)
         res$detail <- rb$out
-        cat("\n  ! Metadata: this machine and the other both changed ",
+        cat("\n  ! ", label, ": this machine and the other both changed ",
             paste(res$conflicts, collapse = ", "), "\n", sep = "")
         cat("    Nothing was lost, and nothing was sent. This machine's copy is as\n")
         cat("    it was; the two have to be joined by hand before it syncs again.\n\n")
@@ -246,16 +258,16 @@ metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE) {
     }
   }
 
-  res$pushed <- if (has_remote) metadata_count("origin/main..HEAD", repo) else 1L
+  res$pushed <- if (has_remote) metadata_count("origin/main..HEAD", repo, git) else 1L
   if (!is.na(res$pushed) && res$pushed > 0) {
-    pushed <- meta_git(c("push", "--quiet", "origin", "HEAD:main"), repo, timeout = 60)
+    pushed <- git(c("push", "--quiet", "origin", "HEAD:main"), repo, timeout = push_timeout)
     if (!pushed$ok) {
       res$status <- "unpushed"
       res$detail <- pushed$out
       say("could not push - ", paste(tail(pushed$out, 2), collapse = " "))
       return(invisible(res))
     }
-    say("sent ", res$pushed, " commit", if (res$pushed != 1) "s", " to GitHub")
+    say("sent ", res$pushed, " commit", if (res$pushed != 1) "s", " to ", host)
   }
 
   if (!quiet && length(res$committed) == 0 && res$pulled %in% 0L && res$pushed %in% 0L) {
@@ -266,8 +278,8 @@ metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE) {
 
 
 #' Commits in a range, or NA
-metadata_count <- function(range, repo = metadata_repo()) {
-  r <- meta_git(c("rev-list", "--count", range), repo)
+metadata_count <- function(range, repo = metadata_repo(), git = meta_git) {
+  r <- git(c("rev-list", "--count", range), repo)
   if (!r$ok || length(r$out) == 0) return(NA_integer_)
   suppressWarnings(as.integer(r$out[1]))
 }
