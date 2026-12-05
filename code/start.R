@@ -34,7 +34,8 @@ if (exists("metadata_sync_on_opening")) {
 # Uncommitted work, a stale archive, a data root that differs from Box.
 # Silent when there is nothing to say, so that when it speaks it is read.
 if (exists("get_session_status")) {
-  try(print_session_status(get_session_status()), silent = TRUE)
+  session_status <- tryCatch(get_session_status(), error = function(e) NULL)
+  if (!is.null(session_status)) try(print_session_status(session_status), silent = TRUE)
 }
 
 # Unfinished business is raised on sight, not on request. A table that cannot
@@ -52,7 +53,11 @@ if (exists("check_pending")) {
 # Whether the metadata holds together: one line, and never a reason not to
 # start - a problem is fixed from inside the session
 if (exists("print_validation_line")) {
-  try(print_validation_line(), silent = TRUE)
+  # What Box has and this machine lacks: a download the log names, not yet
+  # pulled, is said as that rather than as a missing file
+  try(print_validation_line(on_box = if (exists("session_status") && !is.null(session_status))
+                                       session_status$box$files_on_box else character(0)),
+      silent = TRUE)
 }
 
 # The handful of things a session usually starts with. Not a menu - just the

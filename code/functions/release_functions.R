@@ -311,3 +311,52 @@ local_newest_release <- function(repo = Sys.getenv("VI_FLO_ENGINE_ROOT")) {
   list(tag = tag, when = when)
 }
 
+
+
+#' Stops a migration that would reshape a table before its release is tagged
+#'
+#' The weekly job runs the newest release tag against today's metadata, and
+#' stops on a table whose columns are not the ones its code knows. So a change
+#' to a table's columns lands in one sitting, once its work is complete:
+#' committed, tagged, then migrated, all before the next job. A migration that
+#' adds, removes, renames or reorders a column calls this first, naming the
+#' tables it reshapes; run before the tag, it refuses, with nothing changed.
+#'
+#' Compares the columns this engine folder's code writes with those of the
+#' newest release tag, as GitHub has it.
+#'
+#' @param tables Character. The tables the migration reshapes
+#' @param repo Character. The engine folder
+#' @param current List. The schema the migration writes - this code's own
+#' @return Invisibly, the release tag; or stops
+require_released_schema <- function(tables, repo = Sys.getenv("VI_FLO_ENGINE_ROOT"),
+                                    current = TABLE_SCHEMA) {
+  release_git(c("fetch", "--quiet", "--tags", "origin"), repo, timeout = 60)
+  newest <- local_newest_release(repo)
+  if (is.null(newest)) stop("No release tag found in ", repo, call. = FALSE)
+
+  shown <- release_git(c("show", paste0(newest$tag, ":code/functions/table_functions.R")), repo)
+  env <- new.env()
+  ok <- shown$ok && tryCatch({
+    f <- tempfile(fileext = ".R")
+    on.exit(unlink(f), add = TRUE)
+    writeLines(shown$out, f, useBytes = TRUE)
+    sys.source(f, envir = env)
+    exists("TABLE_SCHEMA", envir = env, inherits = FALSE)
+  }, error = function(e) FALSE)
+  if (!ok) stop("The table definitions of ", newest$tag, " could not be read", call. = FALSE)
+  released <- get("TABLE_SCHEMA", envir = env)
+
+  unknown <- setdiff(tables, names(current))
+  if (length(unknown) > 0) stop("Not a table: ", paste(unknown, collapse = ", "), call. = FALSE)
+  same <- vapply(tables, function(t) {
+    identical(names(released[[t]]$columns), names(current[[t]]$columns))
+  }, logical(1))
+  if (!all(same)) {
+    stop("The newest release, ", newest$tag, ", does not yet read the new columns of ",
+         paste(tables[!same], collapse = ", "), ".\n",
+         "  Tag the release that brings them first, then run this - in one sitting,\n",
+         "  before the next weekly job. Nothing was changed.", call. = FALSE)
+  }
+  invisible(newest$tag)
+}

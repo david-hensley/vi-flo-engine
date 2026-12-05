@@ -115,3 +115,31 @@ test_that("a move made by hand is recorded with the new file's SHA-1, once", {
   expect_equal(nrow(read_moved_files(rec)), nrow(m))
   expect_error(record_moved_file("p/old.jpeg", "p/missing.jpeg", path = rec), "Not found here")
 })
+
+test_that("a folder its deletions empty goes too, here and on Box, its parents with it", {
+  s <- two_sides()
+  for (side in c(s$here, s$box)) {
+    put(side, "s/snap/deep/a.csv", "a"); put(side, "s/snap/b.csv", "b")
+  }
+  ha <- sha1_of(file.path(s$here, "s/snap/deep/a.csv")); hb <- sha1_of(file.path(s$here, "s/snap/b.csv"))
+  moves <- rbind(move_row("s/snap/deep/a.csv", "", ha), move_row("s/snap/b.csv", "", hb))
+  capture.output(apply_moved_files(s$here, s$box, moves = moves))
+  for (side in c(s$here, s$box)) {
+    expect_false(dir.exists(file.path(side, "s/snap")))
+    expect_true(dir.exists(file.path(side, "s/slope")))      # its neighbor stays
+  }
+})
+
+test_that("a deletion is recorded with the bytes it had, once", {
+  root <- local_test_root()
+  rec <- tempfile(fileext = ".csv")
+  put(Sys.getenv("VI_FLO_DATA_ROOT"), "backup/snap/a.csv", "a")
+  rows <- record_deleted_files("backup/snap/a.csv", by = "test", path = rec)
+  expect_equal(nrow(rows), 1)
+  m <- read_moved_files(rec)
+  expect_equal(m$new_path, "")
+  expect_equal(m$sha1, sha1_of(file.path(Sys.getenv("VI_FLO_DATA_ROOT"), "backup/snap/a.csv")))
+  record_deleted_files("backup/snap/a.csv", by = "test", path = rec)
+  expect_equal(nrow(read_moved_files(rec)), 1)
+  expect_error(record_deleted_files("backup/none.csv", path = rec), "Not found here")
+})

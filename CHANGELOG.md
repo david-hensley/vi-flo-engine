@@ -5,6 +5,38 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ## [Unreleased]
 
+### Added
+- **A migration that reshapes a table waits for its release.** The weekly
+  job runs the newest release tag against today's metadata, and stops on a
+  table whose columns its code does not know. The rule, now in the
+  migrations README: a change to a table's columns is committed, tagged and
+  migrated in one sitting, once its work is complete, before the next job.
+  `require_released_schema()` enforces it: called first by such a migration,
+  it compares the columns this code writes with the newest release tag's on
+  GitHub, and refuses until they match
+- **`record_deleted_files()`** records files deleted on purpose in
+  `data/moved_files.csv`, each with the SHA-1 it had, so the job and the sync
+  tool clear Box's copies and the other machine's. A folder that recorded
+  deletions leave empty now goes too, here and on Box, its parents with it as
+  they empty - never one of the data root's named folders
+
+### Changed
+- **The data layer no longer backs a table up before replacing it.** The
+  metadata is a git repository, and its last commit is the table as it
+  stood. `tools/migrations/archive_metadata_backups_v2.11.R` zips the
+  backups already kept into `backup/metadata_backups_before_git.zip` and
+  deletes `metadata/internal/backups/`, so the folder holds the repository
+  and nothing else; it also clears `backup/`'s old snapshot of the metadata,
+  left by the savepoints v2.9 retired. Run once, on the laptop
+- **A downloaded file on Box but not yet pulled is said as that.** The
+  metadata reaches a machine through git the moment start.R opens, the files
+  only with a pull from Box - so after the other machine's download, the log
+  named files this machine lacked, and start.R called it
+  MISSING_ARCHIVED_FILE. Those on Box are now a line of their own - "on Box,
+  not here yet - pull from Box" - and only a file Box lacks too is a problem
+- `move_metadata_to_git_v2.10.R` is retired, applied on both machines; the
+  migrations README lists what it did
+
 ---
 
 ## [v2.10.0] - 2026-11-29

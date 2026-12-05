@@ -25,21 +25,38 @@ With it, the weekly job and the sync tool clear the old copies on their own,
 here and on Box, wherever the bytes match - so a move is made once, on one
 machine. See `code/functions/moved_files_functions.R`.
 
+**A migration that changes a table's columns** - adds, removes, renames or
+reorders one - lands in one sitting with the release that reads them. The
+weekly job runs the newest release tag against today's metadata, and stops on
+a table whose columns its code does not know; and start.R and the metadata
+manager, on main, expect the new columns the moment the change is committed.
+So, once the change's work is complete and not before: commit it, tag it,
+then run the migration, all before the next weekly job. A tag is always a
+finished, working state - a column change waits for its work to be done
+rather than being tagged halfway - but it may be a small release of its own
+rather than waiting for others. The migration calls
+`require_released_schema()` first, naming the tables it reshapes, and
+refuses until the newest tag reads them.
+
 Each file carries an `APPLIED:` line recording when it was run.
 
 ## What a migration should do
 
 Every script here follows the same shape, and new ones should too:
 
-- **Back up first.** Before touching anything, so a failure is recoverable.
+- **Start from a commit, end with one.** The metadata is a git repository:
+  anything uncommitted is committed before the migration touches a table, and
+  its own change after, with `commit_metadata("what it did")` - one commit of
+  its own, so a failure is undone from git. Files outside the metadata are
+  backed up first, so a failure there is recoverable too.
 - **Detect prior application** and exit cleanly. Safe to run twice.
 - **Read with `read.csv()`**, not `load_zentra_metadata()`. Reading raw keeps
   every column a character string, so a migration sees the table exactly as
   it stands - including the shape it is changing, which the engine's schema
   may already have moved past.
 - **Write through the data layer** - `write_table()` in `table_functions.R` -
-  from v2.9 on. It writes the table in its one format, refuses a value that
-  is not its column's type, and backs the table up first. A migration that
+  from v2.9 on. It writes the table in its one format, and refuses a value
+  that is not its column's type. A migration that
   writes the file itself is a second way into the metadata, which is what the
   layer exists to end.
 
@@ -62,7 +79,7 @@ argument defaulting to `TRUE`, as `migrate_fb1_to_fb2.R` does.
 
 | Migration | What it does |
 |---|---|
-| `move_metadata_to_git_v2.10.R` | Makes `metadata/internal/` a git repository, `vi-flo-engine-metadata` on GitHub. Run once on **each** machine, laptop first, each after a pull from Box: the first makes the first commit and pushes it; the second joins, keeping anything it changed since. From then Box leaves that machine's metadata alone. Box's own copy of `metadata/internal/` is deleted by hand once both have run it. Its tests are `tests/testthat/test-metadata-git.R`, which stay |
+| `archive_metadata_backups_v2.11.R` | Zips the data layer's backups from before git into `backup/metadata_backups_before_git.zip` and deletes `metadata/internal/backups/`; deletes `backup/`'s old snapshot of the metadata from 20 November 2026, recorded in `data/moved_files.csv`. Run once, on the laptop: the desktop's folder, the same but for its last few days, which git holds, is left for git to ignore and deleted by hand whenever convenient. Its tests are `tests/testthat/test-backups-archive.R` |
 
 ## Applied
 
@@ -123,3 +140,4 @@ a second machine already has the result through Box and never needs to run one.
 | `import_flow_measurements_v2.10.R` | 2026-11-29 | Brought every earlier flow measurement into `flow_measurements.csv` - 24 measurements, the eleven FlowTracker2 sets filed whole |
 | `complete_flow_measurements_v2.10.R` | 2026-11-29 | Gave the hand-written flow measurements their meter, GeoPacks in 2022 and FlowTracker2 from late 2023, and each dated measurement a `flow_measurement` maintenance entry |
 | `repair_last_visits_v2.10.R` | 2026-11-29 | Moved forward the `last_visit` of fb2_hydro's two loggers, which a visit logged late had moved back |
+| `move_metadata_to_git_v2.10.R` | 2026-11-30 | Made `metadata/internal/` a git repository, `vi-flo-engine-metadata` on GitHub: the laptop's tables the first commit on 29 November, the desktop joining on the 30th with its download job's two logs. Its tests, `tests/testthat/test-metadata-git.R`, stay: they test the sync |

@@ -1223,21 +1223,47 @@ with_metadata_change <- function(intent, expr) {
 #' Says nothing more than it must: all well, or how many problems and their
 #' names, and where to look. Never stops anything.
 #'
+#' A downloaded file the log names but this machine lacks is no problem when
+#' Box has it: the metadata reaches a machine through git the moment it
+#' opens, the files only with a pull from Box, so after the other machine's
+#' download the log runs ahead of the archive until then. Those are said as
+#' a pull waiting, and only a file Box lacks too is MISSING_ARCHIVED_FILE.
+#'
+#' @param on_box Character. Paths, relative to the data root, that Box has
+#'   and this machine does not - start.R's Box check
 #' @return Invisibly, the validation result
-print_validation_line <- function() {
+print_validation_line <- function(on_box = character(0)) {
   res <- tryCatch(validate_metadata(verbose = FALSE), error = function(e) NULL)
   if (is.null(res)) {
     cat("  ! Metadata could not be checked - run validate_metadata() to see why\n\n")
     return(invisible(NULL))
   }
+  waiting <- 0L
+  missing <- res$violations[["MISSING_ARCHIVED_FILE"]]
+  if (!is.null(missing) && length(on_box) > 0 && is.data.frame(missing$data)) {
+    pulled <- missing$data$filepath %in% on_box
+    waiting <- sum(pulled)
+    if (all(pulled)) {
+      res$violations[["MISSING_ARCHIVED_FILE"]] <- NULL
+      res$checks_failed <- res$checks_failed - 1L
+      res$checks_passed <- res$checks_passed + 1L
+      res$valid <- res$checks_failed == 0
+    }
+  }
   total <- res$checks_passed + res$checks_failed
   if (isTRUE(res$valid)) {
-    cat("  \u2713 Metadata valid (", res$checks_passed, "/", total, " checks)\n\n", sep = "")
+    cat("  \u2713 Metadata valid (", res$checks_passed, "/", total, " checks)\n", sep = "")
   } else {
     cat("  ! Metadata: ", res$checks_failed, " problem", if (res$checks_failed != 1) "s",
         " - ", paste(names(res$violations), collapse = ", "), "\n",
-        "    validate_metadata() for the details\n\n", sep = "")
+        "    validate_metadata() for the details\n", sep = "")
   }
+  if (waiting > 0) {
+    cat("  \u2193 ", waiting, " downloaded file", if (waiting != 1) "s",
+        " the log names ", if (waiting != 1) "are" else "is",
+        " on Box, not here yet - pull from Box\n", sep = "")
+  }
+  cat("\n")
   invisible(res)
 }
 

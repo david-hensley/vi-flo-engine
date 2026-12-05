@@ -178,3 +178,31 @@ test_that("check_only makes and checks the copy, then stops: nothing run, nothin
   expect_false(any(grepl("Nothing was downloaded", out)))
   expect_equal(nrow(read_table("run_log", remember = FALSE)), 0)
 })
+
+
+#### A migration that reshapes a table waits for its release ####
+
+local_tagged_engine <- function(columns, tag = "v9.1.0", env = parent.frame()) {
+  repo <- normalizePath(tempfile("viflo-engine-"), winslash = "/", mustWork = FALSE)
+  dir.create(file.path(repo, "code", "functions"), recursive = TRUE)
+  withr::defer(unlink(repo, recursive = TRUE, force = TRUE), envir = env)
+  cols <- paste0(columns, ' = "character"', collapse = ", ")
+  writeLines(paste0("TABLE_SCHEMA <- list(surveys = list(columns = list(", cols, ")))"),
+             file.path(repo, "code", "functions", "table_functions.R"))
+  g <- function(...) system2("git", c("-C", shQuote(repo), "-c", "user.name=t", "-c", "user.email=t@t", ...),
+                             stdout = FALSE, stderr = FALSE)
+  g("init", "--quiet"); g("add", "--all"); g("commit", "--quiet", "-m", "x"); g("tag", tag)
+  repo
+}
+
+test_that("a reshaping migration runs only once the newest release reads the new columns", {
+  skip_if(Sys.which("git") == "", "git is not installed")
+  now <- list(surveys = list(columns = list(a = "character", b = "character", c = "character")))
+
+  repo <- local_tagged_engine(c("a", "b"))
+  expect_error(require_released_schema("surveys", repo, now), "v9.1.0.*does not yet read.*surveys")
+
+  repo <- local_tagged_engine(c("a", "b", "c"))
+  expect_equal(require_released_schema("surveys", repo, now), "v9.1.0")
+  expect_error(require_released_schema("nonesuch", repo, now), "Not a table")
+})

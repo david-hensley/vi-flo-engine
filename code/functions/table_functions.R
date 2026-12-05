@@ -468,56 +468,18 @@ table_write_lines <- function(lines, path) {
   invisible(TRUE)
 }
 
-# The tables this session has already backed up
-.table_backups <- new.env(parent = emptyenv())
-
-#' Copies a table into metadata/internal/backups before it is replaced
-#'
-#' Every table, logs included. Once per table per R session - the first
-#' write - so what is kept is the table as it stood before the session
-#' touched it: a metadata manager session that saves seven times leaves one
-#' copy, not seven, and each run of the job leaves one. Skipped too when the
-#' newest backup is already identical.
-table_backup <- function(path) {
-  if (!file.exists(path)) return(invisible(NA_character_))
-  key <- normalizePath(path, winslash = "/", mustWork = FALSE)
-  if (isTRUE(.table_backups[[key]])) return(invisible(NA_character_))
-  assign(key, TRUE, envir = .table_backups)
-  dir <- file.path(dirname(path), "backups")
-  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-  base <- tools::file_path_sans_ext(basename(path))
-  existing <- list.files(dir, pattern = paste0("^", base, "_[0-9]{8}_[0-9]{6}(_[0-9]+)?\\.csv$"),
-                         full.names = TRUE)
-  if (length(existing) > 0) {
-    newest <- existing[order(file.info(existing)$mtime, existing)][length(existing)]
-    if (identical(unname(tools::md5sum(newest)), unname(tools::md5sum(path)))) {
-      return(invisible(newest))
-    }
-  }
-  # Two writes in one second must not share a backup name, or the second
-  # copy would silently fail to land
-  stamp <- format(Sys.time(), "%Y%m%d_%H%M%S", tz = PROJECT_TZ)
-  dest <- file.path(dir, paste0(base, "_", stamp, ".csv"))
-  k <- 1
-  while (file.exists(dest)) {
-    k <- k + 1
-    dest <- file.path(dir, paste0(base, "_", stamp, "_", k, ".csv"))
-  }
-  if (!file.copy(path, dest)) stop("Could not back up ", basename(path), call. = FALSE)
-  invisible(dest)
-}
-
 #' Replaces a whole table
 #'
 #' In order: the columns are checked against the schema; every value is
 #' formatted the one way; the write is refused if the file changed since this
-#' session read it; the current file is backed up; and the new one is written
-#' beside it and moved into place.
+#' session read it; and the new one is written beside it and moved into place.
+#' No copy is kept of the table it replaces: the metadata is a git repository,
+#' and the last commit is the table as it stood.
 #'
 #' @param name Character. A table in TABLE_SCHEMA
 #' @param data Data frame with exactly the schema's columns, in any order
 #' @param path Character. Write here instead - for tests and checks. Skips
-#'   the guard and the backup
+#'   the guard
 #' @param guard Logical. Refuse if the file changed since it was read. Off
 #'   only where the caller means to replace the file wholesale and says so -
 #'   a migration, a restore
@@ -545,7 +507,6 @@ write_table <- function(name, data, path = NULL, guard = TRUE, intent = NULL) {
     if (validation_blocks_write(name, data = data, intent = intent)) return(invisible(FALSE))
   }
 
-  table_backup(path)
   table_write_lines(lines, path)
   if (exists("remember_file_hash")) remember_file_hash(path)
   invisible(TRUE)

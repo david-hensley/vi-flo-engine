@@ -7,7 +7,7 @@ recollection, which meant rediscovering it each time — and carrying at least
 one item that had never existed. Anything genuinely finished is deleted rather
 than struck through; `CHANGELOG.md` is the record of what was done.
 
-Last reviewed: **2026-11-29**
+Last reviewed: **2026-12-05**
 
 ---
 
@@ -22,17 +22,30 @@ clock.
   job; the job run from the newest release tag; moved files kept moved; field
   hydraulics - cross sections and flow measurements; the products read back
   and browsed; station photos out of the metadata and filed for you
-- **v2.11** - in progress, in this order. The one list: anything agreed for
-  v2.11 goes here, and the sections below hold the detail
+- **v2.11** - housekeeping after the metadata's move into git: no more
+  table backups, the old ones zipped away; the rule for a migration that
+  reshapes a table; a download on Box but not yet pulled said as that
+- **v2.12** - the archive to Hugging Face (see *Where the archive lives*):
+  two datasets, an archive that only grows and keeps its history, and the
+  products, rebuilt wholesale, history squashable, public at the dataset
+  release. Designed in conversation first
+- **v2.13** - the last v2 release: cleaning up after ourselves before v3.
+  Nothing on it is dropped; its order is still to be discussed
   1. Coordinates on every Product 2 row (see *Where each reading was taken*
      below), and `pressure` renamed `air_pressure`, then one rebuild, looked
      over with `browse_product()`
-  2. An offline snapshot (see below)
-  3. Before the tag, a review of the test suite. Tests are added with every
-     change and never taken away, so some now guard what no longer exists -
-     a spent migration, a workflow since replaced, a check another test
-     repeats. Each is named with why it may be obsolete, and kept or deleted
-     by decision, not by default
+  2. An offline snapshot (see below), reshaped by the move to Hugging Face
+  3. Subscription expiry from ZentraCloud (see below)
+  4. The metadata manager's wishlist and monthly review (see *Metadata
+     manager*)
+  5. Email before a logger fills its memory (see *Operations*)
+  6. Whether the older rows use `removed` and `decommissioned` as now meant
+  7. The *Smaller* items under *Engineering*
+  8. Last, a review of the test suite and a bug review. Tests are added with
+     every change and never taken away, so some now guard what no longer
+     exists - a spent migration, a workflow since replaced, a check another
+     test repeats. Each is named with why it may be obsolete, and kept or
+     deleted by decision, not by default
 - **v3** - Product 3 automatic and unattended: QC under declared parameters,
   gap filling by declared rules, and the first derived series, level, from
   Product 2 pressure and the barometric pairing table
@@ -51,7 +64,7 @@ missing rows included, so a gap never reads as a move. A move is then visible
 in the data itself, with no second naming scheme to keep in step; a future
 downloader can offer a multi-location station's locations to choose from by
 reading them there. A Product 2 format change, so every file is rebuilt once,
-in v2.11.
+in v2.13.
 
 The same rebuild renames the variable `pressure` to `air_pressure`: the
 barometer's reading, from an ATMOS 41 or a HOBOlink MX2001's own sensor, sat
@@ -77,7 +90,7 @@ earlier. One more reason for the offline snapshot below.
 
 **An offline snapshot.** A copy no cloud mistake or sync can reach, made by
 hand at a release and kept on an external drive. `save_snapshot()` writes one
-new folder, named for the release and the date - `vi-flo_v2.11.0_2027-01-15`
+new folder, named for the release and the date - `vi-flo_v2.13.0_2027-01-15`
 - holding the engine code at that
 release, the metadata with its full history, the raw archive, and Product 2
 for convenience - with a list of every file and its checksum, the release
@@ -85,7 +98,7 @@ tag and the metadata commit. The release, the metadata commit and the raw
 archive together rebuild everything else. It refuses an existing folder and never
 overwrites anything, and checks the copy before calling it done;
 `check_snapshot()` confirms an old one is still intact. Needs the metadata in
-git and the releases, both done in v2.10, so it comes in v2.11.
+git and the releases, both done in v2.10, so it comes in v2.13.
 
 ---
 
@@ -204,7 +217,9 @@ decisions remain.
 
 **Metadata to a git repository.** Small CSVs, slow-changing, every change
 meaningful. Git gives history, conflict detection instead of silent
-overwrites, and a place a runner can both read and write.
+overwrites, and a place a runner can both read and write. *Done in v2.10* -
+`vi-flo-engine-metadata`; how a change to a table's columns lands is in
+`tools/migrations/README.md`.
 
 **The archive to a Hugging Face dataset.** Product 0 and Product 1 — 441 MB
 when measured, more now. Free, versioned, CDN-backed.
@@ -248,41 +263,6 @@ wrapper, it moves to a Cloudflare Worker unchanged — which is what makes
 ---
 
 ## Product 2
-
-### Metadata into git - what is left, before Product 3
-
-Product 2's manifest says whether a file was built from the current metadata
-- each row holds fingerprints of what decided it - but cannot recover the
-metadata of an older build, except by searching the backups. Moving
-`metadata/internal/` into a git repository, as *Where the archive lives* has
-it, makes every version a commit: the manifest gains one column, the metadata
-commit, and any product can be rebuilt exactly as it was. Do this before
-Product 3, whose human decisions will rest on the metadata.
-
-*Built in v2.10:* the repository, the syncs on opening, on quitting the
-manager and in the job, and the manifest's `metadata_commit`. Still open: the
-rule below, and the backups. Once both machines have moved, Box's own copy of
-`metadata/internal/` is deleted by hand.
-
-**The metadata's shape and the job's release.** The job runs a release, but
-reads today's metadata - it has to, to know where this week's readings
-belong. So a release meets metadata saved by newer code, and if a table's
-columns have changed since, it cannot read it; today the job checks every
-table against the release's own schema and stops with the reason. Until this
-step settles it, the rule: a change to a table's columns ships in a release,
-and its migration runs only after that release is tagged. Worth deciding here
-whether the metadata repository carries a schema number and each release says
-which numbers it reads - so the job could name the mismatch, or run the newest
-release that fits - and how a migration and the release that needs it are
-made to land together.
-
-The per-table backups in `metadata/internal/backups/` stay out of the
-repository: once every session ends in a commit, they record nothing git does
-not. Each is a whole table as it stood at a dated moment, though, so they may
-first be replayed in date order as backdated commits, giving the repository a
-history from before the move - with gaps between sessions, and decided when
-the folder can be looked at. Then the folder is zipped once onto the offline
-snapshot drive and deleted by hand, and the engine stops writing them.
 
 ### HOBOlink level is recomputed, not carried
 
@@ -363,8 +343,6 @@ Raised three times in September, parked each time.
 
 - Zentra cable export instructions are still a placeholder
 - A field-notes transcription helper, deferred and undesigned
-- Remove the `backup` named path from `default_datamap.csv` and setup:
-  nothing has used it since the savepoints were retired
 
 ---
 

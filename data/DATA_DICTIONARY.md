@@ -34,7 +34,14 @@ discuss before making.
 
 ## Metadata
 
-Generally stored in a top-level directory alongside raw and processed databases.
+`metadata/internal/`, a git repository of its own - `vi-flo-engine-metadata`
+on GitHub - holding the tables below and nothing else. Git, not Box, carries
+it between machines, and every version of every table is a commit.
+
+The data root's `backup/` holds one file, `metadata_backups_before_git.zip`:
+the copies the data layer kept of each table before a session changed it,
+from before the metadata moved into git on 29 November 2026. Kept for
+reference; nothing writes to the folder.
 
 ### `device_metadata.csv`
 

@@ -122,6 +122,10 @@ apply_moved_files <- function(root = Sys.getenv("VI_FLO_DATA_ROOT"), remote = BO
     }
   }
 
+  # A folder emptied by its deletions goes too, here and on Box, and its
+  # parents as they empty - never one of the data root's named folders
+  if (!dry_run) out$folders <- clear_emptied_folders(c(out$here, out$box), root, remote)
+
   n <- length(out$here) + length(out$box)
   if (!quiet || n > 0 || length(out$left) > 0 || (!is.null(remote) && !out$box_checked)) {
     verb <- if (dry_run) "would clear" else "cleared"
@@ -133,6 +137,79 @@ apply_moved_files <- function(root = Sys.getenv("VI_FLO_DATA_ROOT"), remote = BO
   }
   invisible(out)
 }
+
+#' Removes the folders that recorded deletions left empty
+#'
+#' Deepest first, walking up while each is empty. Never the data root, nor a
+#' folder the datamap names or holds one - those stand empty on purpose.
+#'
+#' @param cleared Character. Paths cleared, relative to the data root
+#' @param root,remote As apply_moved_files()
+#' @return Character. The folders removed
+clear_emptied_folders <- function(cleared, root, remote = NULL) {
+  if (length(cleared) == 0) return(character(0))
+  named <- tryCatch(utils::read.csv(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "data",
+                                              "default_datamap.csv"), stringsAsFactors = FALSE)$path,
+                    error = function(e) character(0))
+  keep <- unique(unlist(lapply(named, function(p) {
+    parts <- strsplit(p, "/", fixed = TRUE)[[1]]
+    vapply(seq_along(parts), function(i) paste(parts[1:i], collapse = "/"), "")
+  })))
+  ups <- unique(unlist(lapply(unique(dirname(cleared)), function(d) {
+    out <- character(0)
+    while (!d %in% c(".", "", keep)) { out <- c(out, d); d <- dirname(d) }
+    out
+  })))
+  ups <- ups[order(-nchar(ups))]
+  removed <- character(0)
+  for (d in ups) {
+    local <- file.path(root, d)
+    if (dir.exists(local) && length(list.files(local, all.files = TRUE, no.. = TRUE)) == 0) {
+      if (unlink(local, recursive = TRUE) == 0) removed <- c(removed, d)   # empty, checked
+    }
+    if (!is.null(remote)) {
+      # Refused by rclone when the folder still holds anything, which is the point
+      r <- tryCatch(suppressWarnings(system2("rclone", c("rmdir", shQuote(paste0(remote, "/", d))),
+                                             stdout = TRUE, stderr = TRUE, timeout = 60)),
+                    error = function(e) structure("", status = 1L))
+      if (is.null(attr(r, "status"))) removed <- c(removed, d)
+    }
+  }
+  unique(removed)
+}
+
+
+#' Records files deleted on purpose
+#'
+#' Read before they go: each file's SHA-1, and a row with no new path in
+#' data/moved_files.csv. Delete them after; commit the engine, and the next
+#' sync or job clears Box's copies and the other machine's.
+#'
+#' @param files Character. Paths relative to the data root, present here
+#' @param by Character. Who or what deleted them
+#' @param path Character. The record
+#' @return Invisibly, the rows added
+record_deleted_files <- function(files, by = "by hand", path = moved_files_path()) {
+  root <- Sys.getenv("VI_FLO_DATA_ROOT")
+  if (length(files) == 0) return(invisible(read_moved_files(path)[0, ]))
+  absent <- files[!file.exists(file.path(root, files))]
+  if (length(absent) > 0) stop("Not found here: ", paste(absent, collapse = ", "), call. = FALSE)
+  sums <- unlist(lapply(unique(dirname(files)), function(d) {
+    h <- rclone_sha1s(file.path(root, d))
+    if (is.null(h)) stop("Could not read the SHA-1s in ", d, " - is rclone installed?", call. = FALSE)
+    setNames(h, file.path(d, names(h)))
+  }))
+  h <- unname(sums[files])
+  if (anyNA(h)) stop("No SHA-1 for: ", paste(files[is.na(h)], collapse = ", "), call. = FALSE)
+  moves <- read_moved_files(path)
+  new <- !paste(files, h) %in% paste(moves$old_path, moves$sha1)
+  rows <- data.frame(old_path = files[new], new_path = rep("", sum(new)), sha1 = h[new],
+                     moved_on = rep(format(Sys.Date()), sum(new)), by = rep(by, sum(new)),
+                     stringsAsFactors = FALSE)
+  if (nrow(rows) > 0) utils::write.csv(rbind(moves, rows), path, row.names = FALSE, na = "")
+  invisible(rows)
+}
+
 
 #' Records a move made by hand
 #'

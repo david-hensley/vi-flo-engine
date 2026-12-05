@@ -33,10 +33,10 @@
 # Where the metadata's history lives
 METADATA_REPO_URL <- "https://github.com/david-hensley/vi-flo-engine-metadata.git"
 
-# What the repository never holds. backups/ is the data layer's own copy of
-# each table before a session changed it - git keeps that history now, but the
-# backups stay as they were, local. station_photos/ is where the photos lived
-# until v2.10, in case an old copy ever turns up there
+# What the repository never holds. backups/ is where the data layer kept a
+# copy of each table before a session changed it, until v2.11 - a machine
+# that has not yet zipped them away must not commit them. station_photos/ is
+# where the photos lived until v2.10, in case an old copy ever turns up there
 METADATA_GITIGNORE <- c(
   "backups/",
   "station_photos/",
@@ -345,7 +345,7 @@ metadata_git_state <- function(fetch = TRUE) {
 #' has pushed since. A table both changed stops it, saying which; nothing is
 #' lost.
 #'
-#' Run through tools/migrations/move_metadata_to_git_v2.10.R.
+#' Run once on each machine by move_metadata_to_git_v2.10.R, retired in v2.11.
 #'
 #' @param url Character. The repository on GitHub, empty or not
 #' @param repo Character. This machine's metadata folder
