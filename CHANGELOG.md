@@ -27,7 +27,7 @@ All notable changes to the VI-FLO Engine project are documented here.
   backups already kept into `backup/metadata_backups_before_git.zip` and
   deletes `metadata/internal/backups/`, so the folder holds the repository
   and nothing else; it also clears `backup/`'s old snapshot of the metadata,
-  left by the savepoints v2.9 retired. Run once, on the laptop
+  left by the savepoints v2.9 retired, its own backups zipped first. Run once, on the laptop
 - **A downloaded file on Box but not yet pulled is said as that.** The
   metadata reaches a machine through git the moment start.R opens, the files
   only with a pull from Box - so after the other machine's download, the log

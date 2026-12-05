@@ -36,8 +36,10 @@ test_that("the dry run changes nothing", {
 test_that("applied, the backups are zipped and their folder goes; the snapshot is recorded and goes", {
   b <- local_backups()
   capture.output(archive_metadata_backups(dry_run = FALSE, moves_path = b$moves))
+  # The snapshot's own older backup too, flat beside the rest
   expect_setequal(zip::zip_list(b$zip)$filename,
-                  c("maintenance_log_20261101_090000.csv", "download_log_20261102_070000.csv"))
+                  c("maintenance_log_20261101_090000.csv", "download_log_20261102_070000.csv",
+                    "maintenance_log_20261001_000000.csv"))
   expect_false(dir.exists(b$src))
   expect_equal(list.files(wds("backup"), recursive = TRUE, all.files = TRUE), BACKUP_ARCHIVE_NAME)
   m <- read_moved_files(b$moves)
@@ -59,6 +61,6 @@ test_that("the second machine adds only what the zip lacks", {
   writeLines("new", file.path(b$src, "run_log_20261130_070000.csv"))
   out <- capture.output(archive_metadata_backups(dry_run = FALSE, moves_path = b$moves))
   expect_match(paste(out, collapse = "\n"), "1 backup added")
-  expect_length(zip::zip_list(b$zip)$filename, 3)
+  expect_length(zip::zip_list(b$zip)$filename, 4)
   expect_false(dir.exists(b$src))
 })

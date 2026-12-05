@@ -10,8 +10,9 @@
 # folder - so metadata/internal/ holds the git repository and nothing else.
 #
 # It also clears what backup/ held before: the snapshot of metadata/internal/
-# from 20 November 2026, left by the savepoints v2.9 retired. Those files are
-# recorded in data/moved_files.csv as they go, so the job and the sync tool
+# from 20 November 2026, left by the savepoints v2.9 retired. Its own backups/,
+# which may reach back further than this machine's, go into the zip first;
+# the rest is deleted. Those files are recorded in data/moved_files.csv as they go, so the job and the sync tool
 # clear Box's copies and the other machine's. Commit the engine afterwards.
 #
 # RUN ONCE, on the laptop. Box carried the backups folder until each machine
@@ -51,6 +52,12 @@ archive_metadata_backups <- function(dry_run = TRUE, moves_path = moved_files_pa
 
   old <- if (dir.exists(out_dir)) list.files(out_dir, recursive = TRUE, all.files = TRUE) else character(0)
   old <- setdiff(old, BACKUP_ARCHIVE_NAME)
+  # The snapshot's own backups/ goes back further than this machine's folder
+  # may: into the zip with the rest, under the same flat names, before the
+  # snapshot is deleted. A name already there is the same moment's copy
+  snap_backups <- old[grepl("(^|/)backups/[^/]+\\.csv$", old)]
+  snap_add <- snap_backups[!basename(snap_backups) %in% c(in_zip, backups)]
+  snap_add <- snap_add[!duplicated(basename(snap_add))]
 
   cat("\nBackups in ", src, ":\n", sep = "")
   cat("  ", length(backups), " file", if (length(backups) != 1) "s", ", ", length(to_add),
@@ -59,6 +66,10 @@ archive_metadata_backups <- function(dry_run = TRUE, moves_path = moved_files_pa
   if (length(backups) > 0) cat("  then the folder is deleted\n")
   cat("\nThe old snapshot in ", out_dir, ": ", length(old), " file", if (length(old) != 1) "s",
       if (length(old)) " to delete, recorded in data/moved_files.csv", "\n", sep = "")
+  if (length(snap_backups) > 0) {
+    cat("  of them ", length(snap_backups), " backup", if (length(snap_backups) != 1) "s",
+        ", ", length(snap_add), " not otherwise kept - added to the zip first\n", sep = "")
+  }
   for (f in head(old, 10)) cat("  ", f, "\n", sep = "")
   if (length(old) > 10) cat("  ... and ", length(old) - 10, " more\n", sep = "")
 
@@ -72,13 +83,18 @@ archive_metadata_backups <- function(dry_run = TRUE, moves_path = moved_files_pa
   }
 
   #### The zip, checked before anything is deleted ####
-  if (length(to_add) > 0) {
+  # Flat: every backup under its own name, wherever it was found
+  adding <- c(file.path(src, to_add), file.path(out_dir, snap_add))
+  if (length(adding) > 0) {
     dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
     if (file.exists(zipfile)) {
-      zip::zip_append(zipfile, to_add, root = src)
+      zip::zip_append(zipfile, adding, mode = "cherry-pick")
     } else {
-      zip::zip(zipfile, to_add, root = src)
+      zip::zip(zipfile, adding, mode = "cherry-pick")
     }
+  }
+  if (length(snap_add) > 0 && !all(basename(snap_add) %in% zip::zip_list(zipfile)$filename)) {
+    stop("The zip does not hold the snapshot's backups - nothing deleted", call. = FALSE)
   }
   if (length(backups) > 0) {
     if (!all(backups %in% zip::zip_list(zipfile)$filename)) {

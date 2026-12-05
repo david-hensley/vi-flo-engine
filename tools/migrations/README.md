@@ -79,7 +79,7 @@ argument defaulting to `TRUE`, as `migrate_fb1_to_fb2.R` does.
 
 | Migration | What it does |
 |---|---|
-| `archive_metadata_backups_v2.11.R` | Zips the data layer's backups from before git into `backup/metadata_backups_before_git.zip` and deletes `metadata/internal/backups/`; deletes `backup/`'s old snapshot of the metadata from 20 November 2026, recorded in `data/moved_files.csv`. Run once, on the laptop: the desktop's folder, the same but for its last few days, which git holds, is left for git to ignore and deleted by hand whenever convenient. Its tests are `tests/testthat/test-backups-archive.R` |
+| `archive_metadata_backups_v2.11.R` | Zips the data layer's backups from before git into `backup/metadata_backups_before_git.zip` and deletes `metadata/internal/backups/`; deletes `backup/`'s old snapshot of the metadata from 20 November 2026, recorded in `data/moved_files.csv`, its own backups zipped first. Run once, on the laptop: the desktop's folder, the same but for its last few days, which git holds, is left for git to ignore and deleted by hand whenever convenient. Its tests are `tests/testthat/test-backups-archive.R` |
 
 ## Applied
 
