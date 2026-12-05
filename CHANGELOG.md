@@ -5,6 +5,20 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ## [Unreleased]
 
+---
+
+## [v2.11.0] - 2026-12-05
+
+The data moves to Hugging Face. Device data, discrete data, products and
+photos become four git datasets of the VI-FLO organization, synced like the
+metadata, so moves and deletions travel between machines; products are
+published only by the weekly job; Product 1 goes into a folder per device.
+Box goes on carrying a copy until v2.12. Before that, housekeeping after the
+metadata's move into git: no more table backups, the old ones zipped into
+`backup/`; a change to a table's columns lands with its release; a download
+on Box not yet pulled is said as that. The tests run a file at a time, and
+fourteen are gone. Product 2 is rebuilt once.
+
 ### Added
 - **The data moves to Hugging Face.** `internal/device-data`,
   `internal/discrete`, `internal/products` and `photos/` each become a git
@@ -62,8 +76,8 @@ All notable changes to the VI-FLO Engine project are documented here.
   named files this machine lacked, and start.R called it
   MISSING_ARCHIVED_FILE. Those on Box are now a line of their own - "on Box,
   not here yet - pull from Box" - and only a file Box lacks too is a problem
-- `move_metadata_to_git_v2.10.R` is retired, applied on both machines; the
-  migrations README lists what it did
+- `move_metadata_to_git_v2.10.R` and `archive_metadata_backups_v2.11.R` are
+  retired, both applied; the migrations README lists what each did
 - **The tests can be run a file at a time.** `run_tests("cross-sections")`
   runs one file's tests in seconds, `run_tests(c("tables", "photos"))`
   several; `run_tests()` runs them all, before a tag, and GitHub on every

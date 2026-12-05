@@ -17,16 +17,10 @@ Engine versions follow the product ladder. The dataset release that gets
 cited - a DOI, its own station list - is numbered separately, on its own
 clock.
 
-- **v2.10.0** - current, released 2026-11-29: the metadata in its own git
-  repository, synced on opening, on quitting the manager and in the weekly
-  job; the job run from the newest release tag; moved files kept moved; field
-  hydraulics - cross sections and flow measurements; the products read back
-  and browsed; station photos out of the metadata and filed for you
-- **v2.11** - in progress: housekeeping after the metadata's move into git
-  (no more table backups, the old ones zipped into `backup/`; the rule for a
-  migration that reshapes a table; a download on Box not yet pulled said as
-  that; the tests run a file at a time, and pruned), and the data to Hugging
-  Face as four datasets, Product 1 in a folder per device
+- **v2.11.0** - current, released 2026-12-05: the data on Hugging Face as
+  four datasets, synced like the metadata, products published only by the
+  weekly job, Product 1 in a folder per device; no more table backups; the
+  rule for a migration that reshapes a table
 - **v2.12** - the last v2 release: cleaning up after ourselves before v3.
   Nothing on it is dropped; its order is still to be discussed
   1. Coordinates on every Product 2 row (see *Where each reading was taken*
