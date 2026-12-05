@@ -157,3 +157,12 @@ test_that("each Product 1 file moves into its device's folder, the log and the r
   expect_match(paste(capture.output(move_device_files(moves_path = moves, check_release = FALSE)),
                      collapse = " "), "Nothing to do")
 })
+
+test_that("on opening, nothing to do is said once", {
+  local_datasets(); r <- two_roots(); r$use(r$a)
+  put("internal/products/p2/manifest.csv", "v1"); put("photos/station_photos/a.jpg")
+  capture.output(data_adopt("products", dry_run = FALSE)); capture.output(data_adopt("photos", dry_run = FALSE))
+  withr::local_envvar(VI_FLO_HF_TOKEN = "test")
+  out <- capture.output(data_sync_on_opening())
+  expect_true("  Data: up to date" %in% out)
+})

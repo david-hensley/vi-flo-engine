@@ -145,6 +145,15 @@ TABLE_SCHEMA <- list(
     )
   ),
 
+  snapshot_log = list(
+    file = "snapshot_log.csv", key = NULL, writer = "machine",
+    columns = c(
+      made_utc = "datetime_utc", machine = "text", release = "text",
+      engine_commit = "text", metadata_commit = "text", folder = "text",
+      files = "integer", bytes = "number"
+    )
+  ),
+
   pending_ingest = list(
     file = "pending_ingest.csv", key = NULL, writer = "person",
     columns = c(

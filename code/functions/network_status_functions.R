@@ -477,6 +477,11 @@ get_network_todo <- function(devices = NULL) {
         paste0("file on disk not in the manifest: ", basename(f)), "product 2")
   }
 
+  #### 11. The offline snapshot ####
+  # A month after the last, or as soon as a release is tagged after it
+  due <- tryCatch(snapshot_due(), error = function(e) NULL)
+  if (!is.null(due)) add("", NA, "medium", paste0("Offline snapshot - ", due), "snapshot")
+
   if (length(found) == 0) {
     return(data.frame(station = character(0), device = character(0),
                       severity = character(0), issue = character(0),
@@ -501,7 +506,7 @@ get_network_todo <- function(devices = NULL) {
 # The to-do's sections, in the order they print: field work, then desk work
 TODO_FIELD <- c("reporting", "battery", "memory", "survey", "known broken")
 TODO_DESK  <- c("unfinished", "status", "ports", "metadata review", "validation", "product 2",
-                "not in metadata")
+                "not in metadata", "snapshot")
 
 
 #' Loggers recorded in known_unattributed.csv as wholly unattributed
@@ -541,7 +546,8 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
     "metadata review" = "METADATA REVIEW",
     "validation"      = "VALIDATION",
     "product 2"       = "PRODUCT 2",
-    "not in metadata" = "NOT IN METADATA")
+    "not in metadata" = "NOT IN METADATA",
+    "snapshot"        = "OFFLINE SNAPSHOT")
 
   # Every section prints, empty or not. A heading that disappears when there is
   # nothing under it leaves the reader to notice an absence, which nobody does;
@@ -558,7 +564,8 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
     "metadata review" = "every record reviewed recently",
     "validation"      = "metadata valid",
     "product 2"       = "nothing waiting, and every file in the manifest",
-    "not in metadata" = "every logger has a metadata row")
+    "not in metadata" = "every logger has a metadata row",
+    "snapshot"        = "one made within the month, at the newest release")
 
   if (nrow(status) == 0 && quiet_if_clean) return(invisible(TRUE))
 
@@ -591,7 +598,7 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
       for (i in seq_len(nrow(rows))) {
         mark <- switch(as.character(rows$severity[i]),
                        high = "!", medium = " ", low = " ", "?")
-        if (ty == "validation") {
+        if (ty %in% c("validation", "snapshot")) {
           # A check by name, its rows beneath
           cat(" ", mark, " ", rows$issue[i], "\n", sep = "")
           next

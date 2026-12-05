@@ -417,6 +417,21 @@ metadata manager; a row is removed when its ingest completes.
   * `awaiting_cloud_upload`: a `local` Zentra offloaded on site, not yet uploaded to ZentraCloud - until it is, the data exists only on the field device
 * `notes`: Free text
 
+### `snapshot_log.csv`
+
+One row per offline snapshot that was made and passed its check - see
+`make_snapshot()`. The to-do list reads it: a snapshot is due a month after
+the last, or as soon as a release is tagged after it. Written only by
+`make_snapshot()`.
+
+* `made_utc`: When it was made, in UTC
+* `machine`: The computer that made it
+* `release`: The newest release tag when it was made - the version it is stamped with
+* `engine_commit`: The engine's commit at the time
+* `metadata_commit`: The metadata's commit it holds
+* `folder`: Its folder on the drive, under `VI-FLO snapshots/`
+* `files`, `bytes`: How much of the data root it holds
+
 
 ## Station photos
 

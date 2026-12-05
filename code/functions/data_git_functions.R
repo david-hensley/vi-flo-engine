@@ -176,13 +176,13 @@ products_pull <- function(quiet = FALSE) {
   fetched <- data_git(c("fetch", "--quiet", "origin"), repo, timeout = 600)
   if (!fetched$ok) {
     say("Hugging Face could not be reached - working on this machine's copy")
-    return(invisible(list(status = "offline")))
+    return(invisible(list(status = "offline", committed = character(0), pulled = 0L, pushed = 0L)))
   }
   kept <- metadata_changed_files(repo, data_git)
   if (length(kept) > 0) {
     say(length(kept), " file", if (length(kept) != 1) "s", " built here kept - not updated ",
         "from Hugging Face. reset_products() takes what the job published")
-    return(invisible(list(status = "kept", kept = kept)))
+    return(invisible(list(status = "kept", kept = kept, committed = character(0), pulled = 0L, pushed = 0L)))
   }
   same <- identical(data_git(c("rev-parse", "HEAD"), repo)$out,
                     data_git(c("rev-parse", "origin/main"), repo)$out)
@@ -190,13 +190,14 @@ products_pull <- function(quiet = FALSE) {
     r <- data_git(c("reset", "--quiet", "--hard", "origin/main"), repo, timeout = 3600)
     if (!r$ok) {
       say("could not update - ", paste(tail(r$out, 2), collapse = " "))
-      return(invisible(list(status = "failed")))
+      return(invisible(list(status = "failed", committed = character(0), pulled = 0L, pushed = 0L)))
     }
     say("updated to what the job published")
   } else if (!quiet) {
     say("up to date")
   }
-  invisible(list(status = "ok", kept = character(0)))
+  invisible(list(status = "ok", kept = character(0), committed = character(0),
+                 pulled = if (same) 0L else 1L, pushed = 0L))
 }
 
 
@@ -233,8 +234,10 @@ data_sync_on_opening <- function() {
   flush.console()
   res <- data_sync_all(paste0("Changes found uncommitted when ", Sys.info()[["nodename"]],
                               " opened a session"), keys, quiet = TRUE)
-  if (all(vapply(res, function(r) identical(r$status, "ok") && length(r$committed) == 0 &&
-                   r$pulled %in% 0L && r$pushed %in% 0L, logical(1)))) {
+  # Each says what it did; only when none did anything is it said once here
+  quiet_one <- function(r) identical(r$status, "ok") && length(r$committed) == 0 &&
+    isTRUE(r$pulled %in% 0L) && isTRUE(r$pushed %in% 0L)
+  if (all(vapply(res, quiet_one, logical(1)))) {
     cat("  Data: up to date\n")
   }
   cat("\n")

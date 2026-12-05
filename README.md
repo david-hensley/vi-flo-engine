@@ -532,6 +532,17 @@ it): the metadata manager works on a temporary copy of the
 tables, `sandbox_changes()` shows what it did, and `sandbox_end()` returns to
 the real data.
 
+**To make an offline snapshot**, plug in the backup drive and, after
+`start.R`, `make_snapshot("E:/")` with the drive's letter. It writes
+`VI-FLO snapshots/vi-flo_<release>_<date>/` there: the data root as plain
+files, the metadata and the engine as git bundles with their whole histories,
+and every file's fingerprint - checked against the original before it is
+called good, and logged in `snapshot_log.csv`. The to-do list asks for one a
+month after the last, or as soon as a release is tagged after it; snapshots
+over 24 months old are removed once a new one has passed. `check_snapshot()`
+re-reads one at any time; `restore_snapshot(snapshot, folder)` rebuilds a
+data root and engine from one.
+
 **Box is kept tidy by itself.** Box only ever receives copies, so a file
 moved or deleted here would come back with the next pull. A move or deletion
 recorded in `data/moved_files.csv` - which a migration does, and
@@ -571,6 +582,7 @@ after each Box transfer; VI-FLO Tools also clears retired product files with
 │       ├── moved_files_functions.R  # Moves and deletions carried to Box and the other machine
 │       ├── metadata_git_functions.R # The metadata's own git repository: commit, pull, push
 │       ├── data_git_functions.R     # The data's datasets on Hugging Face, synced the same way
+│       ├── snapshot_functions.R     # Offline snapshots: made, checked, restored
 │       ├── product2_functions.R     # Product 2: registry, readers, grid, build_p2()
 │       └── inspect_functions.R      # Names for loggers; view_device() draws one's record
 │   └── jobs/

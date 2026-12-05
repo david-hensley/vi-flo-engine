@@ -5,6 +5,26 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Offline snapshots.** `make_snapshot("E:/")` writes a copy of everything
+  VI-FLO is to a drive kept unplugged the rest of the time:
+  `VI-FLO snapshots/vi-flo_<release>_<date>/`, holding the data root as
+  plain files, the metadata and the engine as git bundles with their whole
+  histories, and every data file's SHA-1. Every file is checked against the
+  original before the snapshot is called good; only then is it logged, in
+  the new `snapshot_log.csv`, and only then are snapshots over 24 months old
+  removed. The to-do list asks for one a month after the last, or as soon as
+  a release is tagged after it. `check_snapshot()` re-reads one against its
+  fingerprints at any time; `restore_snapshot()` rebuilds a data root, its
+  metadata a repository again, and the engine at the snapshot's release.
+  Separate from any other backup, and stamped, so a restore lands at a known
+  version. Once one exists, Box can stop
+
+### Fixed
+- **start.R's data sync said nothing when there was nothing to do.** The
+  products' pull reported its result without saying how much it had pulled,
+  and the line "Data: up to date" was lost in checking it
+
 ---
 
 ## [v2.11.0] - 2026-12-05

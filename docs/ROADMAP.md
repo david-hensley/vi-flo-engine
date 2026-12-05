@@ -26,8 +26,8 @@ clock.
   1. Coordinates on every Product 2 row (see *Where each reading was taken*
      below), and `pressure` renamed `air_pressure`, then one rebuild, looked
      over with `browse_product()`
-  2. An offline snapshot (see below), reshaped by the move to Hugging Face -
-     and then Box stops (see *What Box becomes*)
+  2. An offline snapshot (see below) - built - and then Box stops (see
+     *What Box becomes*)
   3. Subscription expiry from ZentraCloud (see below)
   4. The metadata manager's wishlist and monthly review (see *Metadata
      manager*)
@@ -81,17 +81,10 @@ yet scheduled.
 years cannot be fetched again: the archive here is the only copy of anything
 earlier. One more reason for the offline snapshot below.
 
-**An offline snapshot.** A copy no cloud mistake or sync can reach, made by
-hand at a release and kept on an external drive. `save_snapshot()` writes one
-new folder, named for the release and the date - `vi-flo_v2.12.0_2027-01-15`
-- holding the engine code at that
-release, the metadata with its full history, the raw archive, and Product 2
-for convenience - with a list of every file and its checksum, the release
-tag and the metadata commit. The release, the metadata commit and the raw
-archive together rebuild everything else. It refuses an existing folder and never
-overwrites anything, and checks the copy before calling it done;
-`check_snapshot()` confirms an old one is still intact. Needs the metadata in
-git and the releases, both done in v2.10, so it comes in v2.12.
+**An offline snapshot.** *Built for v2.12* - `make_snapshot("E:/")`, see the
+README. Monthly, and at each release; each stamped with the release, holding
+the data, the metadata's history and the engine's; checked file by file;
+those over 24 months old removed. Once one exists, Box stops.
 
 ---
 
