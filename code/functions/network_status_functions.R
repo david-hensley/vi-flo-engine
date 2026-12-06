@@ -251,6 +251,43 @@ get_network_todo <- function(devices = NULL, details = NULL) {
     }
   }
 
+  #### 2c. What each logger's newest readings say ####
+  # A weather station off level, and a sensor whose latest reading carries an
+  # error code - both field work, under SENSOR FAULTS - ZentraCloud's own report of a fault, passed through in
+  # METER's words. From each current ZL6's newest Product 1 file, which the
+  # job has just fetched: no history read, nothing asked of ZentraCloud
+  live <- active[!tolower(active$status) %in% "defunct" & grepl("^z6-", active$device_serial), , drop = FALSE]
+  if (nrow(live) > 0) {
+    labels <- error_code_labels()
+    win <- tryCatch(deployment_windows(meta), error = function(e) NULL)
+    pwin <- tryCatch(port_windows(), error = function(e) NULL)
+    for (sn in unique(live$device_serial)) {
+      long <- tryCatch(newest_p1_readings(sn), error = function(e) NULL)
+      if (is.null(long) || nrow(long) == 0) next
+      rows <- live[live$device_serial == sn, , drop = FALSE]
+      weather <- rows$station_id[tolower(rows$station_type) %in% "weather"]
+      if (length(weather) > 0) {
+        t <- tilt_from_readings(long)
+        if (!is.null(t) && any(abs(t) > TILT_LIMIT_DEG)) {
+          add(weather[1], sn, "medium",
+              paste0("ATMOS 41 off level - ", paste0(names(t), " ", sprintf("%.1f", t), "\u00b0", collapse = ", "),
+                     "; more than ", TILT_LIMIT_DEG, "\u00b0 wants releveling"), "faults")
+        }
+      }
+      # A fault is listed under the station its port belongs to. A port that
+      # belongs to none - set up on ZentraCloud with nothing VI-FLO records
+      # on it - is nobody's sensor, and its errors are not listed
+      f <- sensor_faults(long, labels)
+      for (k in seq_len(nrow(f))) {
+        st <- if (is.na(f$port[k])) rows$station_id[1] else if (is.null(win)) NA_character_ else
+          tryCatch(resolve_readings(sn, f$port[k], f$datetime[k], win, pwin)$station_id[1],
+                   error = function(e) NA_character_)
+        if (is.na(st)) next
+        add(st, sn, "medium", f$issue[k], "faults")
+      }
+    }
+  }
+
   #### 2b. In the archive, but VI-FLO has no row for it ####
   # Downloaded once - a full-history export, a logger since gone from the
   # account - and attributed to nothing
@@ -435,14 +472,16 @@ get_network_todo <- function(devices = NULL, details = NULL) {
       v <- active$last_reviewed_utc[i]
       if (is.na(v) || !nzchar(trimws(as.character(v)))) {
         add(active$station_id[i], active$device_serial[i], "low",
-            "metadata never reviewed", "metadata review")
+            "metadata never reviewed - 'Review a station's record' in the metadata manager",
+            "metadata review")
         next
       }
       days <- as.numeric(difftime(now, as.POSIXct(as.character(v), tz = "UTC"),
                                   units = "days"))
-      if (days > 180) {
+      if (days > REVIEW_DUE_DAYS) {
         add(active$station_id[i], active$device_serial[i], "low",
-            paste0("metadata last reviewed ", round(days / 30.4), " months ago"),
+            paste0("metadata last reviewed ", round(days / 30.4), " months ago - ",
+                   "'Review a station's record' in the metadata manager"),
             "metadata review")
       }
     }
@@ -563,15 +602,92 @@ get_network_todo <- function(devices = NULL, details = NULL) {
 
 
 # The to-do's sections, in the order they print: field work, then desk work
-TODO_FIELD <- c("reporting", "battery", "memory", "survey", "known broken")
+TODO_FIELD <- c("reporting", "faults", "battery", "memory", "survey", "known broken")
 TODO_DESK  <- c("unfinished", "status", "subscription", "ports", "metadata review", "validation", "product 2",
                 "not in metadata", "snapshot")
+
+
+# A station's record is to be looked over at the desk at least this often:
+# twice as often as the field visits, which come twice a year
+REVIEW_DUE_DAYS <- 91
+
+# Degrees an ATMOS 41 may be off level - on either axis, or the combined
+# angle a G2 reports - before the to-do says so. ZentraCloud flags well past 2
+TILT_LIMIT_DEG <- 3
+
+#' A logger's newest Product 1 file, as readings
+#'
+#' @param device_serial Character
+#' @return Data frame from read_p1_long(), or NULL when it has none
+newest_p1_readings <- function(device_serial) {
+  files <- list_device_files("device_zentra")
+  files <- files[startsWith(basename(files), paste0(device_serial, "_"))]
+  if (length(files) == 0) return(NULL)
+  read_p1_long(sort(files, decreasing = TRUE)[1], device_serial = device_serial)
+}
+
+#' The latest tilt in a set of Product 1 readings
+#'
+#' An ATMOS 41 reports its X and Y axis level; an ATMOS 41 G2 one combined
+#' Tilt Angle. Whichever it reports.
+#'
+#' @param long Data frame from read_p1_long()
+#' @return Named numeric - X, Y, Tilt - or NULL
+tilt_from_readings <- function(long) {
+  axes <- c(X = "X-axis Level", Y = "Y-axis Level", Tilt = "Tilt Angle")
+  out <- c()
+  for (a in names(axes)) {
+    r <- long[long$measurement %in% axes[[a]] & !is.na(long$value), , drop = FALSE]
+    if (nrow(r) > 0) out[a] <- r$value[which.max(as.numeric(r$datetime))]
+  }
+  if (length(out) == 0) NULL else out
+}
+
+#' METER's words for each error code, from zentraR's catalog
+#'
+#' @return Named character, code -> label; empty where it cannot be had
+error_code_labels <- function() {
+  cat_ <- tryCatch(zc_call("zc_error_codes"), error = function(e) NULL)
+  if (is.null(cat_) || nrow(cat_) == 0) return(character(0))
+  stats::setNames(as.character(cat_$error_label), as.character(cat_$error_code))
+}
+
+#' The sensors whose latest reading carries an error code
+#'
+#' Per port, the latest reading of each measurement; a port whose latest
+#' readings carry a code is one line, naming the measurements and the fault.
+#' A fault that has since cleared is not listed.
+#'
+#' @param long Data frame from read_p1_long()
+#' @param labels Named character from error_code_labels()
+#' @return Data frame: port, datetime, issue
+sensor_faults <- function(long, labels = character(0)) {
+  none <- data.frame(port = integer(0), datetime = as.POSIXct(character(0)), issue = character(0))
+  if (!"error_code" %in% names(long)) return(none)
+  key <- paste(long$port, long$measurement)
+  latest <- long[order(key, -as.numeric(long$datetime)), , drop = FALSE]
+  latest <- latest[!duplicated(paste(latest$port, latest$measurement)), , drop = FALSE]
+  bad <- latest[!is.na(latest$error_code) & latest$error_code != 0, , drop = FALSE]
+  if (nrow(bad) == 0) return(none)
+  out <- lapply(split(bad, paste(bad$port, bad$error_code)), function(b) {
+    code <- as.character(b$error_code[1])
+    said <- if (code %in% names(labels)) labels[[code]] else "a fault"
+    where <- if (is.na(b$port[1])) "the logger" else
+      paste0("port ", b$port[1], if (!is.na(b$sensor[1])) paste0(" (", b$sensor[1], ")") else "")
+    data.frame(port = b$port[1], datetime = max(b$datetime),
+               issue = paste0(where, " - ", paste(unique(b$measurement), collapse = ", "), ": ",
+                              said, " (code ", code, ")"),
+               stringsAsFactors = FALSE)
+  })
+  do.call(rbind, out)
+}
 
 
 # Each section's heading, and what it says when it is clear - shared by the
 # console and the weekly email, so the two never name a section differently
 TODO_HEADINGS <- c(
   "reporting"       = "NOT REPORTING",
+  "faults"          = "SENSOR FAULTS  (as of the last download)",
   "battery"         = "BATTERY  (as of the last download)",
   "memory"          = "HYDRO LOGGER MEMORY",
   "survey"          = "SURVEYS OUTSTANDING",
@@ -591,6 +707,7 @@ TODO_HEADINGS <- c(
 # a heading saying "nothing here" is read in a second and believed.
 TODO_CLEAR <- c(
   "reporting"       = "all reporting devices have been heard from",
+  "faults"          = "no sensor reporting a fault in its latest reading",
   "battery"         = "no low batteries",
   "memory"          = "no logger fills within 60 days",
   "survey"          = "nothing waiting to be surveyed",
@@ -686,8 +803,11 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
         }
         dev <- todo_device_label(rows, i, meta)
         if (nchar(dev) > 23) dev <- paste0(substr(dev, 1, 22), "\u2026")
+        # A long issue wraps, each line under the issue's own column
+        lines <- strwrap(rows$issue[i], width = max(30, getOption("width", 120) - 42))
         cat(" ", mark, " ", format(rows$station[i], width = 14),
-            format(dev, width = 24), rows$issue[i], "\n", sep = "")
+            format(dev, width = 24), paste(lines, collapse = paste0("\n", strrep(" ", 41))),
+            "\n", sep = "")
       }
     }
   }

@@ -36,11 +36,12 @@ zentra,ATMOS 41 G2,Reference ET,FALSE,,,,,,Computed by ZENTRA
 zentra,ATMOS 41 G2,Hourly Reference ET,FALSE,,,,,,Computed by ZENTRA
 zentra,ATMOS 41 G2,Daily Reference ET,FALSE,,,,,,Computed by ZENTRA
 zentra,ATMOS 41,Activity,TRUE,lightning_count,count,accumulated,FALSE,,The full-history exports' name for Lightning Activity
-zentra,ATMOS 41,X-axis Level,FALSE,,,,,,Diagnostic: tilt
-zentra,ATMOS 41,Y-axis Level,FALSE,,,,,,Diagnostic: tilt
+zentra,ATMOS 41,X-axis Level,FALSE,,,,,,Diagnostic: tilt - its latest is checked on the to-do list
+zentra,ATMOS 41,Y-axis Level,FALSE,,,,,,Diagnostic: tilt - its latest is checked on the to-do list
 zentra,ATMOS 41 G2,Max Air Temperature,TRUE,temp_max,degC,maximum,FALSE,,G2 only. Highest over the interval
 zentra,ATMOS 41 G2,Min Air Temperature,TRUE,temp_min,degC,minimum,FALSE,,G2 only. Lowest over the interval
-zentra,ATMOS 41 G2,Tilt Angle,FALSE,,,,,,Diagnostic: tilt
+zentra,ATMOS 41 G2,Tilt Angle,FALSE,,,,,,Diagnostic: tilt - its latest is checked on the to-do list
+zentra,ATMOS 41 G2,Y-axis Level,FALSE,,,,,,Diagnostic: tilt - its latest is checked on the to-do list
 zentra,ATMOS 41 G2,Drop Counts,FALSE,,,,,,G2 only. Candidate evidence for P3 rain QC - read from Product 1
 zentra,ATMOS 41 G2,Spoon Tips,FALSE,,,,,,G2 only. Candidate evidence for P3 rain QC - read from Product 1
 zentra,ATMOS 41 G2,EC,FALSE,,,,,,G2 only. Electrical conductivity of the rain. Candidate evidence for P3 rain QC - read from Product 1

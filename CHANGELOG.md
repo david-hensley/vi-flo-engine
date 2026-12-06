@@ -66,6 +66,27 @@ All notable changes to the VI-FLO Engine project are documented here.
   not in the repository; a problem sending is said in the job's output and
   never fails the job. The to-do list's section names are now shared by the
   console and the email
+- **A weather station off level, on the to-do list.** Under *Sensor
+  faults*, with the field work, an ATMOS 41 more than 3° off level - on either axis it reports, or
+  the combined Tilt Angle an ATMOS 41 G2 reports instead - read from the
+  latest tilt in its logger's newest Product 1 file, which the job has just
+  fetched, so no history is read and nothing is asked of ZentraCloud. The
+  tilt stays out of Product 2: its readings are registered as dropped, so
+  builds no longer list them as unrecognized
+- **Sensor faults, on the to-do list.** A new field section, *Sensor faults*:
+  a sensor whose latest reading carries an error code - ZentraCloud's own
+  report of a fault, such as a barometer reading nothing - in METER's words
+  from zentraR's catalog, one line per port and fault. Read from each current
+  logger's newest Product 1 file, and listed under the station its port
+  belongs to - a port that belongs to none, set up on ZentraCloud with
+  nothing VI-FLO records on it, is not listed. A fault that has since cleared
+  is not listed either. A long line on the to-do list now wraps under its own
+  column
+- **Review a station's record, at the desk.** A new metadata manager option:
+  pick a station, see its current rows, and confirm the record - or note it
+  as needing a correction - stamping `last_reviewed_utc` either way, with no
+  field visit logged. The to-do list now asks for a review once a station's
+  record is three months old, not six, and says where to answer it
 - **Subscriptions on the to-do list.** A new desk section, *Subscriptions*,
   lists a current logger whose ZentraCloud subscription is inactive, at once,
   and one paid through the next 30 days that does not renew by itself. The

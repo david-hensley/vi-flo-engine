@@ -162,3 +162,47 @@ test_that("a defunct logger is under known broken only; a local one keeps its su
   expect_false(any(grepl("waiting", zzu$issue)))
 })
 
+
+test_that("a weather station more than 3 degrees off level is listed; a G2's combined angle counts", {
+  local_test_root()
+  long <- read_p1_long(fixture_path("p1", "z6-13368_20260928_20260928_20260928T134705_raw.rds"))
+  expect_true(all(abs(tilt_from_readings(long)) < 3))
+  expect_null(tilt_from_readings(long[!grepl("axis|Tilt", long$measurement), ]))
+  g2 <- long[long$measurement == "Y-axis Level", ]
+  g2$measurement <- "Tilt Angle"; g2$value <- 6.3
+  expect_equal(tilt_from_readings(g2), c(Tilt = 6.3))
+
+  env <- environment(get_network_todo); real <- get("newest_p1_readings", envir = env)
+  assign("newest_p1_readings", function(sn) if (sn == "z6-13368") g2 else NULL, envir = env)
+  withr::defer(assign("newest_p1_readings", real, envir = env))
+  todo <- get_network_todo(devices = quiet_devices(), details = parse_device_details(list()))
+  expect_match(todo$issue[todo$station == "zzu_weather" & todo$type == "faults"], "off level - Tilt 6.3")
+})
+
+test_that("a sensor whose latest reading carries an error code is listed, once per port and fault", {
+  long <- data.frame(port = c(1, 1, 1, 2), sensor = c("ATMOS 41", "ATMOS 41", "ATMOS 41", "TEROS 12"),
+                     measurement = c("Atmospheric Pressure", "Atmospheric Pressure", "VPD", "Water Content"),
+                     datetime = as.POSIXct("2026-12-01", tz = "UTC") + c(0, 900, 900, 900),
+                     value = NA, error_code = c(0, 136, 136, 0))
+  f <- sensor_faults(long, c("136" = "Sensor reading out of range"))
+  expect_equal(nrow(f), 1)
+  expect_equal(f$issue, "port 1 (ATMOS 41) - Atmospheric Pressure, VPD: Sensor reading out of range (code 136)")
+  long$error_code[2:3] <- 0                                  # cleared since: not listed
+  expect_equal(nrow(sensor_faults(long)), 0)
+})
+
+test_that("a fault is listed under its port's station; a port that belongs to none is not listed", {
+  local_test_root()
+  long <- read_p1_long(fixture_path("p1", "z6-13368_20260928_20260928_20260928T134705_raw.rds"))
+  last <- long[long$datetime == max(long$datetime) & long$measurement == "Air Temperature", ]
+  stray <- last; stray$port <- 9L                            # nothing recorded on port 9
+  last$error_code <- 136; stray$error_code <- 136
+  last$datetime <- last$datetime + 900; stray$datetime <- stray$datetime + 900   # the newest reading
+  env <- environment(get_network_todo); real <- get("newest_p1_readings", envir = env)
+  assign("newest_p1_readings", function(sn) if (sn == "z6-13368") rbind(long, last, stray) else NULL, envir = env)
+  withr::defer(assign("newest_p1_readings", real, envir = env))
+  todo <- get_network_todo(devices = quiet_devices(), details = parse_device_details(list()))
+  faults <- todo[todo$type == "faults", ]
+  expect_true(any(faults$station == "zzu_weather" & grepl("^port 1 ", faults$issue)))
+  expect_false(any(grepl("^port 9 ", faults$issue)))
+})

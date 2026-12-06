@@ -604,6 +604,57 @@ ui_log_download <- function(devices = NULL) {
   ))
 }
 
+#' Reviews one station's record at the desk, with no visit
+#'
+#' The to-do list asks for a review once a station's record is three months
+#' old. This answers it for the station it names: its current rows shown, and
+#' the record confirmed - or noted as needing a correction - with
+#' last_reviewed_utc stamped either way. Nothing is logged as having happened
+#' at the station, because nothing did.
+#'
+#' @return TRUE when confirmed, FALSE when noted as needing a correction, NULL
+#'   if canceled
+ui_review_station <- function() {
+  cat("\n============================================\n")
+  cat("  Review a Station's Record\n")
+  cat("============================================\n\n")
+  cat("Looked over at the desk - no visit is logged. The to-do list asks for\n")
+  cat("this once a station's record is three months old.\n\n")
+
+  live <- get_station_list()
+  options <- vapply(live, function(st) paste0(st$station_id, " (", st$label, ")"),
+                    character(1), USE.NAMES = FALSE)
+  pick <- ui_select_from_menu("Select station:", options)
+  if (is.null(pick)) { cat("\u274c Canceled - nothing saved\n"); return(NULL) }
+  station_id <- sub(" \\(.*\\)$", "", pick)
+  devs <- get_active_devices_or_notify(station_id, "a review")
+  if (is.null(devs)) return(NULL)
+  devs <- order_devices_by_role(devs)
+
+  cat("\n", station_id, " as recorded:\n", sep = "")
+  show <- function(label, v) if (length(v) && !is.na(v) && nzchar(as.character(v)))
+    cat("    ", format(label, width = 16), as.character(v), "\n", sep = "")
+  for (i in seq_len(nrow(devs))) {
+    d <- devs[i, ]
+    cat("\n  ", device_label(d, with_role = TRUE), "\n", sep = "")
+    show("status", d$status)
+    show("model", d$model)
+    show("location", paste0(d$lat, ", ", d$lon, if (!is.na(d$elev)) paste0("  (", d$elev, " m)")))
+    show("interval", if (!is.na(d$interval_min)) paste0(d$interval_min, " minutes"))
+    show("deployed", format(d$deploy_datetime))
+    show("last visit", d$last_visit)
+    show("last reviewed", if ("last_reviewed_utc" %in% names(d)) d$last_reviewed_utc)
+  }
+
+  ok <- ui_prompt_metadata_approval(station_id)
+  if (!isTRUE(ok)) {
+    cat("\nTo correct it: 'Worked on existing station/device', then 'Correct device\n")
+    cat("details' - or the workflow for what changed. The to-do list keeps asking\n")
+    cat("until the record is confirmed.\n")
+  }
+  invisible(isTRUE(ok))
+}
+
 #' A status changed, seen from the desk - no visit
 #'
 #' A logger set to local after a look at ZentraCloud, or found broken from its
@@ -6956,6 +7007,7 @@ metadata_manager_menu <- function(entries_at_start) {
     cat("  3. View metadata and network status\n")
     cat("  4. Explain unattributed readings\n")
     cat("  5. File station photos\n")
+    cat("  6. Review a station's record (no visit)\n")
     if (n_pending > 0) {
       cat("  r. Resume an unfinished data task\n")
     }
@@ -6982,6 +7034,11 @@ metadata_manager_menu <- function(entries_at_start) {
 
     if (top_choice == "5") {
       ui_file_photos_menu()
+      next
+    }
+
+    if (top_choice == "6") {
+      ui_review_station()
       next
     }
 

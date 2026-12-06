@@ -165,3 +165,17 @@ test_that("unfinished offloads are on the to-do list, and one whose readings arr
   out <- capture.output(print_network_todo(todo))
   expect_true(any(grepl("UNFINISHED OFFLOADS", out)))
 })
+
+test_that("a station's record is reviewed at the desk: stamped, with no visit logged", {
+  local_test_root()
+  before <- read_log()
+  r <- with_inputs(c(pick_station("zzv_vwc1"), "Y"), ui_review_station())
+  expect_true(isTRUE(r$value))
+  expect_match(paste(r$output, collapse = "\n"), "zzv_vwc1 as recorded")
+  stamp <- meta_row("t-0011")$last_reviewed_utc
+  expect_lt(abs(as.numeric(difftime(Sys.time(), as.POSIXct(stamp, tz = "UTC"), units = "mins"))), 5)
+  expect_equal(nrow(read_log()), nrow(before))
+  todo <- get_network_todo(devices = cloud("z6-38175", format(Sys.time(), tz = "UTC")),
+                           details = parse_device_details(list()))
+  expect_false(any(todo$station == "zzv_vwc1" & todo$type == "metadata review"))
+})

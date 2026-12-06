@@ -33,8 +33,8 @@ clock.
      rebuild, the cloud job's first real run, looked over with
      `browse_product()`
   4. Subscription expiry from ZentraCloud (see below) - built
-  5. The metadata manager's wishlist and monthly review (see *Metadata
-     manager*)
+  5. The metadata manager's wishlist and review (see *Metadata manager*) -
+     the review built
   6. The weekly email (see *Operations*) - built
   7. Whether the older rows use `removed` and `decommissioned` as now meant
   8. The *Smaller* items under *Engineering*
@@ -294,13 +294,13 @@ A wishlist from September, with the cheap items already folded in.
   entered by migration in October 2026 precisely because no such path exists.
 - **Sensor serial in `zentra_ports.csv`**, from what the API already reports.
 
-### The monthly review
+### The review
 
-`last_reviewed_utc` exists and nothing prompts a review. The only way to record
-one is to log a maintenance entry, which means inventing a field visit.
-
-A review tool would present each station with what is known about it and record
-a judgement without fabricating history. Designed in September, never built.
+*Built for v2.12*, as a one-off rather than a monthly walk through every
+station: the to-do list asks once a station's record is three months old -
+twice as often as the field visits - and the metadata manager's *Review a
+station's record* answers it for that station, showing its current rows and
+stamping `last_reviewed_utc`, with no field visit invented.
 
 ---
 
@@ -317,9 +317,12 @@ absence says the job did not run.
 
 Things it does not yet say, each to land as a line where its kind of work is:
 
-- **An ATMOS 41 more than 2° from level.** ZentraCloud flags it from the
-  sensor's X and Y tilt; the to-do should too, from the same readings in
-  Product 1 - once it is checked that they are there.
+- **An ATMOS 41 more than 3° from level** - *built for v2.12*, on either
+  axis, or the combined angle a G2 reports, from the latest reading in its
+  logger's newest Product 1 file. The tilt's history stays out of Product 2
+  until Product 3 has a use for it.
+- **A sensor ZentraCloud reports at fault** - *built for v2.12*: a sensor
+  whose latest reading carries an error code, in METER's words.
 - **Product 3's data-quality findings** - a sensor whose readings look wrong,
   as a check on that sensor's integrity. Part of v3.
 

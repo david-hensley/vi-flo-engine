@@ -210,8 +210,9 @@ test_that("an ATMOS 41 G2 is not mistaken for an ATMOS 41, and keeps its extreme
   expect_true(all(m$sensor[m$variable == "temp"] == "ATMOS 41 G2"))
   expect_true("temp_max" %in% m$variable)
   expect_equal(unique(m$kind[m$variable == "temp_max"]), "maximum")
-  # The G2 has no X-axis Level row; Y-axis Level falls through as unknown
-  expect_equal(attr(m, "unmapped")$measurement, "Y-axis Level")
+  # Its tilt is known, and dropped: the to-do list reads it from Product 1
+  expect_equal(nrow(attr(m, "unmapped")), 0)
+  expect_false(any(grepl("axis Level", m$variable)))
 })
 
 test_that("HOBOlink maps its own barometer to air_pressure and its level to hobolink_level", {
