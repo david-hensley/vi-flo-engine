@@ -136,7 +136,7 @@ test_that("a unit with no known conversion stops the build", {
 test_that("a ZL6 keeps measurements, drops diagnostics and computed values", {
   m <- map_measurements(read_p1_long(p1(UVI)))
   kept <- unique(m$variable)
-  expect_true(all(c("temp", "precip", "pressure", "vwc", "logger_pressure") %in% kept))
+  expect_true(all(c("temp", "precip", "air_pressure", "vwc", "logger_pressure") %in% kept))
   expect_false(any(c("Battery Percent", "Signal", "Raw VWC", "VPD", "Dew Point") %in% m$measurement))
   expect_equal(nrow(attr(m, "unmapped")), 0)
   expect_true(all(m$depth[m$variable == "vwc"]))
@@ -214,9 +214,9 @@ test_that("an ATMOS 41 G2 is not mistaken for an ATMOS 41, and keeps its extreme
   expect_equal(attr(m, "unmapped")$measurement, "Y-axis Level")
 })
 
-test_that("HOBOlink maps its own barometer to pressure and its level to hobolink_level", {
+test_that("HOBOlink maps its own barometer to air_pressure and its level to hobolink_level", {
   m <- map_measurements(read_p1_long(p1(HOBOLINK)))
-  expect_setequal(unique(m$variable), c("abs_pressure", "water_temp", "pressure", "hobolink_level"))
+  expect_setequal(unique(m$variable), c("abs_pressure", "water_temp", "air_pressure", "hobolink_level"))
   expect_false(any(c("diff_pressure_kpa", "line_no") %in% m$measurement))
   expect_equal(unique(m$unit[m$variable == "hobolink_level"]), "m")
 })

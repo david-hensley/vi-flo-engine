@@ -6,6 +6,14 @@ All notable changes to the VI-FLO Engine project are documented here.
 ## [Unreleased]
 
 ### Added
+- **Coordinates on every Product 2 row.** `lat`, `lon` and `elev` follow
+  `flag`: the deployment in place at that moment, exactly as
+  `device_metadata` records it, in WGS 84 degrees and meters. A station that
+  moves keeps its name, so the move is in the data itself; a missing row keeps
+  the location of the deployment in place then, so a gap never reads as a
+  move, and a stretch with nothing installed has none. `read_p2_file()` still
+  reads a file built before. A Product 2 format change: every file is
+  rebuilt, by the first weekly run on this release
 - **The weekly job runs on GitHub Actions.** Every Monday at 6:43 am Virgin
   Islands time, and from the **Run workflow** button on the Actions page, on
   GitHub's servers: no machine of ours needs to be on, and a power cut no
@@ -79,6 +87,11 @@ All notable changes to the VI-FLO Engine project are documented here.
   `run_download.bat` stays, as the job by hand
 
 ### Changed
+- **`pressure` is now `air_pressure`.** The barometer's reading - an ATMOS
+  41's, or a HOBOlink MX2001's own - sat beside the water level loggers'
+  `abs_pressure` under a name that told the two apart only by habit. Its
+  Product 2 files take the new name with the rebuild, and the old ones go.
+  The ZL6's own barometer stays `logger_pressure`
 - **Box stops.** Nothing copies to or from Box any more: the weekly job
   neither pulls nor pushes it, nor clears moved files there, and start.R and
   the launcher no longer check against it - which was most of the wait on

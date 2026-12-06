@@ -21,7 +21,7 @@ test_that("a co-located ZL6 splits by port: ATMOS to weather, TEROS to vwc with 
   a <- attributed(UVI)
   w <- unique(a$variable[a$station_id == "zzu_weather"])
   v <- unique(a$variable[a$station_id == "zzu_vwc1"])
-  expect_true(all(c("temp", "precip", "pressure") %in% w))
+  expect_true(all(c("temp", "precip", "air_pressure") %in% w))
   expect_false(any(grepl("^vwc", w)))
   expect_setequal(v, c("vwc_10cm", "vwc_20cm", "vwc_30cm", "vwc_50cm", "vwc_100cm"))
 })

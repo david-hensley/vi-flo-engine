@@ -29,8 +29,9 @@ clock.
   2. The weekly job to GitHub Actions, after Box stops, so the products are
      built by neither machine (see *The job to GitHub Actions*) - built
   3. Coordinates on every Product 2 row (see *Where each reading was taken*
-     below), and `pressure` renamed `air_pressure`, then one rebuild - the
-     cloud job's first real run - looked over with `browse_product()`
+     below), and `pressure` renamed `air_pressure` - built - then one
+     rebuild, the cloud job's first real run, looked over with
+     `browse_product()`
   4. Subscription expiry from ZentraCloud (see below) - built
   5. The metadata manager's wishlist and monthly review (see *Metadata
      manager*)
@@ -54,8 +55,9 @@ Not scheduled until they are needed: the Emlid Reach RS4, HYPROP and PARIO.
 **Where each reading was taken.** A station that moves keeps its name - fb1
 is a site, and the network's history runs through it - but a reading taken
 before a move and one taken after are from different places, and someone
-downloading by location needs to tell them apart. Every Product 2 row will
-carry `lat`, `lon` and `elev` from the deployment in place at that moment,
+downloading by location needs to tell them apart. *Built for v2.12*: every
+Product 2 row carries `lat`, `lon` and `elev` from the deployment in place at
+that moment,
 missing rows included, so a gap never reads as a move. A move is then visible
 in the data itself, with no second naming scheme to keep in step; a future
 downloader can offer a multi-location station's locations to choose from by

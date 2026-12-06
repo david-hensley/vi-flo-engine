@@ -924,7 +924,49 @@ assemble_p2 <- function(readings, tz = PROJECT_TZ) {
 
 #### Writing Product 2 ####
 
-P2_COLUMNS <- c("datetime", "value", "flag", "device_serial", "source_file", "conflict")
+P2_COLUMNS <- c("datetime", "value", "flag", "lat", "lon", "elev",
+                "device_serial", "source_file", "conflict")
+
+#' Where each row of a series was taken
+#'
+#' A station that moves keeps its name, so every row says where it was: the
+#' `lat`, `lon` and `elev` of the deployment in place at that moment, exactly
+#' as `device_metadata` records them - WGS 84 degrees, and meters. A reading
+#' takes its own device's deployment; a missing row the deployment in place at
+#' the station then, so a gap never reads as a move. A stretch with nothing
+#' installed has no coordinates, because nothing was there. A series kept per
+#' deployment - a water level logger's - takes only its own deployment's.
+#'
+#' @param series Data frame from p2_series()
+#' @param station,variable Character
+#' @param windows From deployment_windows()
+#' @param metadata Device metadata
+#' @return The series, with lat, lon and elev
+p2_coordinates <- function(series, station, variable, windows, metadata) {
+  w <- windows[windows$station_id %in% station, , drop = FALSE]
+  own <- w$unique_id[endsWith(variable, paste0("_", w$unique_id))]
+  if (length(own) > 0) w <- w[w$unique_id %in% own, , drop = FALSE]
+  t <- as.numeric(series$datetime)
+  starts <- as.numeric(w$starts)
+  ends <- ifelse(is.na(w$ends), Inf, as.numeric(w$ends))
+  dev <- series$device_serial
+  pick <- rep(NA_integer_, length(t))
+  # A row's own device in place then; any deployment in place then; and a
+  # reading the grid moved a few minutes past its deployment's edge, its own
+  for (pass in 1:3) {
+    for (j in seq_len(nrow(w))) {
+      inside <- t >= starts[j] & t < ends[j]
+      mine <- !is.na(dev) & dev == w$device_serial[j]
+      hit <- switch(pass, inside & mine, inside, mine)
+      pick[is.na(pick) & hit] <- j
+    }
+  }
+  m <- metadata[match(w$unique_id[pick], metadata$unique_id), , drop = FALSE]
+  series$lat <- m$lat
+  series$lon <- m$lon
+  series$elev <- m$elev
+  series
+}
 
 #' The commit products are built from - or why they cannot be built
 #'
@@ -1073,10 +1115,14 @@ write_p2_file <- function(series, path, tz = PROJECT_TZ) {
 #' @param tz Character. The project timezone
 #' @return Data frame, datetime as POSIXct in the project timezone
 read_p2_file <- function(path, tz = PROJECT_TZ) {
+  # Files built before v2.12 have no coordinates; each column is read as what
+  # it is, where it is there
+  classes <- c(datetime = "character", value = "numeric", flag = "character",
+               lat = "numeric", lon = "numeric", elev = "numeric",
+               device_serial = "character", source_file = "character", conflict = "logical")
+  header <- names(read.csv(path, nrows = 0, check.names = FALSE))
   x <- read.csv(path, stringsAsFactors = FALSE, na.strings = "",
-                colClasses = c(datetime = "character", value = "numeric",
-                               flag = "character", device_serial = "character",
-                               source_file = "character", conflict = "logical"))
+                colClasses = classes[names(classes) %in% header])
   x$datetime <- as.POSIXct(x$datetime, format = "%Y-%m-%d %H:%M:%S", tz = tz)
   x
 }
@@ -1309,6 +1355,7 @@ build_p2 <- function(stations = NULL, years = NULL, quiet = FALSE, print_report 
           s <- parts[[key]]$series
           variable <- strsplit(key, "|", fixed = TRUE)[[1]][2]
           path <- product_path(product, st, variable, yr, create = TRUE)
+          s <- p2_coordinates(s, st, variable, windows, metadata)
           write_p2_file(s, path)
           written <- c(written, path)
 

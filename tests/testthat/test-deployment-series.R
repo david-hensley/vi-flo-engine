@@ -54,7 +54,7 @@ test_that("one logger moved within a station is two series, one per deployment",
   # 21652379 moves to a new position at the station on 30 August: a new row
   set_meta(function(m) {
     p <- m[m$unique_id == "t-0007", ]
-    p$unique_id <- "t-0013"; p$deploy_datetime <- "2026-08-30 12:00:00"
+    p$unique_id <- "t-0013"; p$deploy_datetime <- "2026-08-30 12:00:00"; p$lat <- 17.75
     rbind(m, p)
   })
   build_p2("zzb_hydro", 2026, quiet = TRUE)
@@ -63,6 +63,22 @@ test_that("one logger moved within a station is two series, one per deployment",
   cut <- as.POSIXct("2026-08-30 12:00", tz = "America/Puerto_Rico")
   expect_true(max(before$datetime) < cut)
   expect_true(min(after$datetime) >= cut)
+  # Each says where it was: the move is in the data itself
+  m <- read.csv(file.path(wds("meta_internal"), "device_metadata.csv"), stringsAsFactors = FALSE)
+  expect_true(all(before$lat == m$lat[m$unique_id == "t-0007"]))
+  expect_true(all(after$lat == 17.75))
+})
+
+test_that("a missing row keeps the deployment in place; nothing installed, no coordinates", {
+  t0 <- as.POSIXct("2026-01-01 00:00", tz = "UTC")
+  windows <- data.frame(device_serial = c("a", "b"), station_id = "s1", unique_id = c("u1", "u2"),
+                        starts = t0 + c(0, 4 * 900), ends = t0 + c(2 * 900, NA))
+  metadata <- data.frame(unique_id = c("u1", "u2"), lat = c(17.1, 17.2), lon = c(-64.1, -64.2),
+                         elev = c(10, 20))
+  series <- data.frame(datetime = t0 + (0:5) * 900, device_serial = c("a", NA, NA, NA, "b", NA))
+  out <- p2_coordinates(series, "s1", "temp", windows, metadata)
+  expect_equal(out$lat, c(17.1, 17.1, NA, NA, 17.2, 17.2))
+  expect_equal(out$elev, c(10, 10, NA, NA, 20, 20))
 })
 
 test_that("a lone gauge is keyed by its deployment too", {

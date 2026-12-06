@@ -213,14 +213,19 @@ without saying so. Nothing coarser than 15 minutes is spread onto the quarter
 hours between.
 
 ```csv
-datetime,value,flag,device_serial,source_file,conflict
-2026-09-28 08:15:00,0.291,observed,z6-13368,z6-13368_..._raw.rds,FALSE
-2026-09-28 08:30:00,,missing,z6-13368,z6-13368_..._raw.rds,FALSE
-2026-09-28 08:45:00,,missing,,,FALSE
+datetime,value,flag,lat,lon,elev,device_serial,source_file,conflict
+2026-09-28 08:15:00,0.291,observed,17.7,-64.8,34,z6-13368,z6-13368_..._raw.rds,FALSE
+2026-09-28 08:30:00,,missing,17.7,-64.8,34,z6-13368,z6-13368_..._raw.rds,FALSE
+2026-09-28 08:45:00,,missing,17.7,-64.8,34,,,FALSE
 ```
 
 Times are plain local times in the project's zone, which the manifest
-records. A `missing` row with a device named is a moment the logger recorded
+records. `lat`, `lon` and `elev` say where each row was taken - the
+deployment in place at that moment, exactly as `device_metadata` records it,
+in WGS 84 degrees and meters. A station that moves keeps its name, so the
+move is in the data itself; a missing row keeps the location of the
+deployment in place then, so a gap never reads as a move, and a stretch with
+nothing installed has no coordinates. A `missing` row with a device named is a moment the logger recorded
 and the sensor gave nothing usable - a ZL6 error code, for one; with no device
 it is a moment nothing recorded at all.
 

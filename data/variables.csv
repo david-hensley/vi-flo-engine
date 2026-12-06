@@ -1,7 +1,7 @@
 source,sensor,measurement,keep,variable,unit,kind,depth,source_unit,note
 zentra,ATMOS 41,Air Temperature,TRUE,temp,degC,instantaneous,FALSE,,
 zentra,ATMOS 41,Relative Humidity,FALSE,,,,,,"Computed by ZENTRA from vapor pressure, and absent from the full-history exports. Derivable for the whole record from vapor_pressure and temp"
-zentra,ATMOS 41,Atmospheric Pressure,TRUE,pressure,kPa,instantaneous,FALSE,,The barometric source for level
+zentra,ATMOS 41,Atmospheric Pressure,TRUE,air_pressure,kPa,instantaneous,FALSE,,The barometric source for level
 zentra,ATMOS 41,Vapor Pressure,TRUE,vapor_pressure,kPa,instantaneous,FALSE,,
 zentra,ATMOS 41,Wind Speed,TRUE,wind_speed,m/s,instantaneous,FALSE,,Averaged by the sensor over its interval
 zentra,ATMOS 41,Gust Speed,TRUE,gust_speed,m/s,maximum,FALSE,,Highest over the interval
@@ -19,7 +19,7 @@ zentra,ATMOS 41,Hourly Reference ET,FALSE,,,,,,Computed by ZENTRA
 zentra,ATMOS 41,Daily Reference ET,FALSE,,,,,,Computed by ZENTRA
 zentra,ATMOS 41 G2,Air Temperature,TRUE,temp,degC,instantaneous,FALSE,,
 zentra,ATMOS 41 G2,Relative Humidity,FALSE,,,,,,"Computed by ZENTRA from vapor pressure, and absent from the full-history exports. Derivable for the whole record from vapor_pressure and temp"
-zentra,ATMOS 41 G2,Atmospheric Pressure,TRUE,pressure,kPa,instantaneous,FALSE,,The barometric source for level
+zentra,ATMOS 41 G2,Atmospheric Pressure,TRUE,air_pressure,kPa,instantaneous,FALSE,,The barometric source for level
 zentra,ATMOS 41 G2,Vapor Pressure,TRUE,vapor_pressure,kPa,instantaneous,FALSE,,
 zentra,ATMOS 41 G2,Wind Speed,TRUE,wind_speed,m/s,instantaneous,FALSE,,Averaged by the sensor over its interval
 zentra,ATMOS 41 G2,Gust Speed,TRUE,gust_speed,m/s,maximum,FALSE,,Highest over the interval
@@ -61,7 +61,7 @@ hobo,,Abs Pres,TRUE,abs_pressure,kPa,instantaneous,FALSE,,HOBO U20. Absolute pre
 hobo,,Temp,TRUE,water_temp,degC,instantaneous,FALSE,,HOBO U20
 hobolink,,water_pressure_kpa,TRUE,abs_pressure,kPa,instantaneous,FALSE,kPa,HOBOlink MX2001
 hobolink,,water_temp_c,TRUE,water_temp,degC,instantaneous,FALSE,degC,HOBOlink MX2001
-hobolink,,barometric_kpa,TRUE,pressure,kPa,instantaneous,FALSE,kPa,HOBOlink MX2001's own barometer at the gauge
+hobolink,,barometric_kpa,TRUE,air_pressure,kPa,instantaneous,FALSE,kPa,HOBOlink MX2001's own barometer at the gauge
 hobolink,,water_level_m,TRUE,hobolink_level,m,instantaneous,FALSE,m,HOBOlink's own computed level. Kept as a check on VI-FLO's level - never called level
 hobolink,,diff_pressure_kpa,FALSE,,,,,,Computed by HOBOlink: water minus barometric
 hobolink,,line_no,FALSE,,,,,,Row counter
