@@ -136,6 +136,15 @@ if (!running_from_release()) {
 }
 cat("Engine - release ", Sys.getenv(RELEASE_ENV), "\n\n", sep = "")
 
+# From here on, everything said is also written to the log the handover named,
+# so a run that stops can be reported with its last lines - see
+# run_job_from_release()
+job_started <- Sys.time()
+if (nzchar(Sys.getenv("VI_FLO_JOB_LOG"))) {
+  job_log <- file(Sys.getenv("VI_FLO_JOB_LOG"), open = "wt")
+  sink(job_log, split = TRUE)
+}
+
 #### 2. Pull the data ####
 cat("Box - pulling anything newer\n")
 pulled <- box_transfer("pull")
@@ -240,10 +249,16 @@ if (exists("data_sync")) {
 
 #### 6. What needs attention ####
 # The job has just asked the API about every device, so the answers are as
-# fresh as they will ever be. Cheap to say here rather than wait to be asked.
-if (exists("print_network_todo")) {
-  try(print_network_todo(quiet_if_clean = TRUE), silent = TRUE)
-}
+# fresh as they will ever be. Said here, and sent as the weekly email
+todo <- tryCatch(get_network_todo(), error = function(e) NULL)
+if (!is.null(todo)) try(print_network_todo(todo, quiet_if_clean = TRUE), silent = TRUE)
+
+cat("\nEmail\n")
+problems <- c(if (!p2_ok) "Product 2 was not brought up to date",
+              if (!pushed) "The data was fetched, but not pushed to Box")
+send_weekly_email(weekly_email_ran(todo, job_started, Sys.time(), downloaded = result, problems = problems))
+# Sent or not, this run has had its say: the handover does not send another
+if (nzchar(Sys.getenv("VI_FLO_JOB_MAILED"))) writeLines("", Sys.getenv("VI_FLO_JOB_MAILED"))
 
 cat("\n============================================\n")
 if (!p2_ok) cat("  Product 2 was NOT brought up to date - see above.\n")

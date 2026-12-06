@@ -35,7 +35,7 @@ clock.
   4. Subscription expiry from ZentraCloud (see below) - built
   5. The metadata manager's wishlist and monthly review (see *Metadata
      manager*)
-  6. Email before a logger fills its memory (see *Operations*)
+  6. The weekly email (see *Operations*) - built
   7. Whether the older rows use `removed` and `decommissioned` as now meant
   8. The *Smaller* items under *Engineering*
   9. Last, a review of the test suite and a bug review. Tests are added with
@@ -292,11 +292,22 @@ a judgement without fabricating history. Designed in September, never built.
 
 ## Operations
 
-### Email before a logger fills its memory
+### The weekly email
 
-The memory check computes the date. Sending a reminder was once blocked on
-GitHub Actions not being able to see the metadata; with the metadata in git,
-a job on Actions can read it.
+*Built for v2.12*, in place of a reminder before a logger's memory fills:
+every run of the weekly job sends the whole to-do list, or the error when it
+fails, from engine@vi-flo.org through Cloudflare. Sent every time, its
+absence says the job did not run.
+
+### The to-do list keeps growing
+
+Things it does not yet say, each to land as a line where its kind of work is:
+
+- **An ATMOS 41 more than 2° from level.** ZentraCloud flags it from the
+  sensor's X and Y tilt; the to-do should too, from the same readings in
+  Product 1 - once it is checked that they are there.
+- **Product 3's data-quality findings** - a sensor whose readings look wrong,
+  as a check on that sensor's integrity. Part of v3.
 
 ---
 

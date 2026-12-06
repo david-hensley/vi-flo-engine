@@ -432,6 +432,13 @@ Store this file in the VI-FLO Engine `/tools/` folder, then run the setup progra
 appears to regenerate the key, which invalidates it on every machine already
 using it. Copy `api_tokens.csv` between machines instead.
 
+Besides the ZentraCloud and Hugging Face keys, it holds what the weekly email
+needs: `CLOUDFLARE_EMAIL_TOKEN` (a Cloudflare account token allowed only to
+send email), `CLOUDFLARE_ACCOUNT_ID`, and `VI_FLO_EMAIL_TO` - the addresses
+it goes to, separated by semicolons. Each address must be a verified
+destination on the Cloudflare account; they are kept here rather than in the
+repository so they are never published.
+
 After changing a token, run `set_api_tokens.py`, then **close RStudio entirely**
 and reopen - a running session keeps the environment it started with, and
 Session > Restart R is not enough.
@@ -484,6 +491,11 @@ It runs the newest release of the engine from GitHub, pulls the metadata from
 GitHub and the data from Hugging Face (and Box, until it stops), fetches
 whatever ZentraCloud has that you do not, rebuilds and publishes Product 2,
 and pushes the result back.
+
+Every run ends in an email from engine@vi-flo.org: the outcome in its subject,
+the whole to-do list when it ran, the error and the log's last lines when it
+failed. It always comes, so a Monday without one is a Monday the job did not
+run. Replies to engine@vi-flo.org reach David.
 
 The same job runs weekly on whichever machine holds the scheduled task, and a
 logon or unlock after a missed Monday offers to run it. All three routes run

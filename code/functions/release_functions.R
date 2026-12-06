@@ -225,12 +225,14 @@ release_log_failure <- function(problem) {
 run_job_from_release <- function(script = file.path("code", "jobs", "download_job.R"),
                                  repo = Sys.getenv("VI_FLO_ENGINE_ROOT"), keep = FALSE,
                                  check_only = FALSE) {
+  started <- Sys.time()
   fail <- function(problem) {
     cat("X ", problem, "\n", sep = "")
     if (check_only) return(1L)
     cat("  Nothing was downloaded this week. ZentraCloud keeps 914 days, so the\n")
     cat("  next run catches up.\n\n")
     release_log_failure(problem)
+    if (exists("send_weekly_email")) send_weekly_email(weekly_email_failed(problem, started = started))
     1L
   }
 
@@ -282,9 +284,27 @@ run_job_from_release <- function(script = file.path("code", "jobs", "download_jo
   Sys.setenv(VI_FLO_ENGINE_ROOT = dest)
   do.call(Sys.setenv, stats::setNames(list(rel$tag), RELEASE_ENV))
 
+  # The job writes its output to a log as well as the screen, and leaves a
+  # mark once it has sent its own email. A job that stops before then is
+  # reported from here, with the log's last lines
+  log <- tempfile("vi-flo-job-", fileext = ".log"); mailed <- tempfile("vi-flo-mailed-")
+  old_mail <- Sys.getenv(c("VI_FLO_JOB_LOG", "VI_FLO_JOB_MAILED"), unset = NA)
+  on.exit({
+    for (n in names(old_mail)) if (is.na(old_mail[[n]])) Sys.unsetenv(n) else do.call(Sys.setenv, as.list(old_mail[n]))
+    unlink(c(log, mailed))
+  }, add = TRUE)
+  Sys.setenv(VI_FLO_JOB_LOG = log, VI_FLO_JOB_MAILED = mailed)
+
   rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
-  status <- system2(rscript, shQuote(job))
-  as.integer(status)
+  status <- as.integer(system2(rscript, shQuote(job)))
+  if (status != 0 && !file.exists(mailed) && exists("send_weekly_email")) {
+    lines <- if (file.exists(log)) readLines(log, warn = FALSE) else character(0)
+    said <- grep("^ *X ", lines, value = TRUE)
+    why <- if (length(said)) sub("^ *X ", "", said[length(said)])
+           else paste0("The job stopped before it finished (exit status ", status, ")")
+    send_weekly_email(weekly_email_failed(why, tail(lines, 15), started = started))
+  }
+  status
 }
 
 

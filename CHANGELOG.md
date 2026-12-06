@@ -20,6 +20,16 @@ All notable changes to the VI-FLO Engine project are documented here.
   Separate from any other backup, and stamped, so a restore lands at a known
   version. Once one exists, Box can stop
 
+- **The weekly email.** Every run of the weekly job ends in one email, from
+  engine@vi-flo.org through Cloudflare's Email Sending: the outcome in the
+  subject - ran, ran with problems, or failed - and the whole to-do list when
+  it ran, laid out by section with the clear ones collapsed; the error and the
+  log's last lines when it failed, including a release that could not be
+  copied or checked. It always comes, so a Monday without one is a Monday the
+  job did not run. The addresses are in `VI_FLO_EMAIL_TO` with the API tokens,
+  not in the repository; a problem sending is said in the job's output and
+  never fails the job. The to-do list's section names are now shared by the
+  console and the email
 - **Subscriptions on the to-do list.** A new desk section, *Subscriptions*,
   lists a current logger whose ZentraCloud subscription is inactive, at once,
   and one paid through the next 30 days that does not renew by itself. The

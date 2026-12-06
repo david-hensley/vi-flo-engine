@@ -17,14 +17,15 @@ Once per computer:
 3. **Run `setup_win.exe`** from this repository. It sets the environment
    variables (`VI_FLO_ENGINE_ROOT`, `VI_FLO_DATA_ROOT`) and writes this
    machine's `datamap_engine.csv`, which never travels between machines
-4. **Add the ZentraCloud key** with `tools/set_api_tokens.py`. It goes in
+4. **Add the API keys** with `tools/set_api_tokens.py`: ZentraCloud's, and
+   the weekly email's (see the README's *API tokens*). They go in
    `api_tokens.csv`, which git ignores - never commit it
 5. **Clone the metadata**, the private repository
    `vi-flo-engine-metadata`, into the data root as `metadata/internal/`,
    after pulling the rest of the data root from Box. From then on it syncs
    itself: on opening start.R or the launcher, on quitting the metadata
    manager, and in the weekly job
-6. **Install the R packages**: `zentraR`, `jsonlite`, `zip`, and for the tests
+6. **Install the R packages**: `zentraR`, `jsonlite`, `curl`, `zip`, and for the tests
    `testthat` and `withr`
 7. **Connect the data to Hugging Face**: install git-xet (`winget install
    git-xet`, then `git xet install` in a new PowerShell window); add

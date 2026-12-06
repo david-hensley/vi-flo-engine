@@ -568,6 +568,58 @@ TODO_DESK  <- c("unfinished", "status", "subscription", "ports", "metadata revie
                 "not in metadata", "snapshot")
 
 
+# Each section's heading, and what it says when it is clear - shared by the
+# console and the weekly email, so the two never name a section differently
+TODO_HEADINGS <- c(
+  "reporting"       = "NOT REPORTING",
+  "battery"         = "BATTERY  (as of the last download)",
+  "memory"          = "HYDRO LOGGER MEMORY",
+  "survey"          = "SURVEYS OUTSTANDING",
+  "known broken"    = "KNOWN BROKEN - NEEDS A VISIT",
+  "unfinished"      = "UNFINISHED OFFLOADS",
+  "status"          = "STATUS TO CHECK",
+  "subscription"    = "SUBSCRIPTIONS",
+  "ports"           = "PORTS NOT CONFIGURED",
+  "metadata review" = "METADATA REVIEW",
+  "validation"      = "VALIDATION",
+  "product 2"       = "PRODUCT 2",
+  "not in metadata" = "NOT IN METADATA",
+  "snapshot"        = "OFFLINE SNAPSHOT")
+
+# Every section prints, empty or not. A heading that disappears when there is
+# nothing under it leaves the reader to notice an absence, which nobody does;
+# a heading saying "nothing here" is read in a second and believed.
+TODO_CLEAR <- c(
+  "reporting"       = "all reporting devices have been heard from",
+  "battery"         = "no low batteries",
+  "memory"          = "no logger fills within 60 days",
+  "survey"          = "nothing waiting to be surveyed",
+  "known broken"    = "nothing known broken in the field",
+  "unfinished"      = "no offload waiting to be finished",
+  "status"          = "no status or setting to check",
+  "subscription"    = "no subscription lapses within 30 days",
+  "ports"           = "every device has its ports configured",
+  "metadata review" = "every record reviewed recently",
+  "validation"      = "metadata valid",
+  "product 2"       = "nothing waiting, and every file in the manifest",
+  "not in metadata" = "every logger has a metadata row",
+  "snapshot"        = "one made within the month, at the newest release")
+
+
+#' How a to-do row names its device
+#'
+#' @param rows Rows of get_network_todo() output
+#' @param i Integer. Which row
+#' @param meta Device metadata
+#' @return Character
+todo_device_label <- function(rows, i, meta) {
+  ty <- as.character(rows$type[i])
+  if (ty %in% c("product 2", "not in metadata")) return(rows$device[i])
+  if (is.na(rows$device[i])) return("")
+  device_display_name(rows$device[i], meta, station = rows$station[i])
+}
+
+
 #' Loggers recorded in known_unattributed.csv as wholly unattributed
 #'
 #' A row with no port and no dates covers the whole logger: one VI-FLO knows
@@ -593,40 +645,8 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
   if (is.null(status)) status <- get_network_todo()
   meta <- tryCatch(load_zentra_metadata(), error = function(e) NULL)
 
-  headings <- c(
-    "reporting"       = "NOT REPORTING",
-    "battery"         = "BATTERY  (as of the last download)",
-    "memory"          = "HYDRO LOGGER MEMORY",
-    "survey"          = "SURVEYS OUTSTANDING",
-    "known broken"    = "KNOWN BROKEN - NEEDS A VISIT",
-    "unfinished"      = "UNFINISHED OFFLOADS",
-    "status"          = "STATUS TO CHECK",
-    "subscription"    = "SUBSCRIPTIONS",
-    "ports"           = "PORTS NOT CONFIGURED",
-    "metadata review" = "METADATA REVIEW",
-    "validation"      = "VALIDATION",
-    "product 2"       = "PRODUCT 2",
-    "not in metadata" = "NOT IN METADATA",
-    "snapshot"        = "OFFLINE SNAPSHOT")
-
-  # Every section prints, empty or not. A heading that disappears when there is
-  # nothing under it leaves the reader to notice an absence, which nobody does;
-  # a heading saying "nothing here" is read in a second and believed.
-  clear <- c(
-    "reporting"       = "all reporting devices have been heard from",
-    "battery"         = "no low batteries",
-    "memory"          = "no logger fills within 60 days",
-    "survey"          = "nothing waiting to be surveyed",
-    "known broken"    = "nothing known broken in the field",
-    "unfinished"      = "no offload waiting to be finished",
-    "status"          = "no status or setting to check",
-    "subscription"    = "no subscription lapses within 30 days",
-    "ports"           = "every device has its ports configured",
-    "metadata review" = "every record reviewed recently",
-    "validation"      = "metadata valid",
-    "product 2"       = "nothing waiting, and every file in the manifest",
-    "not in metadata" = "every logger has a metadata row",
-    "snapshot"        = "one made within the month, at the newest release")
+  headings <- TODO_HEADINGS
+  clear <- TODO_CLEAR
 
   if (nrow(status) == 0 && quiet_if_clean) return(invisible(TRUE))
 
@@ -664,9 +684,7 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
           cat(" ", mark, " ", rows$issue[i], "\n", sep = "")
           next
         }
-        dev <- if (ty %in% c("product 2", "not in metadata")) rows$device[i]
-               else if (is.na(rows$device[i])) ""
-               else device_display_name(rows$device[i], meta, station = rows$station[i])
+        dev <- todo_device_label(rows, i, meta)
         if (nchar(dev) > 23) dev <- paste0(substr(dev, 1, 22), "\u2026")
         cat(" ", mark, " ", format(rows$station[i], width = 14),
             format(dev, width = 24), rows$issue[i], "\n", sep = "")
