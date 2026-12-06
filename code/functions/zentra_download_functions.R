@@ -502,7 +502,7 @@ zentra_log_run <- function(run_id, started, finished, seen, fetched, current,
     # Which computer ran it. One machine is meant to hold the scheduled job;
     # two hostnames alternating in this column is the quickest way to notice
     # that a task was installed somewhere and never removed.
-    machine            = unname(Sys.info()[["nodename"]]),
+    machine            = machine_name(),
     devices_seen       = seen,
     devices_fetched    = fetched,
     devices_up_to_date = current,

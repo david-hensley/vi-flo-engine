@@ -497,9 +497,11 @@ the whole to-do list when it ran, the error and the log's last lines when it
 failed. It always comes, so a Monday without one is a Monday the job did not
 run. Replies to engine@vi-flo.org reach David.
 
-The same job runs weekly on whichever machine holds the scheduled task, and a
-logon or unlock after a missed Monday offers to run it. All three routes run
-the newest **release**, not the newest commit: the release is copied from
+The same job runs every Monday morning on GitHub Actions, on GitHub's own
+servers, and whenever the **Run workflow** button on the repository's
+Actions page is pressed; `run_download.bat` runs it on a machine, and waits
+if GitHub's run is going. Every route runs the newest **release**, not the
+newest commit: the release is copied from
 GitHub into a temporary folder, checked, run, and deleted, so work committed
 to main changes nothing until a release is tagged - and tagging one is how
 Product 2 gets rebuilt on new code. See `tools/download/SCHEDULING.md`.
@@ -597,7 +599,8 @@ v2.12.
 │       └── inspect_functions.R      # Names for loggers; view_device() draws one's record
 │   └── jobs/
 │       └── download_job.R           # Pull, fetch, push - scheduled or on demand
-├── .github/workflows/tests.yml  # Runs the suite on every push
+├── .github/workflows/tests.yml       # Runs the suite on every push
+├── .github/workflows/weekly-job.yml  # The weekly job, on GitHub Actions
 ├── tests/
 │   ├── run_tests.R   # The suite
 │   └── testthat/     # Tests, helpers and fixtures
@@ -611,7 +614,8 @@ v2.12.
 │   ├── launcher/     # Double-click entry to the metadata manager
 │   ├── migrations/   # One-off schema and data migrations, with a README
 │   ├── backfill/     # One-time ZentraCloud export parser, kept for audit
-│   ├── download/     # Double-click launcher, logon prompt, scheduling notes
+│   ├── actions/      # Makes GitHub's runner a VI-FLO machine for the weekly job
+│   ├── download/     # run_download.bat, the job by hand; the weekly job's notes
 │   ├── sandbox.R     # Try metadata manager workflows on a copy of the tables
 │   ├── orphan_sweep.R  # Cleared retired product files from Box, until v2.12
 │   ├── sync_data.R   # The data and metadata sync, run by VI-FLO Tools

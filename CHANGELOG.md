@@ -6,6 +6,16 @@ All notable changes to the VI-FLO Engine project are documented here.
 ## [Unreleased]
 
 ### Added
+- **The weekly job runs on GitHub Actions.** Every Monday at 6:43 am Virgin
+  Islands time, and from the **Run workflow** button on the Actions page, on
+  GitHub's servers: no machine of ours needs to be on, and a power cut no
+  longer costs a Monday. `.github/workflows/weekly-job.yml` installs R and the
+  packages, `tools/actions/prepare_runner.R` makes a data root with the
+  metadata and the device data and products cloned fresh, and the job runs
+  from the newest release as it does on a machine. Its keys are repository
+  secrets - see `tools/download/SCHEDULING.md`. Never two runs at once, and
+  three hours at most. On GitHub's runner the machine is named "GitHub
+  Actions" in the logs, commits and the weekly email
 - **Offline snapshots.** `make_snapshot("E:/")` writes a copy of everything
   VI-FLO is to a drive kept unplugged the rest of the time:
   `VI-FLO snapshots/vi-flo_<release>_<date>/`, holding the data root as
@@ -32,7 +42,7 @@ All notable changes to the VI-FLO Engine project are documented here.
   both sides added rows since they last met, git now keeps both sides'
   instead of stopping. The rule is in the metadata repository's
   `.gitattributes`, brought up to date by each machine's next sync
-- **`tools/sync_data.R`**, which VI-FLO Tools 3.0.0 runs from its new "Data
+- **`tools/sync_data.R`**, which VI-FLO Tools 3.0 runs from its new "Data
   and metadata" tick box: the same sync as start.R, the metadata with GitHub
   and each dataset with Hugging Face, ending in one line the tool reads
 - **No two runs of the job at once.** Started on a machine, the job first
@@ -60,6 +70,13 @@ All notable changes to the VI-FLO Engine project are documented here.
   only at a visit. zentraR leaves these fields out, so they are
   asked of `GET /v5/devices` directly, through the same door the tests keep
   closed. When ZentraCloud cannot be reached the section says so
+
+### Removed
+- **The Windows scheduled tasks.** `tools/download/run_download_job.bat`,
+  which the weekly task started, and `check_download_due.ps1`, the logon
+  catch-up prompt, are gone: the job runs on GitHub Actions. Delete both
+  tasks from Task Scheduler on any machine that has them.
+  `run_download.bat` stays, as the job by hand
 
 ### Changed
 - **Box stops.** Nothing copies to or from Box any more: the weekly job

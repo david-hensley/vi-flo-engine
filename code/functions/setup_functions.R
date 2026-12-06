@@ -65,6 +65,17 @@ load_all_functions <- function(quiet = FALSE, each = FALSE) {
 }
 
 
+#' What this machine is called, in logs, commits and the weekly email
+#'
+#' Its own name, except on GitHub's runner, whose name changes every run and
+#' means nothing to anyone.
+#'
+#' @return Character
+machine_name <- function() {
+  if (identical(Sys.getenv("GITHUB_ACTIONS"), "true")) "GitHub Actions" else unname(Sys.info()[["nodename"]])
+}
+
+
 #' Hands the ZentraCloud key to zentraR
 #'
 #' Every function that reaches the API needs this done first, and doing it by

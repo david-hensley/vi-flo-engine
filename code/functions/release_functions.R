@@ -7,11 +7,11 @@
 # main all week and nothing is rebuilt until a release is tagged. Tagging is   #
 # the deliberate "rebuild now".                                                #
 #                                                                              #
-# The scheduled task still starts download_job.R from the engine folder - the  #
-# one where code is written and committed. That copy only hands over: it       #
-# fetches the release into a temporary folder, checks it, runs the job from    #
-# there, and deletes it. The engine folder is never switched to an old         #
-# release underneath anyone, and nothing about the scheduled task changed.     #
+# GitHub Actions, or run_download.bat on a machine, starts download_job.R from #
+# the engine folder - the one where code is written and committed. That copy   #
+# only hands over: it fetches the release into a temporary folder, checks it,  #
+# runs the job from there, and deletes it. The engine folder is never switched #
+# to an old release underneath anyone.                                         #
 #                                                                              #
 # Anything that stops the handover - GitHub out of reach, no release, a file   #
 # missing from the copy, metadata the release cannot read - is written to the  #
@@ -189,9 +189,8 @@ release_schema_problems <- function(dest, meta_dir = wds("meta_internal")) {
 
 #' Writes a run log row for a job that could not start
 #'
-#' The catch-up prompt counts only runs that succeeded, so a failed handover
-#' still prompts a download when a person is next at the keyboard; and the
-#' next session's report shows the row's message.
+#' The next session's report shows the row's message, and the weekly email
+#' says it at once.
 #'
 #' @param problem Character
 #' @return Invisible TRUE
@@ -202,7 +201,7 @@ release_log_failure <- function(problem) {
     run_id = format(now, "%Y%m%dT%H%M%S", tz = "UTC"),
     started_utc = stamp, finished_utc = stamp, job = "zentra_download",
     status = "failed", message = substr(paste("Not run:", problem), 1, 300),
-    machine = unname(Sys.info()[["nodename"]]), stringsAsFactors = FALSE)), silent = TRUE)
+    machine = machine_name(), stringsAsFactors = FALSE)), silent = TRUE)
   invisible(TRUE)
 }
 

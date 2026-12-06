@@ -181,8 +181,7 @@ todo_html <- function(todo, meta = tryCatch(load_zentra_metadata(), error = func
 
 #' Where the job ran, for the outcome box
 email_where <- function(release = Sys.getenv(RELEASE_ENV)) {
-  place <- if (identical(Sys.getenv("GITHUB_ACTIONS"), "true")) "On GitHub Actions"
-           else paste0("On ", Sys.info()[["nodename"]])
+  place <- paste0("On ", machine_name())
   paste0(place, if (nzchar(release)) paste0(", release ", release))
 }
 

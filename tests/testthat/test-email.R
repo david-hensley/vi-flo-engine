@@ -40,3 +40,9 @@ test_that("a run that failed: the error and the log's last lines, no to-do", {
   expect_match(m$html, "07:08 fetching")
   expect_false(grepl("Field", m$html))
 })
+
+test_that("on GitHub's runner the machine is named for what it is", {
+  withr::local_envvar(GITHUB_ACTIONS = "true")
+  expect_equal(machine_name(), "GitHub Actions")
+  expect_match(email_where(release = "v2.12.0"), "^On GitHub Actions, release v2.12.0$")
+})

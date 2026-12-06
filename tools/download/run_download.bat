@@ -1,36 +1,33 @@
 @echo off
 REM ===========================================================================
-REM  VI-FLO - download the latest data
+REM  VI-FLO - run the weekly job now, on this machine
 REM
-REM  Double-click this to pull from Box, fetch whatever ZentraCloud has that
-REM  you do not, and push it back.
+REM  Double-click this to run the weekly job here: pull the metadata and the
+REM  data, fetch whatever ZentraCloud has that you do not, bring Product 2 up
+REM  to date, publish it, and send the weekly email.
 REM
-REM  The same job the weekly scheduled task runs. Safe to run whenever you
-REM  want the current data - it only fetches what is missing.
-REM
-REM  DO NOT run it while you or anyone else is writing data on another
-REM  machine - metadata, an ingested file, a station photo. Box carries whole
-REM  files, so two machines writing the same file means one version is kept
-REM  and the other lost.
+REM  The same job GitHub Actions runs every Monday - for when GitHub's run
+REM  cannot, or you want it now. It waits rather than run alongside a run
+REM  going on GitHub. Safe to run whenever: it only fetches what is missing,
+REM  and git keeps whatever another machine changed meanwhile.
 REM ===========================================================================
 
 setlocal
 
 echo.
 echo  ==========================================
-echo    VI-FLO - download the latest data
+echo    VI-FLO - run the weekly job now
 echo  ==========================================
 echo.
 echo  This will:
 echo    1. Update the engine from GitHub
-echo    2. Pull anything newer from Box
+echo    2. Pull the metadata and the data
 echo    3. Fetch new readings from ZentraCloud
-echo    4. Push the result back to Box
+echo    4. Rebuild and publish Product 2
+echo    5. Send it all, and the weekly email
 echo.
-echo  Do NOT continue if you or anyone else is currently
-echo  writing data on this or another machine - metadata,
-echo  an ingested file, a station photo. This pushes the whole
-echo  data root, and Box keeps one version of a file.
+echo  It runs the newest release, and stops if the job is
+echo  already running on GitHub Actions.
 echo.
 
 set /p CONFIRM="  Continue? (Y/N): "

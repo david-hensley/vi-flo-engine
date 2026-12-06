@@ -1,0 +1,82 @@
+# The weekly job, on GitHub's servers: every Monday morning, and whenever the
+# "Run workflow" button on the Actions page is pressed.
+#
+# It makes this empty machine a VI-FLO machine for one run - R, the packages,
+# a data root with the metadata and the datasets the job uses - then runs the
+# same job a machine runs: code/jobs/download_job.R, from the newest release.
+# The job sends the weekly email itself. If this machine fails before the job
+# can, GitHub emails its own notice of the failed run.
+#
+# This file is configuration, not code: everything it runs is R.
+
+name: weekly job
+
+on:
+  schedule:
+    # Mondays 10:43 UTC - 6:43 am in the Virgin Islands. Off the hour, when
+    # GitHub's scheduler is busiest and runs late
+    - cron: "43 10 * * 1"
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: "Only check: set everything up and check the release, but download and publish nothing"
+        type: boolean
+        default: false
+
+# Never two at once: a run started while one is going waits for it
+concurrency:
+  group: weekly-job
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    # A full Product 2 rebuild is the longest a run should take
+    timeout-minutes: 180
+    env:
+      VI_FLO_ENGINE_ROOT: ${{ github.workspace }}
+      VI_FLO_DATA_ROOT: ${{ runner.temp }}/vi-flo-data
+      ZENTRACLOUD_V5_TOKEN: ${{ secrets.ZENTRACLOUD_V5_TOKEN }}
+      VI_FLO_HF_TOKEN: ${{ secrets.VI_FLO_HF_TOKEN }}
+      METADATA_TOKEN: ${{ secrets.METADATA_TOKEN }}
+      CLOUDFLARE_EMAIL_TOKEN: ${{ secrets.CLOUDFLARE_EMAIL_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VI_FLO_EMAIL_TO: ${{ secrets.VI_FLO_EMAIL_TO }}
+    steps:
+      - name: Get the engine
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0          # every tag, so the newest release can be found
+
+      - name: Install R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install the packages
+        run: |
+          Rscript -e 'install.packages(c("jsonlite", "curl", "zip", "remotes"))'
+          Rscript -e 'remotes::install_gitlab("meter-group-inc/pubpackages/zentraR", upgrade = "never")'
+
+      - name: Install git-xet, for Hugging Face
+        run: |
+          git lfs install
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/huggingface/xet-core/refs/heads/main/git_xet/install.sh | sh
+          git xet --version
+
+      - name: Name this machine in git
+        run: |
+          git config --global user.name "VI-FLO job on GitHub Actions"
+          git config --global user.email "engine@vi-flo.org"
+
+      - name: Make a data root
+        run: Rscript tools/actions/prepare_runner.R
+
+      - name: Run the weekly job
+        if: ${{ !inputs.check_only }}
+        run: Rscript code/jobs/download_job.R
+
+      - name: Only check the release, as asked
+        if: ${{ inputs.check_only }}
+        run: |
+          Rscript -e 'source("code/functions/setup_functions.R"); load_all_functions(quiet = TRUE); quit(status = run_job_from_release(check_only = TRUE))'

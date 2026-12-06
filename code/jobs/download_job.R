@@ -55,7 +55,7 @@ load_all_functions(quiet = TRUE)
 cat("\n============================================\n")
 cat("  VI-FLO download job\n")
 cat("  ", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "  on ",
-    Sys.info()[["nodename"]], "\n", sep = "")
+    machine_name(), "\n", sep = "")
 cat("============================================\n\n")
 
 #### 1. Which code ####
@@ -85,7 +85,7 @@ if (nzchar(Sys.getenv("VI_FLO_JOB_LOG"))) {
 #### 2. Pull the metadata and the data ####
 # The metadata, from GitHub once it is in git here. Before anything is
 # written, so the job's rows go on top of the other machine's
-job_node <- Sys.info()[["nodename"]]
+job_node <- machine_name()
 if (metadata_in_git()) {
   cat("Metadata - pulling from GitHub\n")
   tryCatch(metadata_sync(paste0("Changes found uncommitted when the download job started on ", job_node)),
@@ -107,8 +107,8 @@ if (exists("data_sync_all") && any(vapply(DATA_REPOS$key, function(k) metadata_i
 token <- Sys.getenv("ZENTRACLOUD_V5_TOKEN")
 if (!nzchar(token)) {
   cat("X ZENTRACLOUD_V5_TOKEN is not set in this environment.\n")
-  cat("  A scheduled task does not inherit an interactive session's\n")
-  cat("  variables - check it is set machine-wide, not just for your user.\n")
+  cat("  On GitHub Actions it is a repository secret; on a machine, set it with\n")
+  cat("  set_api_tokens.py and reopen R.\n")
   quit(status = 1)
 }
 

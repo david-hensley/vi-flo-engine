@@ -27,7 +27,7 @@ clock.
   1. An offline snapshot (see below) - built, the first made 5 December
      2026 - and then Box stops (see *What Box becomes*) - built
   2. The weekly job to GitHub Actions, after Box stops, so the products are
-     built by neither machine (see *The job to GitHub Actions*)
+     built by neither machine (see *The job to GitHub Actions*) - built
   3. Coordinates on every Product 2 row (see *Where each reading was taken*
      below), and `pressure` renamed `air_pressure`, then one rebuild - the
      cloud job's first real run - looked over with `browse_product()`
@@ -201,7 +201,7 @@ each a git clone of its folder on every machine, so moves and deletions
 travel too. Products are published only by the weekly job. `device-data/`
 kept its name: `archive/` was weighed and judged too vague.
 
-**The scheduled job to GitHub Actions.** *In v2.12* - see below.
+**The scheduled job to GitHub Actions.** *Done in v2.12* - see below.
 
 ### What Box becomes
 
@@ -214,18 +214,18 @@ Product 3's rebuilds.
 
 ### The job to GitHub Actions
 
-The last of the three moves, in v2.12 after Box stops: the weekly job runs on
-GitHub's servers, so the products on Hugging Face are built by neither
-machine, and a power cut or a machine left off no longer costs a Monday. All
-R; the workflow file is YAML. It installs R, takes the newest release, builds
-a data root from the metadata repository and the datasets it needs, and runs
-the job as it runs on a machine. The ZentraCloud key, a Hugging Face token and a
-token for the metadata repository are repository secrets - and the login of
-the email in *Operations*, once there is one. To settle in its design: the free minutes for a private
-repository, against a full rebuild's length; fetching the device data each
-week, or caching it; and where the job's own log goes, now that no machine
-keeps it. HOBO offloads, metadata work and snapshots stay on the machines,
-and `run_download.bat` stays as the job by hand.
+*Built for v2.12*: the weekly job runs on GitHub's servers every Monday, and
+from the Actions page's **Run workflow** button, so the products on Hugging
+Face are built by neither machine, and a power cut or a machine left off no
+longer costs a Monday. `.github/workflows/weekly-job.yml` makes the runner a
+VI-FLO machine for one run - R, the packages, a data root with the metadata
+and the device data and products cloned fresh - and runs the job as a
+machine does. The repository is public, so its minutes cost nothing; the
+whole log stays on the Actions page for 90 days, its end in the weekly email.
+To watch: how long a run takes, against the three-hour limit, and whether
+cloning the device data each week is worth caching. HOBO offloads, metadata
+work and snapshots stay on the machines, and `run_download.bat` stays as the
+job by hand.
 
 ### Still to decide
 
