@@ -83,3 +83,7 @@ jobs:
         if: ${{ inputs.check_only }}
         run: |
           Rscript -e 'source("code/functions/setup_functions.R"); load_all_functions(quiet = TRUE); quit(status = run_job_from_release(check_only = TRUE))'
+
+      - name: Check this machine may write to Hugging Face
+        if: ${{ inputs.check_only }}
+        run: Rscript tools/actions/check_hf_write.R
