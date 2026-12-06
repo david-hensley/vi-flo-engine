@@ -193,6 +193,25 @@ commit_metadata <- function(message, repo = metadata_repo(), git = meta_git) {
 }
 
 
+#' What git said when a push failed, without its progress meters
+#'
+#' A push's output is mostly progress lines redrawn in place - "Uploading LFS
+#' objects: 0% (0/11)" - with the reason somewhere among them. Each redraw is
+#' split onto its own line and the meters dropped, so the reason is what shows.
+#'
+#' @param out Character. git's output
+#' @return Character. At most its last 15 lines that say something
+push_error_lines <- function(out) {
+  lines <- trimws(unlist(strsplit(as.character(out), "[\r\n]+")))
+  lines <- lines[nzchar(lines)]
+  meter <- grepl("^(Uploading|Downloading|Counting|Compressing|Writing|Enumerating|Delta|Total)\\b.*(\\d+%|done\\.?\\s*$)",
+                 lines) & !grepl("error|fatal|denied|refused|forbidden|unauthori", lines, ignore.case = TRUE)
+  lines <- lines[!meter]
+  if (!length(lines)) return("(git gave no reason)")
+  tail(unique(lines), 15)
+}
+
+
 #' Commits, pulls the other machine's work, and pushes
 #'
 #' In that order. Committing first means the pull never has to set anything
@@ -298,8 +317,9 @@ metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE, git = 
     pushed <- git(c("push", "--quiet", "origin", "HEAD:main"), repo, timeout = push_timeout)
     if (!pushed$ok) {
       res$status <- "unpushed"
-      res$detail <- pushed$out
-      say("could not push - ", paste(tail(pushed$out, 2), collapse = " "))
+      res$detail <- push_error_lines(pushed$out)
+      say("could not push - git said:")
+      cat(paste0("    ", res$detail), sep = "\n")
       return(invisible(res))
     }
     say("sent ", res$pushed, " commit", if (res$pushed != 1) "s", " to ", host)

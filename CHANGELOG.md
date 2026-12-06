@@ -3,6 +3,39 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ---
 
+## [v2.12.1] - 2026-12-06
+
+### Fixed
+- **Nothing could be sent to Hugging Face from GitHub's runner.** git-xet,
+  which uploads the files, asks git for a login with `git credential fill`;
+  the sync gave git the token only as a header, which git-xet does not read,
+  so on a machine with no stored login every upload failed with "could not
+  read Username". `data_git()` now also gives git a credential helper for
+  huggingface.co alone, answering from `VI_FLO_HF_TOKEN` - nothing written to
+  disk, the token on no command line, any login stored on the machine left
+  unused and unchanged
+- **The weekly job sent its log before its readings.** The first run on
+  GitHub Actions committed the download log, sent it to GitHub, and only then
+  tried to send the readings to Hugging Face - which failed, leaving 11 log
+  rows naming files that existed nowhere once the runner was thrown away.
+  The readings now go first, and when they cannot be sent the metadata and
+  Product 2 are committed but held back, so nothing published names a
+  reading Hugging Face does not have. ZentraCloud still has the readings,
+  and the next run fetches them again.
+  `tools/migrations/repair_unsent_downloads_v2.12.R` removes the 11 rows
+- **A refused push said only git's last line.** That line was a progress
+  meter, "Uploading LFS objects: 0% (0/11)", with the reason above it. The
+  job's log now shows what git said, meters left out, and the weekly email
+  gives the reason beside the problem
+
+### Added
+- **A write check on GitHub's runner.** Ticking *Only check* also asks
+  Hugging Face what the runner's token may do with each dataset, and shows
+  how git-lfs is set up there. It sends nothing, and never prints the token
+  or anything made from it
+
+---
+
 ## [v2.12.0] - 2026-12-06
 
 ### Added

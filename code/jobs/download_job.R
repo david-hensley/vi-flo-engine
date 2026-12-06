@@ -134,20 +134,26 @@ if (is.null(result)) quit(status = 1)
 # push: the downloaded data still has to be sent. The release copy is a
 # clean checkout, so build_p2() can name the commit - and the release - that
 # built each file.
+# The readings go first. The download log names their files, so it is sent
+# only once they are: a log row on GitHub for a file Hugging Face never got
+# names something nowhere - and on GitHub's runner, which is thrown away after
+# the run, the file itself is gone. When the readings cannot be sent, the
+# metadata and Product 2 are committed here but not sent; ZentraCloud still
+# has the readings, and the next run fetches them again.
+#
 # Committed before Product 2 is built, so each file can name the metadata
 # commit it was built from
-if (metadata_in_git()) {
-  tryCatch(metadata_sync(paste0("Download job on ", job_node, ": ",
-                                if (is.data.frame(result)) sum(result$rows > 0) else 0,
-                                " device(s) with new readings"),
-                         quiet = TRUE),
-           error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
-}
+fetched_msg <- paste0("Download job on ", job_node, ": ",
+                      if (is.data.frame(result)) sum(result$rows > 0) else 0,
+                      " device(s) with new readings")
 sent <- list()
 if (exists("data_sync")) {
-  sent$device <- data_sync("device-data", paste0("Download job on ", job_node, ": ",
-                                                 if (is.data.frame(result)) sum(result$rows > 0) else 0,
-                                                 " device(s) with new readings"), quiet = TRUE)
+  sent$device <- data_sync("device-data", fetched_msg, quiet = TRUE)
+}
+readings_sent <- is.null(sent$device) || sent$device$status %in% c("ok", "not_in_git")
+if (metadata_in_git()) {
+  tryCatch(if (readings_sent) metadata_sync(fetched_msg, quiet = TRUE) else commit_metadata(fetched_msg),
+           error = function(e) cat("  ! ", conditionMessage(e), "\n", sep = ""))
 }
 
 cat("\nProduct 2 - rebuilding what is out of date\n")
@@ -162,13 +168,23 @@ p2_ok <- tryCatch({
 #### 5. Push ####
 # Anything the build wrote to the metadata, and the run's own log row
 cat("\nSending\n")
+held <- list(status = "held back, as the new readings were not sent")
 if (metadata_in_git()) {
-  sent$metadata <- tryCatch(metadata_sync(paste0("Download job on ", job_node, ": after Product 2"), quiet = TRUE),
-                            error = function(e) list(status = "failed", detail = conditionMessage(e)))
+  after_msg <- paste0("Download job on ", job_node, ": after Product 2")
+  sent$metadata <- if (readings_sent) {
+    tryCatch(metadata_sync(after_msg, quiet = TRUE),
+             error = function(e) list(status = "failed", detail = conditionMessage(e)))
+  } else {
+    try(commit_metadata(after_msg), silent = TRUE)
+    held
+  }
 }
-# Product 2 as this release built it - published only here
+# Product 2 as this release built it - published only here, and only on
+# readings that are themselves published
 if (exists("data_sync")) {
-  sent$products <- data_sync("products", paste0("Product 2 built by ", build_release(), " on ", job_node), quiet = TRUE)
+  sent$products <- if (readings_sent) {
+    data_sync("products", paste0("Product 2 built by ", build_release(), " on ", job_node), quiet = TRUE)
+  } else held
 }
 not_sent <- names(sent)[!vapply(sent, function(r) identical(r$status, "ok") ||
                                   identical(r$status, "not_in_git"), logical(1))]
@@ -183,8 +199,11 @@ if (!is.null(todo)) try(print_network_todo(todo, quiet_if_clean = TRUE), silent 
 
 cat("\nEmail\n")
 problems <- c(if (!p2_ok) "Product 2 was not brought up to date",
-              vapply(not_sent, function(k) paste0("Could not send ", what[[k]], " - ",
-                                                  sent[[k]]$status), character(1)))
+              vapply(not_sent, function(k) {
+                why <- tail(sent[[k]]$detail, 1)
+                paste0("Could not send ", what[[k]], " - ", sent[[k]]$status,
+                       if (length(why) && nzchar(why)) paste0(": ", why))
+              }, character(1)))
 send_weekly_email(weekly_email_ran(todo, job_started, Sys.time(), downloaded = result, problems = problems))
 # Sent or not, this run has had its say: the handover does not send another
 if (nzchar(Sys.getenv("VI_FLO_JOB_MAILED"))) writeLines("", Sys.getenv("VI_FLO_JOB_MAILED"))
@@ -194,8 +213,14 @@ if (!p2_ok) cat("  Product 2 was NOT brought up to date - see above.\n")
 if (pushed) {
   cat("  Done.\n")
 } else {
-  cat("  Data fetched, but NOT sent to Hugging Face.\n")
-  cat("  This machine holds readings no other copy has - they go with its next sync.\n")
+  cat("  Data fetched, but NOT sent to Hugging Face - nor the metadata or\n")
+  cat("  Product 2, which would name readings Hugging Face does not have.\n")
+  if (identical(Sys.getenv("GITHUB_ACTIONS"), "true")) {
+    cat("  This runner is thrown away; ZentraCloud still has the readings, and the\n")
+    cat("  next run fetches them again.\n")
+  } else {
+    cat("  This machine holds them; they go with its next sync.\n")
+  }
 }
 cat("============================================\n\n")
 

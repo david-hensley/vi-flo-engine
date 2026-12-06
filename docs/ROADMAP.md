@@ -21,8 +21,10 @@ clock.
   four datasets, synced like the metadata, products published only by the
   weekly job, Product 1 in a folder per device; no more table backups; the
   rule for a migration that reshapes a table
-- **v2.12.0** - current, released 2026-12-06, the last v2 release:
-  cleaning up after ourselves before v3. Nothing on it was dropped
+- **v2.12.0** - released 2026-12-06, the last v2 release: cleaning up
+  after ourselves before v3. Nothing on it was dropped. **v2.12.1**, current,
+  the same evening: the first run on GitHub Actions could not upload to
+  Hugging Face, and sent its log without its readings
   1. An offline snapshot (see below) - built, the first made 5 December
      2026 - and then Box stops (see *What Box becomes*) - built
   2. The weekly job to GitHub Actions, after Box stops, so the products are

@@ -84,11 +84,37 @@ data_repo_url <- function(key) {
 data_repo_label <- function(key) DATA_REPOS$label[DATA_REPOS$key == key]
 
 
+# A credential helper that answers git with the token from the environment:
+# nothing on disk, and the token never on a command line
+DATA_GIT_CREDENTIAL_HELPER <- "!f() { echo username=vi-flo; echo password=$VI_FLO_HF_TOKEN; }; f"
+
+#' How git signs in to Hugging Face, as -c arguments
+#'
+#' Two ways at once, because git and git-xet ask differently. git and git-lfs
+#' send the header. git-xet, which uploads the files, asks git for a login
+#' with `git credential fill` - and finds none on a machine with no stored
+#' login, such as GitHub's runner, where every upload failed with "could not
+#' read Username". So a credential helper for huggingface.co alone answers it
+#' from VI_FLO_HF_TOKEN. Any other helper is set aside first, so a login
+#' stored on the machine is never used or changed.
+#'
+#' @param token Character. VI_FLO_HF_TOKEN
+#' @return Character vector of arguments for git
+data_git_auth <- function(token = Sys.getenv("VI_FLO_HF_TOKEN")) {
+  auth <- c("-c", "credential.helper=")
+  if (!nzchar(token)) return(auth)
+  basic <- jsonlite::base64_enc(charToRaw(paste0("vi-flo:", token)))
+  c(auth,
+    "-c", shQuote(paste0("credential.https://huggingface.co.helper=", DATA_GIT_CREDENTIAL_HELPER)),
+    "-c", shQuote(paste0("http.https://huggingface.co/.extraHeader=", "Authorization: Basic ", basic)))
+}
+
 #' Runs git in a dataset's folder, signed in to Hugging Face
 #'
 #' As meta_git(), with the token: given as a password, for huggingface.co
-#' alone, and never written into the repository's settings. The sign-in
-#' window is shut, so a refusal comes back as text.
+#' alone, and never written into the repository's settings - see
+#' data_git_auth(). The sign-in window is shut, so a refusal comes back as
+#' text.
 #'
 #' @param args Character vector of arguments
 #' @param repo Character. The folder
@@ -96,13 +122,8 @@ data_repo_label <- function(key) DATA_REPOS$label[DATA_REPOS$key == key]
 #' @return List: ok, out - the token masked
 data_git <- function(args, repo, timeout = 600) {
   token <- Sys.getenv("VI_FLO_HF_TOKEN")
-  auth <- c("-c", "credential.helper=")
-  basic <- NULL
-  if (nzchar(token)) {
-    basic <- jsonlite::base64_enc(charToRaw(paste0("vi-flo:", token)))
-    auth <- c(auth, "-c", shQuote(paste0("http.https://huggingface.co/.extraHeader=",
-                                         "Authorization: Basic ", basic)))
-  }
+  auth <- data_git_auth(token)
+  basic <- if (nzchar(token)) jsonlite::base64_enc(charToRaw(paste0("vi-flo:", token))) else NULL
   old <- Sys.getenv(c("GIT_TERMINAL_PROMPT", "GCM_INTERACTIVE"), unset = NA)
   Sys.setenv(GIT_TERMINAL_PROMPT = "0", GCM_INTERACTIVE = "never")
   on.exit({

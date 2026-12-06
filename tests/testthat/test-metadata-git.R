@@ -176,3 +176,28 @@ test_that("the commit id says when the tables differ from it", {
   append_line(m$laptop, "maintenance_log.csv", "x")
   expect_equal(metadata_commit_id(m$laptop), paste0(id, "-dirty"))
 })
+
+test_that("a refused push is said with git's reason, not its progress meters", {
+  m <- local_two_machines()
+  capture.output(metadata_adopt(url = m$remote, repo = m$laptop, dry_run = FALSE))
+  # The remote refuses every push from now on, as a server would
+  hook <- file.path(m$remote, "hooks", "pre-receive")
+  writeLines(c("#!/bin/sh", "echo 'refused: no write access' >&2", "exit 1"), hook)
+  Sys.chmod(hook, "755")
+  skip_if(.Platform$OS.type == "windows", "the refusing hook is a shell script")
+  append_line(m$laptop, "maintenance_log.csv", "laptop-visit")
+  out <- capture.output(s <- metadata_sync("A visit", m$laptop))
+  expect_equal(s$status, "unpushed")
+  expect_true(any(grepl("refused: no write access", s$detail)))
+  expect_true(any(grepl("refused: no write access", out)))
+})
+
+test_that("a push's progress meters are dropped and its reason kept", {
+  out <- c("Uploading LFS objects:   0% (0/11), 0 B | 0 B/s\rUploading LFS objects:   0% (0/11), 0 B | 0 B/s, done.",
+           "batch response: Authorization error.",
+           "error: failed to push some refs to 'https://huggingface.co/datasets/VI-FLO/vi-flo-engine-device-data'")
+  expect_equal(push_error_lines(out),
+               c("batch response: Authorization error.",
+                 "error: failed to push some refs to 'https://huggingface.co/datasets/VI-FLO/vi-flo-engine-device-data'"))
+  expect_equal(push_error_lines(character(0)), "(git gave no reason)")
+})

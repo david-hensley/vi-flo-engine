@@ -175,3 +175,38 @@ test_that("VI-FLO Tools' sync script reports in one line it can read", {
                  stdout = TRUE, stderr = TRUE)
   expect_equal(tail(out, 1), "SYNC: ok")                # nothing in git here: nothing to sync
 })
+
+test_that("the job sends the readings before the log that names them, and holds the rest back if it cannot", {
+  job <- readLines(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "code", "jobs", "download_job.R"))
+  code <- sub("#.*$", "", job)
+  first_device <- grep('data_sync\\("device-data"', code)[1]
+  meta_syncs <- grep("metadata_sync\\(", code)
+  # The first after the readings is the job's; any before is the opening pull
+  pull_end <- grep("#### 3. Download ####", job)
+  expect_true(all(meta_syncs[meta_syncs > pull_end] > first_device))
+  # Each send after the readings is guarded on them having gone
+  for (i in meta_syncs[meta_syncs > pull_end]) {
+    expect_true(any(grepl("readings_sent", code[(i - 3):i])))
+  }
+  products <- grep('data_sync\\("products"', code)
+  expect_true(any(grepl("readings_sent", code[(products - 3):products])))
+})
+
+test_that("git asked for a Hugging Face login gets the token, and nothing else is asked", {
+  skip_if(Sys.which("git") == "", "git is not installed")
+  withr::local_envvar(VI_FLO_HF_TOKEN = "hf_testtoken123", GIT_TERMINAL_PROMPT = "0")
+  ask <- function(host) {
+    q <- withr::local_tempfile()
+    writeLines(c("protocol=https", paste0("host=", host), ""), q)
+    suppressWarnings(system2("git", c(data_git_auth(), "credential", "fill"),
+                             stdin = q, stdout = TRUE, stderr = TRUE))
+  }
+  hf <- ask("huggingface.co")
+  expect_true("password=hf_testtoken123" %in% hf)
+  expect_true("username=vi-flo" %in% hf)
+  # Kept to huggingface.co: the helper is set for that address alone
+  expect_true(any(grepl("credential.https://huggingface.co.helper=", data_git_auth(), fixed = TRUE)))
+  expect_false(any(grepl("^'?\"?credential\\.helper=.+", data_git_auth())))
+  # The token is never on the command line
+  expect_false(any(grepl("hf_testtoken123", data_git_auth("hf_testtoken123"), fixed = TRUE)))
+})
