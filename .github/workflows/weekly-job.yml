@@ -35,7 +35,6 @@ jobs:
     timeout-minutes: 180
     env:
       VI_FLO_ENGINE_ROOT: ${{ github.workspace }}
-      VI_FLO_DATA_ROOT: ${{ runner.temp }}/vi-flo-data
       ZENTRACLOUD_V5_TOKEN: ${{ secrets.ZENTRACLOUD_V5_TOKEN }}
       VI_FLO_HF_TOKEN: ${{ secrets.VI_FLO_HF_TOKEN }}
       METADATA_TOKEN: ${{ secrets.METADATA_TOKEN }}
@@ -43,6 +42,10 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       VI_FLO_EMAIL_TO: ${{ secrets.VI_FLO_EMAIL_TO }}
     steps:
+      # The runner's own temporary folder is known only once it is running
+      - name: Place the data root
+        run: echo "VI_FLO_DATA_ROOT=$RUNNER_TEMP/vi-flo-data" >> "$GITHUB_ENV"
+
       - name: Get the engine
         uses: actions/checkout@v5
         with:
