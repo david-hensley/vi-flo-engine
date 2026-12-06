@@ -113,3 +113,52 @@ test_that("the newest release this engine folder knows is found with its date", 
     })
   }
 })
+
+test_that("subscriptions and settings: inactive at once, lapsing a month ahead, intervals and waiting changes", {
+  local_test_root()
+  epoch <- function(days) as.numeric(as.POSIXct(Sys.Date() + days)) + 43200
+  details <- parse_device_details(list(
+    list(device_id = "z6-90001",                         # lapses in 20 days, will not renew
+         subscription = list(status = "active", expiration_date = epoch(20), auto_renew = FALSE),
+         settings = list(logging_interval = 5), pending = NULL,
+         connectivity = list(pending_host_server = NULL, config_blockers = list())),
+    list(device_id = "z6-13368",                         # inactive, a change blocked by it
+         subscription = list(status = "inactive", expiration_date = epoch(-3), auto_renew = FALSE),
+         settings = list(logging_interval = 15), pending = list(logging_interval = 5),
+         connectivity = list(pending_host_server = NULL, config_blockers = list("no_subscription"))),
+    list(device_id = "z6-38175",                         # renews by itself: nothing
+         subscription = list(status = "active", expiration_date = epoch(10), auto_renew = TRUE),
+         settings = list(logging_interval = 15), pending = NULL,
+         connectivity = list(pending_host_server = "in.zentracloud.io", config_blockers = list()))))
+  todo <- get_network_todo(devices = quiet_devices(), details = details)
+  subs <- todo[todo$type == "subscription", ]
+  expect_equal(subs$severity[subs$station == "zzu_weather"], factor("high", levels(subs$severity)))
+  expect_match(subs$issue[subs$station == "uvi_weather"], "paid through .*does not renew")
+  expect_equal(nrow(subs), 2)
+  st <- todo$issue[todo$type == "status"]
+  expect_true(any(grepl("logs every 5 minutes on ZentraCloud; interval_min says 15", st)))
+  expect_true(any(grepl("logging interval 15 to 5 minutes - blocked: no subscription", st)))
+  expect_true(any(grepl("a move to in.zentracloud.io", st)))
+})
+
+test_that("ZentraCloud out of reach is said under subscriptions, not read as all well", {
+  local_test_root()
+  todo <- get_network_todo(devices = quiet_devices())
+  expect_match(todo$issue[todo$type == "subscription"], "subscriptions and settings were NOT checked")
+})
+
+test_that("a defunct logger is under known broken only; a local one keeps its subscription, not its waiting changes", {
+  local_test_root()
+  set_status("t-0011", "defunct")                                  # zzv_vwc1
+  set_status("t-0009", "local"); set_status("t-0010", "local")     # zzu
+  lapsed <- function(sn) list(device_id = sn, subscription = list(status = "inactive"),
+                              settings = list(logging_interval = 15), pending = list(name = "x"),
+                              connectivity = list(config_blockers = list("no_subscription")))
+  todo <- get_network_todo(devices = quiet_devices(),
+                           details = parse_device_details(list(lapsed("z6-38175"), lapsed("z6-13368"))))
+  expect_equal(as.character(todo$type[todo$station == "zzv_vwc1"]), "known broken")
+  zzu <- todo[todo$station == "zzu_weather", ]
+  expect_true("subscription" %in% zzu$type)
+  expect_false(any(grepl("waiting", zzu$issue)))
+})
+

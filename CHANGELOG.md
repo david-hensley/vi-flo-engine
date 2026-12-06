@@ -20,6 +20,19 @@ All notable changes to the VI-FLO Engine project are documented here.
   Separate from any other backup, and stamped, so a restore lands at a known
   version. Once one exists, Box can stop
 
+- **Subscriptions on the to-do list.** A new desk section, *Subscriptions*,
+  lists a current logger whose ZentraCloud subscription is inactive, at once,
+  and one paid through the next 30 days that does not renew by itself. The
+  same call brings each logger's settings, and *Status to check* now also
+  lists a logging interval that differs from the metadata's `interval_min`,
+  and a change the logger has yet to confirm - with what blocks it, such as
+  an inactive subscription. A defunct logger is left out of both, being
+  under *Known broken* already; a local one keeps its subscription line - a
+  phone upload needs one - but not its waiting changes, which it confirms
+  only at a visit. zentraR leaves these fields out, so they are
+  asked of `GET /v5/devices` directly, through the same door the tests keep
+  closed. When ZentraCloud cannot be reached the section says so
+
 ### Changed
 - **start.R and the launcher no longer check against Box on a machine wholly
   in git.** Once a machine's metadata and all four datasets are in git, they

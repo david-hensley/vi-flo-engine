@@ -57,6 +57,80 @@ zc_call <- function(fn, ...) {
   getExportedValue("zentraR", fn)(...)
 }
 
+#' A request zentraR does not make, through the same door
+#'
+#' zentraR lists devices without their subscription or settings, so those come
+#' from GET /v5/devices directly. Closed by viflo.offline like zc_call(), and
+#' with the same key.
+#'
+#' @param path Character. After /v5/, e.g. "devices"
+#' @param query Named list of query parameters
+#' @return The parsed JSON, as lists
+zc_api <- function(path, query = list()) {
+  if (isTRUE(getOption("viflo.offline"))) {
+    stop("ZentraCloud is off limits here (viflo.offline)", call. = FALSE)
+  }
+  token <- Sys.getenv("ZENTRACLOUD_V5_TOKEN")
+  if (!nzchar(token)) stop("ZENTRACLOUD_V5_TOKEN is not set", call. = FALSE)
+  url <- paste0("https://api.zentracloud.io/v5/", path,
+                if (length(query)) paste0("?", paste(names(query), unlist(query), sep = "=", collapse = "&")))
+  h <- curl::new_handle(timeout = 60)
+  curl::handle_setheaders(h, "X-API-Key" = token, "Accept" = "application/json")
+  r <- curl::curl_fetch_memory(url, handle = h)
+  body <- rawToChar(r$content); Encoding(body) <- "UTF-8"
+  if (r$status_code != 200) stop("ZentraCloud answered ", r$status_code, ": ", substr(body, 1, 120), call. = FALSE)
+  jsonlite::fromJSON(body, simplifyVector = FALSE)
+}
+
+
+#' Every logger's subscription and settings, as ZentraCloud reports them
+#'
+#' @return Data frame from parse_device_details()
+zc_device_details <- function() {
+  found <- list(); page <- 1; pages <- 1
+  while (page <= pages) {
+    res <- zc_api("devices", list(expand = "subscription,settings,pending,connectivity",
+                                  limit = 100, page_num = page))
+    pages <- if (is.null(res$pagination$total_pages)) 1 else res$pagination$total_pages
+    found <- c(found, res$devices)
+    page <- page + 1
+  }
+  parse_device_details(found)
+}
+
+
+#' Flattens GET /v5/devices entries into one row per logger
+#'
+#' @param devices List of device entries, as the API returns them
+#' @return Data frame: device_serial, sub_status, paid_through (Date, local),
+#'   auto_renew, interval_min, pending_interval, pending_other (the other
+#'   settings waiting for the logger, comma-separated, "" for none),
+#'   host_pending (a new server it has yet to move to, NA for none), blockers
+#'   (what stops a change, comma-separated)
+parse_device_details <- function(devices) {
+  or <- function(x, y) if (is.null(x)) y else x
+  rows <- lapply(devices, function(d) {
+    sub <- or(d$subscription, list()); set <- or(d$settings, list())
+    pend <- or(d$pending, list()); con <- or(d$connectivity, list())
+    other <- setdiff(names(Filter(Negate(is.null), pend)), "logging_interval")
+    data.frame(
+      device_serial    = d$device_id,
+      sub_status       = or(sub$status, NA_character_),
+      paid_through     = if (is.null(sub$expiration_date)) as.Date(NA) else
+        as.Date(as.POSIXct(sub$expiration_date, origin = "1970-01-01", tz = "UTC"), tz = PROJECT_TZ),
+      auto_renew       = or(sub$auto_renew, NA),
+      interval_min     = as.integer(or(set$logging_interval, NA)),
+      pending_interval = as.integer(or(pend$logging_interval, NA)),
+      pending_other    = paste(gsub("_", " ", other), collapse = ", "),
+      host_pending     = or(con$pending_host_server, NA_character_),
+      blockers         = paste(unlist(con$config_blockers), collapse = ", "),
+      stringsAsFactors = FALSE)
+  })
+  if (length(rows) == 0) return(parse_device_details(list(list(device_id = "x")))[0, ])
+  do.call(rbind, rows)
+}
+
+
 #' Timestamp of the newest reading already held for a device
 #'
 #' @param device_sn Character

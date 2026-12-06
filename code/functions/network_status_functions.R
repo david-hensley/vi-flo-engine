@@ -73,7 +73,7 @@ deployment_activity <- function(rows, dl = NULL) {
 #'
 #' @param devices Optional data frame from zc_list_devices(), to save a call
 #' @return Data frame: station, device, severity, issue, type
-get_network_todo <- function(devices = NULL) {
+get_network_todo <- function(devices = NULL, details = NULL) {
 
   found <- list()
   add <- function(station, device, severity, issue, type) {
@@ -189,6 +189,65 @@ get_network_todo <- function(devices = NULL) {
       add("(none)", shown, "medium",
           paste0(if (shown != devices$device_id[i]) paste0(devices$device_id[i], " - ") else "",
                  "on ZentraCloud, ", when), "not in metadata")
+    }
+  }
+
+  #### 2a. Subscriptions and settings ####
+  # Each current logger's subscription, from ZentraCloud: one inactive at
+  # once, one lapsing within 30 days that will not renew by itself a month
+  # ahead. And its settings against the metadata: a logging interval that
+  # differs from interval_min, and a change sent but not yet confirmed by
+  # the logger - which an inactive subscription blocks. A defunct logger is
+  # left out of both: it is under KNOWN BROKEN, and once revived its other
+  # issues are dealt with as a live station's. A local one keeps its
+  # subscription - a phone upload needs one - but a change waiting for it is
+  # expected, since it confirms changes only at a visit
+  det_error <- NA_character_
+  if (is.null(details)) {
+    details <- tryCatch(zc_device_details(),
+                        error = function(e) { det_error <<- conditionMessage(e); NULL })
+  }
+  if (is.null(details)) {
+    add("", NA_character_, "high",
+        paste0("could not reach ZentraCloud - subscriptions and settings were NOT checked",
+               if (!is.na(det_error)) paste0(" (", substr(det_error, 1, 60), ")") else ""),
+        "subscription")
+  } else {
+    skip <- known_unattributed_loggers()
+    for (k in seq_len(nrow(details))) {
+      d <- details[k, ]
+      row <- active[active$device_serial %in% d$device_serial, , drop = FALSE]
+      if (nrow(row) == 0 || is.na(row$station_id[1]) || d$device_serial %in% skip) next
+      if (all(tolower(row$status) %in% "defunct")) next
+      station <- row$station_id[1]
+      local_logger <- any(tolower(row$status) %in% "local")
+
+      if (d$sub_status %in% "inactive") {
+        add(station, d$device_serial, "high", "subscription inactive - renew it on ZentraCloud", "subscription")
+      } else if (d$sub_status %in% "active" && !isTRUE(d$auto_renew) && !is.na(d$paid_through) &&
+                 as.numeric(d$paid_through - Sys.Date()) <= 30) {
+        add(station, d$device_serial, "medium",
+            paste0("subscription paid through ", format(d$paid_through, "%d %b %Y"),
+                   ", and does not renew automatically"), "subscription")
+      }
+
+      recorded <- unique(stats::na.omit(row$interval_min))
+      if (length(recorded) == 1 && !is.na(d$interval_min) && d$interval_min != recorded &&
+          !(d$pending_interval %in% recorded)) {
+        add(station, d$device_serial, "medium",
+            paste0("logs every ", d$interval_min, " minutes on ZentraCloud; interval_min says ", recorded),
+            "status")
+      }
+      waiting <- c(if (!is.na(d$pending_interval))
+                     paste0("logging interval ", d$interval_min, " to ", d$pending_interval, " minutes"),
+                   if (nzchar(d$pending_other)) d$pending_other,
+                   if (!is.na(d$host_pending)) paste0("a move to ", d$host_pending))
+      if (length(waiting) && !local_logger) {
+        add(station, d$device_serial, if (nzchar(d$blockers)) "medium" else "low",
+            paste0("waiting for the logger to confirm ", paste(waiting, collapse = "; "),
+                   if (nzchar(d$blockers)) paste0(" - blocked: ", gsub("_", " ", d$blockers))),
+            "status")
+      }
     }
   }
 
@@ -505,7 +564,7 @@ get_network_todo <- function(devices = NULL) {
 
 # The to-do's sections, in the order they print: field work, then desk work
 TODO_FIELD <- c("reporting", "battery", "memory", "survey", "known broken")
-TODO_DESK  <- c("unfinished", "status", "ports", "metadata review", "validation", "product 2",
+TODO_DESK  <- c("unfinished", "status", "subscription", "ports", "metadata review", "validation", "product 2",
                 "not in metadata", "snapshot")
 
 
@@ -542,6 +601,7 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
     "known broken"    = "KNOWN BROKEN - NEEDS A VISIT",
     "unfinished"      = "UNFINISHED OFFLOADS",
     "status"          = "STATUS TO CHECK",
+    "subscription"    = "SUBSCRIPTIONS",
     "ports"           = "PORTS NOT CONFIGURED",
     "metadata review" = "METADATA REVIEW",
     "validation"      = "VALIDATION",
@@ -559,7 +619,8 @@ print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
     "survey"          = "nothing waiting to be surveyed",
     "known broken"    = "nothing known broken in the field",
     "unfinished"      = "no offload waiting to be finished",
-    "status"          = "no local station reaching ZentraCloud on its own",
+    "status"          = "no status or setting to check",
+    "subscription"    = "no subscription lapses within 30 days",
     "ports"           = "every device has its ports configured",
     "metadata review" = "every record reviewed recently",
     "validation"      = "metadata valid",

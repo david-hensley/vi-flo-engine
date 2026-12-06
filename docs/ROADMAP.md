@@ -32,7 +32,7 @@ clock.
   3. Coordinates on every Product 2 row (see *Where each reading was taken*
      below), and `pressure` renamed `air_pressure`, then one rebuild - the
      cloud job's first real run - looked over with `browse_product()`
-  4. Subscription expiry from ZentraCloud (see below)
+  4. Subscription expiry from ZentraCloud (see below) - built
   5. The metadata manager's wishlist and monthly review (see *Metadata
      manager*)
   6. Email before a logger fills its memory (see *Operations*)
@@ -69,17 +69,15 @@ beside the water-level loggers' `abs_pressure` under a name that told the two
 apart only by habit. Three rows of `data/variables.csv`, the data dictionary,
 and whatever reads the barometric series for level.
 
-**Subscription expiry from ZentraCloud.** Version 5 of the ZentraCloud API
-reports each logger's subscription on `GET /v5/devices`: `subscription.status`
-(`active`, `exempt`, or `inactive` - expired or never subscribed),
-`expiration_date` (UTC epoch seconds, the date it is paid through) and
-`auto_renew`. The device table's typed `expiry_date` was dropped in v2.9
-because it went stale; fetched instead, an expiry can go on the to-do list a
-month ahead - and an `inactive` logger flagged at once - with nothing to keep
-up by hand. The same endpoint offers `expand=settings` (logging interval and
-upload frequency, confirmed and pending) and `expand=location` (the cloud's
-coordinates and elevation), both worth checking against the metadata. Not
-yet scheduled.
+**Subscription expiry from ZentraCloud.** *Built for v2.12.* The to-do
+list asks ZentraCloud for each current logger's subscription - `GET
+/v5/devices?expand=subscription`, which zentraR does not ask for - and lists
+an inactive one at once and one lapsing within 30 days that does not renew
+by itself. The same call brings each logger's settings: a logging interval
+that differs from the metadata's `interval_min`, and a change the logger has
+yet to confirm, are listed under *Status to check*. ZentraCloud's location
+is not compared: it differs slightly from the coordinates recorded in the
+field, which are the reference.
 
 **ZentraCloud keeps 914 days.** Measurements older than about two and a half
 years cannot be fetched again: the archive here is the only copy of anything
@@ -221,9 +219,9 @@ GitHub's servers, so the products on Hugging Face are built by neither
 machine, and a power cut or a machine left off no longer costs a Monday. All
 R; the workflow file is YAML. It installs R, takes the newest release, builds
 a data root from the metadata repository and the datasets it needs, and runs
-the job as now, without Box. The ZentraCloud key, a Hugging Face token, a
-token for the metadata repository and the alert email's login are
-repository secrets. To settle in its design: the free minutes for a private
+the job as now, without Box. The ZentraCloud key, a Hugging Face token and a
+token for the metadata repository are repository secrets - and the login of
+the email in *Operations*, once there is one. To settle in its design: the free minutes for a private
 repository, against a full rebuild's length; fetching the device data each
 week, or caching it; and where the job's own log goes, now that no machine
 keeps it. HOBO offloads, metadata work and snapshots stay on the machines,
