@@ -40,7 +40,8 @@ if (exists("data_sync_on_opening")) {
   try(data_sync_on_opening(), silent = TRUE)
 }
 
-# Uncommitted work, a stale archive, a data root that differs from Box.
+# Uncommitted work, a stale archive, a data root that differs from Box - Box
+# only on a machine not yet wholly in git; box_check() checks it by hand.
 # Silent when there is nothing to say, so that when it speaks it is read.
 if (exists("get_session_status")) {
   session_status <- tryCatch(get_session_status(), error = function(e) NULL)

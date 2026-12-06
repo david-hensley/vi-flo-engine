@@ -26,7 +26,7 @@ test_that("a snapshot holds the data, the engine with its tags, and is checked a
   dir.create(file.path(root, "photos/.git"))                       # never copied
   writeLines("x", file.path(root, "photos/.git/HEAD"))
 
-  capture.output(snap <- make_snapshot(drive, engine = engine))
+  capture.output(snap <- make_snapshot(paste0(drive, "/"), engine = engine))     # "D:/", as typed
   expect_match(basename(snap), paste0("^vi-flo_v9\\.1\\.0_", format(Sys.Date()), "$"))
   expect_true(file.exists(file.path(snap, "data/internal/device-data/zentra/z6-1/z6-1_a_raw.rds")))
   expect_false(dir.exists(file.path(snap, "data/photos/.git")))
@@ -48,6 +48,19 @@ test_that("a snapshot holds the data, the engine with its tags, and is checked a
   expect_true(file.exists(file.path(to, "engine/README.md")))
   expect_true(dir.exists(file.path(to, "data/metadata/internal/.git")))     # its history back
   expect_true(file.exists(file.path(to, "data/metadata/internal/maintenance_log.csv")))
+})
+
+test_that("an unfinished snapshot is picked up, a finished one never touched", {
+  root <- local_test_root(); engine <- local_engine_repo()
+  drive <- withr::local_tempdir()
+  writeLines("readings", file.path(root, "internal/a.rds"))
+  name <- paste0("vi-flo_v9.1.0_", format(Sys.Date()))
+  dir.create(file.path(drive, "VI-FLO snapshots", name, "data"), recursive = TRUE)   # stopped mid-copy
+  capture.output(snap <- make_snapshot(drive, engine = engine))
+  expect_equal(basename(snap), name)
+  expect_true(file.exists(file.path(snap, "snapshot.txt")))
+  capture.output(again <- make_snapshot(drive, engine = engine))
+  expect_equal(basename(again), paste0(name, "_2"))
 })
 
 test_that("snapshots over 24 months old go, never the newest", {

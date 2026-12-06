@@ -32,10 +32,16 @@ SNAPSHOT_KEEP_MONTHS <- 24    # older ones go, once a new one has passed
 
 
 #' Runs rclone, returning ok and its output
-snapshot_rclone <- function(args, timeout = 7200) {
-  out <- tryCatch(suppressWarnings(system2("rclone", args, stdout = TRUE, stderr = TRUE,
-                                           timeout = timeout)),
+#'
+#' No time limit: a first snapshot to a slow drive takes hours. With a log,
+#' rclone writes its progress there once a minute, and the output returned is
+#' the log's end.
+snapshot_rclone <- function(args, log = NULL) {
+  if (!is.null(log)) args <- c(args, "--stats", "1m", "--stats-one-line", "--stats-log-level", "NOTICE",
+                               "--log-file", shQuote(log))
+  out <- tryCatch(suppressWarnings(system2("rclone", args, stdout = TRUE, stderr = TRUE)),
                   error = function(e) structure(conditionMessage(e), status = 127L))
+  if (!is.null(log) && file.exists(log)) out <- c(out, tail(readLines(log, warn = FALSE), 4))
   list(ok = is.null(attr(out, "status")) || attr(out, "status") == 0, out = as.character(out))
 }
 
@@ -60,7 +66,8 @@ snapshot_stamp <- function(engine = Sys.getenv("VI_FLO_ENGINE_ROOT")) {
 #' machine's datamap - fingerprints it, and checks the copy against the
 #' original file by file. Bundles the metadata's repository and the engine's.
 #' Only a snapshot that passes is recorded, and only then are snapshots over
-#' 24 months old removed.
+#' 24 months old removed. An unfinished snapshot of the same release and day -
+#' one stopped or failed - is picked up where it stopped, not begun again.
 #'
 #' @param drive Character. Where the drive is - "E:/", or any folder
 #' @param engine Character. The engine folder
@@ -68,7 +75,7 @@ snapshot_stamp <- function(engine = Sys.getenv("VI_FLO_ENGINE_ROOT")) {
 make_snapshot <- function(drive, engine = Sys.getenv("VI_FLO_ENGINE_ROOT")) {
   if (!dir.exists(drive)) stop("No drive or folder at ", drive, " - is it plugged in?", call. = FALSE)
   root <- normalizePath(Sys.getenv("VI_FLO_DATA_ROOT"), winslash = "/")
-  home <- file.path(drive, SNAPSHOT_FOLDER)
+  home <- paste0(sub("[/\\\\]+$", "", drive), "/", SNAPSHOT_FOLDER)   # "D:/" and "D:" alike
   dir.create(home, showWarnings = FALSE, recursive = TRUE)
 
   if (metadata_in_git()) commit_metadata(paste0("Uncommitted metadata, before a snapshot on ",
@@ -76,23 +83,26 @@ make_snapshot <- function(drive, engine = Sys.getenv("VI_FLO_ENGINE_ROOT")) {
   stamp <- snapshot_stamp(engine)
   name <- paste0("vi-flo_", stamp$release, "_", format(Sys.Date()))
   dest <- file.path(home, name)
-  if (dir.exists(dest)) {
-    n <- 2
-    while (dir.exists(paste0(dest, "_", n))) n <- n + 1
-    dest <- paste0(dest, "_", n)
+  finished <- function(d) file.exists(file.path(d, "snapshot.txt"))
+  n <- 2
+  while (dir.exists(dest) && finished(dest)) {
+    dest <- file.path(home, paste0(name, "_", n)); n <- n + 1
   }
-  dir.create(dest)
+  resumed <- dir.exists(dest)
+  name <- basename(dest)
+  dir.create(dest, showWarnings = FALSE)
   say <- function(...) { cat("  ", ..., "\n", sep = ""); flush.console() }
   fail <- function(what, out) {
-    stop(what, " - the snapshot at ", dest, " is incomplete; delete it.\n  ",
+    stop(what, " - the snapshot at ", dest, " is unfinished; run make_snapshot() again to pick it up.\n  ",
          paste(tail(out, 4), collapse = "\n  "), call. = FALSE)
   }
-  cat("\nSnapshot ", name, "\n", sep = "")
+  cat("\nSnapshot ", name, if (resumed) " - unfinished, picking up where it stopped", "\n", sep = "")
 
   #### The data ####
   excl <- c("--exclude", ".git/**", "--exclude", "datamap_*.csv")
-  say("copying the data root...")
-  r <- snapshot_rclone(c("copy", shQuote(root), shQuote(file.path(dest, "data")), excl))
+  log <- file.path(dest, "copy.log")
+  say("copying the data root - progress once a minute in ", log, "...")
+  r <- snapshot_rclone(c("copy", shQuote(root), shQuote(file.path(dest, "data")), excl), log = log)
   if (!r$ok) fail("The copy failed", r$out)
   say("checking every file against the original...")
   r <- snapshot_rclone(c("check", shQuote(root), shQuote(file.path(dest, "data")), "--one-way", excl))
@@ -264,7 +274,8 @@ snapshot_due <- function(today = Sys.Date(), newest = NULL) {
   }
   if (is.null(log) || nrow(log) == 0) return("none made yet: make_snapshot(\"E:/\")")
   last <- log[which.max(log$made_utc), ]
-  days <- as.numeric(today - as.Date(last$made_utc))
+  made <- as.Date(as.POSIXct(last$made_utc, tz = "UTC"), tz = "")         # its local day
+  days <- as.numeric(today - made)
   if (!is.na(newest) && !newest %in% log$release) {
     return(paste0("none since ", newest, " was tagged: make_snapshot(\"E:/\")"))
   }

@@ -20,7 +20,23 @@ All notable changes to the VI-FLO Engine project are documented here.
   Separate from any other backup, and stamped, so a restore lands at a known
   version. Once one exists, Box can stop
 
+### Changed
+- **start.R and the launcher no longer check against Box on a machine wholly
+  in git.** Once a machine's metadata and all four datasets are in git, they
+  sync on opening and Box only carries a copy, so the check - most of the
+  wait on opening - is skipped and the Box line says so. `box_check()` runs
+  it by hand. A machine not yet joined is checked as before
+
 ### Fixed
+- **A snapshot to a slow drive was cut off at two hours.** The copy had a
+  time limit; it has none now. An unfinished snapshot - stopped, or failed -
+  is picked up where it stopped by running `make_snapshot()` again, rather
+  than begun anew, and the copy's progress is written once a minute to
+  `copy.log` in the snapshot's folder. A drive given as `"E:/"` no longer
+  doubles the slash, which left the snapshots folder uncreated until rclone
+  made it
+- **The to-do list counted a snapshot a day newer in the evening.** It took
+  the snapshot's UTC date for the local one
 - **start.R's data sync said nothing when there was nothing to do.** The
   products' pull reported its result without saying how much it had pulled,
   and the line "Data: up to date" was lost in checking it

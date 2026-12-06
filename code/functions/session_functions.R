@@ -3,8 +3,9 @@
 #                                                                              #
 # What a person needs to know on opening a session, without having to ask:     #
 # whether work was left uncommitted on this machine or another, how the data   #
-# root differs from Box, when the archive last updated, and whether anything   #
-# is unfinished. Whether the metadata is valid follows, on its own line.       #
+# root differs from Box (on a machine not yet in git), when the archive last   #
+# updated, and whether anything is unfinished. Whether the metadata is valid   #
+# follows, on its own line.                                                    #
 #                                                                              #
 # Every one of those has been a real question. Working across two machines,    #
 # "which one did I last use, and did I commit?" is not answerable from memory  #
@@ -128,10 +129,11 @@ last_ok_run <- function() {
 #' Gathers everything worth knowing at session start
 #'
 #' @param fetch Logical. Contact the git remote
-#' @param box Logical. Ask rclone what Box holds
+#' @param box Logical. Ask rclone what Box holds - by default only on a
+#'   machine not yet wholly in git
 #' @param quiet Logical. Suppress the please-wait line
 #' @return List of facts, for printing or for a caller that wants them
-get_session_status <- function(fetch = TRUE, box = TRUE, quiet = FALSE) {
+get_session_status <- function(fetch = TRUE, box = box_check_needed(), quiet = FALSE) {
 
   # Said before, not after. The git fetch and the two rclone checks take about
   # a dozen seconds between them, and a console that sits silent for that long
@@ -308,7 +310,7 @@ print_box_state <- function(b) {
   label <- function(x) cat("  ", format(x, width = 15), sep = "")
 
   if (is.null(b)) {
-    label("Box:"); cat("not checked\n")
+    label("Box:"); cat("not checked - box_check() checks it\n")
   } else if (!isTRUE(b$available)) {
     label("Box:"); cat("could not check - ", b$reason, "\n", sep = "")
   } else {
@@ -350,6 +352,35 @@ print_box_state <- function(b) {
 }
 
 
+#' Whether this machine still needs the Box check on opening
+#'
+#' Not once its metadata and all four datasets are in git: they sync on
+#' opening, and Box only carries a copy. Until then - a machine not yet
+#' joined - Box is how the other machine's work arrives, and the check is
+#' what says a copy is stale. box_check() runs it by hand either way.
+#'
+#' @return Logical
+box_check_needed <- function() {
+  in_git <- function(repo) !is.null(repo) && metadata_in_git(repo)
+  if (!exists("DATA_REPOS") || !in_git(metadata_repo())) return(TRUE)
+  !all(vapply(DATA_REPOS$key, function(k) in_git(tryCatch(data_repo_dir(k), error = function(e) NULL)),
+              logical(1)))
+}
+
+
+#' Checks this machine's data against Box, by hand
+#'
+#' @return Invisibly, the box_data_state() result
+box_check <- function() {
+  cat("  Checking this machine's data against Box (a few seconds)...\n")
+  flush.console()
+  state <- box_data_state()
+  cat("\r", strrep(" ", 64), "\r", sep = "")
+  print_box_state(state)
+  invisible(state)
+}
+
+
 #' Whether a box_data_state() result shows the two copies differing
 #'
 #' @param b List from box_data_state()
@@ -374,13 +405,18 @@ box_differs <- function(b) {
 #' on; when Box cannot be reached it says that, and goes on too, since working
 #' offline is sometimes the point and this is a warning, not a lock.
 #'
-#' Temporary, like everything about Box here: it goes when the metadata is in
-#' git, which pulls on opening.
+#' Skipped on a machine wholly in git, where the metadata and the data sync
+#' on opening instead; box_check() runs it by hand.
 #'
 #' @param state List from box_data_state(). Taken as an argument so it can be
 #'   given; by default the check is run here
 #' @return TRUE to open the menu, FALSE to stop
 launcher_box_check <- function(state = NULL) {
+  if (is.null(state) && !box_check_needed()) {
+    print_box_state(NULL)
+    cat("\n")
+    return(TRUE)
+  }
   if (is.null(state)) {
     cat("  Checking this machine's data against Box (a few seconds)...\n")
     flush.console()

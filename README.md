@@ -469,10 +469,11 @@ source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "code/start.R"))
 ```
 
 This sources `setup_functions.R`, loads every other function file, connects to
-ZentraCloud, syncs the metadata with GitHub, reports the state of the
-session - uncommitted work, how the data root differs from Box, when the last
-download ran, whether the metadata is valid - and raises any unfinished data
-tasks.
+ZentraCloud, syncs the metadata with GitHub and the data with Hugging Face,
+reports the state of the session - uncommitted work, when the last download
+ran, whether the metadata is valid - and raises any unfinished data tasks. A
+machine not yet wholly in git is also checked against Box; on one that is,
+`box_check()` does it by hand.
 
 **To see the network**, `print_network_status()` for every station and how it
 is doing, or `print_network_todo()` for what needs attention. Both are also in
