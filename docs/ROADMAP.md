@@ -22,19 +22,23 @@ clock.
   weekly job, Product 1 in a folder per device; no more table backups; the
   rule for a migration that reshapes a table
 - **v2.12** - the last v2 release: cleaning up after ourselves before v3.
-  Nothing on it is dropped; its order is still to be discussed
-  1. Coordinates on every Product 2 row (see *Where each reading was taken*
-     below), and `pressure` renamed `air_pressure`, then one rebuild, looked
-     over with `browse_product()`
-  2. An offline snapshot (see below) - built - and then Box stops (see
+  Nothing on it is dropped. Box, then the job, then the rebuild come in
+  that order; the rest is still to be ordered
+  1. An offline snapshot (see below) - built, the first made 5 December
+     2026 - and then Box stops, once both machines are on Hugging Face (see
      *What Box becomes*)
-  3. Subscription expiry from ZentraCloud (see below)
-  4. The metadata manager's wishlist and monthly review (see *Metadata
+  2. The weekly job to GitHub Actions, after Box stops, so the products are
+     built by neither machine (see *The job to GitHub Actions*)
+  3. Coordinates on every Product 2 row (see *Where each reading was taken*
+     below), and `pressure` renamed `air_pressure`, then one rebuild - the
+     cloud job's first real run - looked over with `browse_product()`
+  4. Subscription expiry from ZentraCloud (see below)
+  5. The metadata manager's wishlist and monthly review (see *Metadata
      manager*)
-  5. Email before a logger fills its memory (see *Operations*)
-  6. Whether the older rows use `removed` and `decommissioned` as now meant
-  7. The *Smaller* items under *Engineering*
-  8. Last, a review of the test suite and a bug review. Tests are added with
+  6. Email before a logger fills its memory (see *Operations*)
+  7. Whether the older rows use `removed` and `decommissioned` as now meant
+  8. The *Smaller* items under *Engineering*
+  9. Last, a review of the test suite and a bug review. Tests are added with
      every change and never taken away, so some now guard what no longer
      exists - a spent migration, a workflow since replaced, a check another
      test repeats. Each is named with why it may be obsolete, and kept or
@@ -200,7 +204,7 @@ each a git clone of its folder on every machine, so moves and deletions
 travel too. Products are published only by the weekly job. `device-data/`
 kept its name: `archive/` was weighed and judged too vague.
 
-**The scheduled job to GitHub Actions.** All R; the workflow file is YAML.
+**The scheduled job to GitHub Actions.** *In v2.12* - see below.
 
 ### What Box becomes
 
@@ -210,12 +214,24 @@ exists - so there is never one safety net fewer than before - and stays as a
 frozen copy. Its code is removed during v3, once Hugging Face has run under
 Product 3's rebuilds.
 
+### The job to GitHub Actions
+
+The last of the three moves, in v2.12 after Box stops: the weekly job runs on
+GitHub's servers, so the products on Hugging Face are built by neither
+machine, and a power cut or a machine left off no longer costs a Monday. All
+R; the workflow file is YAML. It installs R, takes the newest release, builds
+a data root from the metadata repository and the datasets it needs, and runs
+the job as now, without Box. The ZentraCloud key, a Hugging Face token, a
+token for the metadata repository and the alert email's login are
+repository secrets. To settle in its design: the free minutes for a private
+repository, against a full rebuild's length; fetching the device data each
+week, or caching it; and where the job's own log goes, now that no machine
+keeps it. HOBO offloads, metadata work and snapshots stay on the machines,
+and `run_download.bat` stays as the job by hand.
+
 ### Still to decide
 
-**The job to GitHub Actions** - the last of the three moves, in a release of
-its own. A runner would upload new files straight to the device-data dataset
-rather than clone it, and needs the ZentraCloud key and a Hugging Face token
-as repository secrets. **Squashing the products dataset's history** when its
+**Squashing the products dataset's history** when its
 rebuilds near the 100 GB private allowance: the machines' clones follow it on
 their next pull.
 
@@ -280,9 +296,9 @@ a judgement without fabricating history. Designed in September, never built.
 
 ### Email before a logger fills its memory
 
-The memory check computes the date. Sending a reminder was blocked on GitHub
-Actions not being able to see metadata in the data root, which may no longer
-be the constraint now that the job runs on a desktop.
+The memory check computes the date. Sending a reminder was once blocked on
+GitHub Actions not being able to see the metadata; with the metadata in git,
+a job on Actions can read it.
 
 ---
 
