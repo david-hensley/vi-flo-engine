@@ -24,7 +24,7 @@ local_fake_github <- function(tags = c("v2.8.1", "v2.9.0"), status = 0L, env = p
   dir.create(file.path(work, "tools", "download"), recursive = TRUE)
   file.copy(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "code", "functions", "table_functions.R"),
             file.path(work, "code", "functions"))
-  writeLines("rem a launch script", file.path(work, "tools", "download", "run_download_job.bat"))
+  writeLines("rem a launch script", file.path(work, "tools", "download", "run_download.bat"))
   writeLines("quit(status = 0)", file.path(work, "code", "jobs", "download_job.R"))
   g("-C", shQuote(work), "add", "-A")
   g("-C", shQuote(work), "commit", "--quiet", "-m", "start")
@@ -76,8 +76,8 @@ test_that("a file missing from the copy is named", {
   dest <- file.path(withr::local_tempdir(), "copy")
   expect_true(make_release_copy(gh$bare, "v2.9.0", dest)$ok)
   expect_length(release_copy_missing(dest), 0)
-  unlink(file.path(dest, "tools", "download", "run_download_job.bat"))
-  expect_equal(release_copy_missing(dest), "tools/download/run_download_job.bat")
+  unlink(file.path(dest, "tools", "download", "run_download.bat"))
+  expect_equal(release_copy_missing(dest), "tools/download/run_download.bat")
 })
 
 test_that("metadata the release cannot read is caught before the job starts", {
@@ -141,7 +141,7 @@ test_that("a file removed from the copy stops the run, named as possibly antivir
   real_make <- make_release_copy
   assign("make_release_copy", function(url, tag, dest) {
     r <- real_make(url, tag, dest)
-    unlink(file.path(dest, "tools", "download", "run_download_job.bat"))
+    unlink(file.path(dest, "tools", "download", "run_download.bat"))
     r
   }, envir = globalenv())
   withr::defer(assign("make_release_copy", real_make, envir = globalenv()))
@@ -150,7 +150,7 @@ test_that("a file removed from the copy stops the run, named as possibly antivir
   expect_equal(status, 1L)
   expect_false(file.exists(file.path(root, "job_ran.txt")))
   run <- read_table("run_log", remember = FALSE)
-  expect_match(run$message[nrow(run)], "possibly removed by antivirus: tools/download/run_download_job.bat")
+  expect_match(run$message[nrow(run)], "possibly removed by antivirus: tools/download/run_download.bat")
 })
 
 test_that("a build names its release when it has one, and nothing when run by hand", {

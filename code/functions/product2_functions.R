@@ -1413,8 +1413,7 @@ build_p2 <- function(stations = NULL, years = NULL, quiet = FALSE, print_report 
       if (length(stale) > 0) {
         file.remove(stale)
         # And any folder that leaves empty - a variable dropped from the
-        # registry would otherwise leave its folder behind, and the push
-        # carries empty folders to Box
+        # registry would otherwise leave its folder behind
         for (d in unique(dirname(stale))) remove_empty_up_to(d, wds("products"))
       }
       # The manifest holds exactly what this build made for the station-year.

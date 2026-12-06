@@ -13,13 +13,13 @@ test_that("viewing all ports lists a logger whose ports are all closed, by name,
   # The vwc row on the shared ZL6 had its sensors taken off, and one open
   # row has no sensor recorded
   closed <- data.frame(unique_id = "t-0006", port = 2:3, sensor = "TEROS 12",
-                       depth_cm = c(10, 30), status = NA,
+                       sensor_serial = NA, depth_cm = c(10, 30), status = NA,
                        valid_from = as.POSIXct("2022-01-01 12:00:00", tz = PROJECT_TZ),
-                       valid_to = as.POSIXct("2023-01-01 12:00:00", tz = PROJECT_TZ))
-  blank <- data.frame(unique_id = "t-0011", port = 6, sensor = NA, depth_cm = NA,
+                       valid_to = as.POSIXct("2023-01-01 12:00:00", tz = PROJECT_TZ), note = NA)
+  blank <- data.frame(unique_id = "t-0011", port = 6, sensor = NA, sensor_serial = NA, depth_cm = NA,
                       status = NA,
                       valid_from = as.POSIXct("2026-01-01 12:00:00", tz = PROJECT_TZ),
-                      valid_to = as.POSIXct(NA, tz = PROJECT_TZ))
+                      valid_to = as.POSIXct(NA, tz = PROJECT_TZ), note = NA)
   write_table("zentra_ports", rbind(ports, closed, blank), guard = FALSE)
 
   run <- with_inputs("1", ui_view_ports())
@@ -100,9 +100,9 @@ test_that("an end time corrected on a retired device moves the ports that closed
   local_test_root()
   ports <- read_table("zentra_ports")
   write_table("zentra_ports", rbind(ports, data.frame(
-    unique_id = "t-0008", port = 1, sensor = "TEROS 12", depth_cm = 10, status = NA,
+    unique_id = "t-0008", port = 1, sensor = "TEROS 12", sensor_serial = NA, depth_cm = 10, status = NA,
     valid_from = as.POSIXct("2023-07-01 12:00:00", tz = PROJECT_TZ),
-    valid_to = as.POSIXct("2024-08-22 23:59:59", tz = PROJECT_TZ))), guard = FALSE)
+    valid_to = as.POSIXct("2024-08-22 23:59:59", tz = PROJECT_TZ), note = NA)), guard = FALSE)
 
   answers <- c(station_choice("zzs_hydro"),
                "9",                          # end_datetime, after the eight common fields

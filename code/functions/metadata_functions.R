@@ -76,15 +76,32 @@ port_deployment <- function(device_serial, type, metadata = NULL) {
 }
 
 #' One port row, with the columns load_zentra_ports_data() adds
+#'
+#' The sensor's serial number comes from ZentraCloud, which reports what is
+#' plugged into each port; NA when it cannot be asked, or the logger has not
+#' reported since.
 new_port_row <- function(unique_id, port, sensor, depth_cm, status, valid_from,
-                         device_serial, type) {
+                         device_serial, type, sensor_serial = NA_character_, note = NA_character_) {
   data.frame(unique_id = unique_id, port = as.integer(port), sensor = sensor,
+             sensor_serial = as.character(sensor_serial),
              depth_cm = suppressWarnings(as.numeric(depth_cm)),
              status = if (is.null(status) || is.na(status) || !nzchar(status)) NA_character_
                       else as.character(status),
              valid_from = as.POSIXct(valid_from, tz = PROJECT_TZ),
              valid_to = as.POSIXct(NA, tz = PROJECT_TZ),
+             note = as.character(note),
              sn = device_serial, type = tolower(type), stringsAsFactors = FALSE)
+}
+
+#' The serial numbers ZentraCloud reports on a logger's ports
+#'
+#' @param device_serial Character
+#' @return Named character, port number -> serial; empty when it cannot be asked
+cloud_port_serials <- function(device_serial) {
+  ports <- tryCatch(attr(zc_device_details(), "ports"), error = function(e) NULL)
+  if (is.null(ports)) return(character(0))
+  mine <- ports[ports$device_serial == device_serial & !is.na(ports$sensor_serial), , drop = FALSE]
+  stats::setNames(mine$sensor_serial, as.character(mine$port))
 }
 
 #' Loads download_log.csv
@@ -923,6 +940,7 @@ initialize_ports <- function(device_serial, port_config) {
     
     metadata <- read_table("device_metadata", remember = FALSE)
     ports <- load_zentra_ports_data()
+    serials <- cloud_port_serials(device_serial)
 
     # An empty port has no row. Each sensor's row names the deployment it
     # serves - the logger's active row of that sensor's kind - and opens when
@@ -933,7 +951,8 @@ initialize_ports <- function(device_serial, port_config) {
       starts <- metadata$deploy_datetime[metadata$unique_id == uid]
       ports <- rbind(ports, new_port_row(
         uid, port_config$port[i], port_config$sensor[i], port_config$depth_cm[i],
-        port_config$status[i], starts, device_serial, port_config$type[i]))
+        port_config$status[i], starts, device_serial, port_config$type[i],
+        sensor_serial = unname(serials[as.character(port_config$port[i])])))
     }
 
     save_zentra_ports(ports, intent = "recording a port configuration")
@@ -1002,6 +1021,7 @@ update_ports <- function(device_serial, port_config, change_datetime) {
 
     # Close and recreate ONLY the ports that changed
     new_rows_list <- list()
+    serials <- cloud_port_serials(device_serial)
 
     for (port_num in which(changed)) {
       new_port <- port_config[port_config$port == port_num, ]
@@ -1018,7 +1038,8 @@ update_ports <- function(device_serial, port_config, change_datetime) {
 
       new_rows_list[[as.character(port_num)]] <- new_port_row(
         port_deployment(device_serial, new_port$type), port_num, new_port$sensor,
-        new_port$depth_cm, new_port$status, change_datetime, device_serial, new_port$type)
+        new_port$depth_cm, new_port$status, change_datetime, device_serial, new_port$type,
+        sensor_serial = unname(serials[as.character(port_num)]))
     }
 
     if (length(new_rows_list) > 0) {

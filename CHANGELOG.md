@@ -3,7 +3,7 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ---
 
-## [Unreleased]
+## [v2.12.0] - 2026-12-06
 
 ### Added
 - **Coordinates on every Product 2 row.** `lat`, `lon` and `elev` follow
@@ -82,6 +82,19 @@ All notable changes to the VI-FLO Engine project are documented here.
   nothing VI-FLO records on it, is not listed. A fault that has since cleared
   is not listed either. A long line on the to-do list now wraps under its own
   column
+- **A resurvey reminder, on the to-do list.** Under *Surveys outstanding*, a
+  gut or pond station whose newest survey is over a year old: a channel silts
+  up and scours, and a sensor's height above the bed and a reach's fall drift
+  with it. Not for weather or soil stations, whose sensor heights stay put
+- **Sensor serials and port notes.** `zentra_ports.csv` gains
+  `sensor_serial` - the sensor's serial number as ZentraCloud reports it,
+  filled when a port is set up - and `note`, for whatever a port's sensor and
+  depth do not say, such as a cut cable left in the logger. The review shows
+  every open port with both, and adds or changes a note. Under *Status to
+  check*, the to-do list says when ZentraCloud reports a different serial on
+  a port than recorded: a sensor swapped without a port change. A column
+  change - `tools/migrations/port_serials_and_notes_v2.12.R` adds the
+  columns and fills the serials of the ports in use, run once after the tag
 - **Review a station's record, at the desk.** A new metadata manager option:
   pick a station, see its current rows, and confirm the record - or note it
   as needing a correction - stamping `last_reviewed_utc` either way, with no
@@ -101,6 +114,15 @@ All notable changes to the VI-FLO Engine project are documented here.
   closed. When ZentraCloud cannot be reached the section says so
 
 ### Removed
+- **The launcher's Box check and the metadata's Box filter.** Nothing calls
+  either since Box stopped; `box_check()` still compares a machine with Box by
+  hand, until v3 removes Box's code, and their tests went with them
+- **Exporting a ZL6's data to a file.** A ZL6's data reaches VI-FLO through
+  ZentraCloud only - by phone, or by cable and ZENTRA Utility's upload - so
+  the placeholder instructions for a cable export, never used, are gone. A
+  ZL6 marked `manual` is told so, and to be marked `local`. A cable offload
+  not yet uploaded now says how to upload it, and its reminder clears itself
+  once the readings arrive, as a phone's does
 - **The Windows scheduled tasks.** `tools/download/run_download_job.bat`,
   which the weekly task started, and `check_download_due.ps1`, the logon
   catch-up prompt, are gone: the job runs on GitHub Actions. Delete both
@@ -136,6 +158,16 @@ All notable changes to the VI-FLO Engine project are documented here.
 - **start.R's data sync said nothing when there was nothing to do.** The
   products' pull reported its result without saying how much it had pulled,
   and the line "Data: up to date" was lost in checking it
+- **Removing duplicate orphans still deleted from Box.**
+  `remove_duplicate_orphans(dry_run = FALSE)` removed each duplicate from Box
+  through rclone as well as from this machine, changing what is now a frozen
+  copy. It removes them here only; the next data sync carries the deletion
+- **The docs caught up with Box stopping and the job moving to GitHub.** The
+  README, the contributor guide and the data dictionary said a run on a
+  machine waits for GitHub's, where it stops; named `run_download.bat` as the
+  way to download, where the weekly job on GitHub Actions is; sent conflicts
+  to be joined by hand, where `resolve_conflict()` does it; and had moved
+  files recorded for the job to carry, where git carries them
 
 ---
 

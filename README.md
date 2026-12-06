@@ -2,7 +2,7 @@
 
 Backend data and code engine for the Virgin Islands Freshwater and Landscapes Observatory (VI-FLO).
 
-**Status:** v2.11.0, released 2026-12-05
+**Status:** v2.12.0, released 2026-12-06
 
 ---
 
@@ -23,7 +23,8 @@ explaining it. Devices are named everywhere by their own names, with the
 serial beside.
 
 **Data download and archiving.** Zentra loggers are pulled from ZentraCloud
-through its API. HOBO loggers are offloaded by hand in the field, and a guided
+through its API - a ZL6 offloaded in the field by phone or cable included,
+once ZENTRA Utility has uploaded it there. HOBO loggers are offloaded by hand in the field, and a guided
 workflow walks the user through exporting and archiving them - verifying the
 logger's serial against the file, detecting the recording interval, and warning
 when a record ends before the visit that collected it.
@@ -76,7 +77,8 @@ and a private dataset of the VI-FLO organization on Hugging Face:
 carries them between machines as it carries the metadata
 (`vi-flo-engine-metadata` on GitHub) - new files, and moves and deletions
 too - syncing on opening start.R or the launcher, on quitting the metadata
-manager, and in the weekly job. Products are published only by the weekly
+manager, with VI-FLO Tools' *Data and metadata* tick box, and in the weekly
+job. Products are published only by the weekly
 job, built by a tagged release; a build by hand stays on the machine that
 made it until `reset_products()`. Every machine keeps a full copy. Box, which
 carried the data until v2.12, is a frozen copy now - see `docs/ROADMAP.md`.
@@ -489,27 +491,26 @@ ran, whether the metadata is valid - and raises any unfinished data tasks.
 
 **To see the network**, `print_network_status()` for every station and how it
 is doing, or `print_network_todo()` for what needs attention. Both are also in
-the metadata manager under option 3.
+the metadata manager's View menu.
 
-**To download the latest data**, double-click `tools/download/run_download.bat`.
-It runs the newest release of the engine from GitHub, pulls the metadata from
-GitHub and the data from Hugging Face, fetches
-whatever ZentraCloud has that you do not, rebuilds and publishes Product 2,
-and pushes the result back.
+**The weekly job** runs every Monday morning on GitHub Actions, on GitHub's
+own servers, and whenever the **Run workflow** button on the repository's
+Actions page is pressed. It pulls the metadata from GitHub and the data from
+Hugging Face, fetches whatever ZentraCloud has that is not yet here, rebuilds
+and publishes Product 2, and pushes the result back. When GitHub cannot,
+double-click `tools/download/run_download.bat` to run the same job on a
+machine; it stops rather than run alongside a run going on GitHub.
 
 Every run ends in an email from engine@vi-flo.org: the outcome in its subject,
 the whole to-do list when it ran, the error and the log's last lines when it
 failed. It always comes, so a Monday without one is a Monday the job did not
 run. Replies to engine@vi-flo.org reach David.
 
-The same job runs every Monday morning on GitHub Actions, on GitHub's own
-servers, and whenever the **Run workflow** button on the repository's
-Actions page is pressed; `run_download.bat` runs it on a machine, and waits
-if GitHub's run is going. Every route runs the newest **release**, not the
-newest commit: the release is copied from
-GitHub into a temporary folder, checked, run, and deleted, so work committed
-to main changes nothing until a release is tagged - and tagging one is how
-Product 2 gets rebuilt on new code. See `tools/download/SCHEDULING.md`.
+Every route runs the newest **release**, not the newest commit: the release
+is copied from GitHub into a temporary folder, checked, run, and deleted, so
+work committed to main changes nothing until a release is tagged - and
+tagging one is how Product 2 gets rebuilt on new code. See
+`tools/download/SCHEDULING.md`.
 
 **To use the metadata manager**, double-click
 `tools/launcher/metadata-manager.Rproj`. It opens RStudio, loads everything,
@@ -583,7 +584,7 @@ v2.12.
 │       ├── metadata_manager_functions.R  # Workflows and the menu
 │       ├── zentra_download_functions.R   # ZentraCloud v5 downloads
 │       ├── elevation_functions.R    # USGS 3DEP and global elevation lookup
-│       ├── local_ingest_functions.R # HOBO and cable offload archiving
+│       ├── local_ingest_functions.R # HOBO offload archiving
 │       ├── file_naming_functions.R  # Raw file naming, shared by both paths
 │       ├── pending_ingest_functions.R    # Unfinished field tasks
 │       ├── validation_functions.R   # Metadata consistency checks
@@ -596,11 +597,15 @@ v2.12.
 │       ├── survey_functions.R       # surveys.csv: heights, falls and reaches between named points
 │       ├── cross_section_functions.R  # Channel cross sections: reading and browsing them
 │       ├── flow_measurement_functions.R  # Flow measurements and FlowTracker2 sets
-│       ├── moved_files_functions.R  # Moves and deletions carried to Box and the other machine
+│       ├── moved_files_functions.R  # Moves Box could not carry; unused since v2.12, goes in v3
 │       ├── metadata_git_functions.R # The metadata's own git repository: commit, pull, push
 │       ├── data_git_functions.R     # The data's datasets on Hugging Face, synced the same way
 │       ├── snapshot_functions.R     # Offline snapshots: made, checked, restored
+│       ├── photo_functions.R        # Station photos, one per station per visit
+│       ├── release_functions.R      # Running the weekly job from a release
+│       ├── email_functions.R        # The weekly email
 │       ├── product2_functions.R     # Product 2: registry, readers, grid, build_p2()
+│       ├── product_view_functions.R # read_product() and browse_product()
 │       └── inspect_functions.R      # Names for loggers; view_device() draws one's record
 │   └── jobs/
 │       └── download_job.R           # Pull, fetch, push - scheduled or on demand
@@ -622,8 +627,10 @@ v2.12.
 │   ├── actions/      # Makes GitHub's runner a VI-FLO machine for the weekly job
 │   ├── download/     # run_download.bat, the job by hand; the weekly job's notes
 │   ├── sandbox.R     # Try metadata manager workflows on a copy of the tables
-│   ├── orphan_sweep.R  # Cleared retired product files from Box, until v2.12
+│   ├── orphan_sweep.R  # Cleared retired product files from Box, until v2.12; goes in v3
+│   ├── apply_moves.R   # Cleared moved files' old copies, until v2.12; goes in v3
 │   ├── sync_data.R   # The data and metadata sync, run by VI-FLO Tools
+│   ├── set_api_tokens.py  # Sets the keys in api_tokens.csv as environment variables
 │   ├── setup_win.py  # Setup routine, built to setup_win.exe
 │   └── datamapper.py
 ├── .gitignore    # Ignores api_tokens.csv for security, do not delete!
@@ -655,11 +662,13 @@ differ substantially in accuracy. See `data/DATA_DICTIONARY.md`.
 
 ## Dependencies
 
-* R version 4 or higher
+* R version 4 or higher, Git, git-xet for the Hugging Face datasets, and
+  rclone for the offline snapshots
 * Required R packages:
 
   * `zentraR`, for ZentraCloud
-  * `jsonlite`, for elevation lookups
+  * `jsonlite` and `curl`, for elevation lookups, ZentraCloud's own API and
+    the weekly email
   * `testthat` and `withr`, for the test suite only
 
 ---

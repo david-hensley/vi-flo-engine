@@ -73,24 +73,19 @@ Follow these steps:
 ##### ===== END EDIT ===== #####
 
 
-##### ===== EDIT: LOCAL ZENTRA EXPORT INSTRUCTIONS ===== #####
-# PLACEHOLDER - written generically until a real local Zentra file is in hand.
-ZENTRA_LOCAL_EXPORT_INSTRUCTIONS <- "
-To proceed, you must transfer the data file off the device and save it as CSV.
-Follow these steps:
+##### ===== EDIT: A ZL6 MARKED MANUAL ===== #####
+# A ZL6's data reaches VI-FLO through ZentraCloud only - by phone, or by cable
+# and ZENTRA Utility's upload - so a ZL6 is never archived from a file here
+ZENTRA_MANUAL_REDIRECT <- "
+A ZL6's data reaches VI-FLO through ZentraCloud, not from a file:
 
-1. Connect the download cable to the logger and transfer the data file to
-   this computer
-2. If the file is not already a CSV, open it and save or export it as CSV
-3. Save the file here:
+  - by phone, with ZENTRA Utility Mobile, which uploads it by itself; or
+  - by cable: download it with ZENTRA Utility on a computer, then upload
+    the download to ZentraCloud from ZENTRA Utility (the ZL6 manual,
+    section 4.2)
 
-     {raw_dir}
-
-   and name it:
-
-     {temp_file}
-
-   then press 'Save'
+The weekly job archives it from ZentraCloud. A ZL6 out of cellular service
+should be marked 'local', not 'manual' - change it with 'Status changed'.
 "
 ##### ===== END EDIT ===== #####
 
@@ -101,12 +96,6 @@ Before this download can be archived, the shuttle readout must be offloaded
 from the shuttle onto this computer.
 
 Has the data been offloaded from the shuttle to this computer?"
-
-ZENTRA_OFFLOAD_GATE <- "
-Before this download can be archived, the data must be off the logger and
-onto this computer.
-
-Has the data been transferred from the logger to this computer?"
 ##### ===== END EDIT ===== #####
 
 
@@ -116,15 +105,6 @@ Offload the shuttle readout to this computer, placing the readout folder
 here:
 
      {shuttle_dir}
-
-Then run this download again to continue.
-"
-
-ZENTRA_OFFLOAD_DIRECTIONS <- "
-Connect the download cable and transfer the data file to this computer,
-saving it here:
-
-     {raw_dir}
 
 Then run this download again to continue.
 "
@@ -495,20 +475,22 @@ ui_ingest_local_data <- function(station_id, device_serial, station_type,
 
   #### Which instruction set ####
   is_hobo <- is_hobo_device(mfger)
-  instructions <- if (is_hobo) HOBO_EXPORT_INSTRUCTIONS else
-                                ZENTRA_LOCAL_EXPORT_INSTRUCTIONS
+  if (!is_hobo) {
+    cat(ZENTRA_MANUAL_REDIRECT)
+    return(invisible(NULL))
+  }
+  instructions <- HOBO_EXPORT_INSTRUCTIONS
 
   #### Stage 1 - offload gate ####
   if (is.null(resume_stage) || resume_stage == "awaiting_offload") {
 
-    gate <- if (is_hobo) HOBO_OFFLOAD_GATE else ZENTRA_OFFLOAD_GATE
+    gate <- HOBO_OFFLOAD_GATE
 
     offloaded <- ui_yes_no(gate)
     if (offloaded == "Q") return(invisible(NULL))
 
     if (offloaded == "N") {
-      directions <- if (is_hobo) HOBO_OFFLOAD_DIRECTIONS else
-                                 ZENTRA_OFFLOAD_DIRECTIONS
+      directions <- HOBO_OFFLOAD_DIRECTIONS
 
       if (is_hobo && !dir.exists(shuttle_dir)) {
         dir.create(shuttle_dir, recursive = TRUE)

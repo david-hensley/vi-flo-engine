@@ -17,13 +17,12 @@ Engine versions follow the product ladder. The dataset release that gets
 cited - a DOI, its own station list - is numbered separately, on its own
 clock.
 
-- **v2.11.0** - current, released 2026-12-05: the data on Hugging Face as
+- **v2.11.0** - released 2026-12-05: the data on Hugging Face as
   four datasets, synced like the metadata, products published only by the
   weekly job, Product 1 in a folder per device; no more table backups; the
   rule for a migration that reshapes a table
-- **v2.12** - the last v2 release: cleaning up after ourselves before v3.
-  Nothing on it is dropped. Box, then the job, then the rebuild come in
-  that order; the rest is still to be ordered
+- **v2.12.0** - current, released 2026-12-06, the last v2 release:
+  cleaning up after ourselves before v3. Nothing on it was dropped
   1. An offline snapshot (see below) - built, the first made 5 December
      2026 - and then Box stops (see *What Box becomes*) - built
   2. The weekly job to GitHub Actions, after Box stops, so the products are
@@ -34,15 +33,16 @@ clock.
      `browse_product()`
   4. Subscription expiry from ZentraCloud (see below) - built
   5. The metadata manager's wishlist and review (see *Metadata manager*) -
-     the review built
+     built
   6. The weekly email (see *Operations*) - built
-  7. Whether the older rows use `removed` and `decommissioned` as now meant
-  8. The *Smaller* items under *Engineering*
+  7. Whether the older rows use `removed` and `decommissioned` as now meant -
+     checked, all as meant
+  8. The *Smaller* items under *Engineering* - done
   9. Last, a review of the test suite and a bug review. Tests are added with
      every change and never taken away, so some now guard what no longer
      exists - a spent migration, a workflow since replaced, a check another
      test repeats. Each is named with why it may be obsolete, and kept or
-     deleted by decision, not by default
+     deleted by decision, not by default - done
 - **v3** - Product 3 automatic and unattended: QC under declared parameters,
   gap filling by declared rules, and the first derived series, level, from
   Product 2 pressure and the barometric pairing table
@@ -104,7 +104,7 @@ not whatever the engine holds that week.
   there (see *Where the archive lives*)
 - A data paper as the standing citation for the network and its software
 
-Not yet scheduled; it follows the move to Hugging Face.
+Not yet scheduled. The move to Hugging Face it waited on is done.
 
 ---
 
@@ -263,6 +263,21 @@ QC decisions stored separately from the data they describe. Publish as
 distinct from backup.
 
 
+### Port records to check against the data
+
+Two stations whose port records are in doubt, to be settled from the readings
+themselves:
+
+- **UVI, port 2.** Its TEROS 10 at 10 cm is closed in `zentra_ports.csv` on
+  16 February 2024, but its last real reading in the data is 10 November
+  2024 - so its readings between are unattributed if the earlier date is
+  wrong, or rightly left out if they are not to be trusted.
+- **Fish Bay 2's soil station.** When its logger was replaced in October
+  2026 the cables may have gone into different ports than recorded, so which
+  port is which depth is uncertain. A local station: its readings come in at
+  the next visit, not before spring 2027, and the depths may be told apart
+  from how each responds to rain.
+
 ### Surveys that change over time
 
 A channel moves: sediment slowly buries a logger, a flood scours the bed. So a
@@ -286,13 +301,15 @@ well-behaved station or an unwatched one.
 
 ## Metadata manager
 
-A wishlist from September, with the cheap items already folded in.
+The wishlist from September, settled in v2.12:
 
-- **`port_note`** for experiment ports, where depth does not identify a
-  sensor. Schema, migration and a prompt.
-- **Establishing an already-decommissioned station.** Turpentine Run 2 was
-  entered by migration in October 2026 precisely because no such path exists.
-- **Sensor serial in `zentra_ports.csv`**, from what the API already reports.
+- **A note on a port** - *built*: `zentra_ports.csv`'s `note`, for whatever
+  a sensor and depth do not say, added in *Review a station's record*.
+- **Sensor serials** - *built*: `sensor_serial`, from what ZentraCloud
+  reports, and a to-do line when it reports a different one.
+- **Establishing an already-decommissioned station** - *dropped*. Turpentine
+  Run 2 needed it, entered by migration in October 2026; no station like it
+  is left to reconstruct, and a migration can still do it if one appears.
 
 ### The review
 
@@ -315,7 +332,7 @@ absence says the job did not run.
 
 ### The to-do list keeps growing
 
-Things it does not yet say, each to land as a line where its kind of work is:
+Each line lands where its kind of work is:
 
 - **An ATMOS 41 more than 3° from level** - *built for v2.12*, on either
   axis, or the combined angle a G2 reports, from the latest reading in its
@@ -349,13 +366,17 @@ Raised three times in September, parked each time.
 
 ### Smaller
 
-- **A resurvey reminder.** The to-do list asks for a station to be surveyed
-  again once its last survey is a year old: a channel silts up and scours,
-  and a sensor's height above the bed, a reach's fall and its cross section
-  drift with it. How processing uses surveys that change over time is
-  Product 3's (see there)
-- Zentra cable export instructions are still a placeholder
-- A field-notes transcription helper, deferred and undesigned
+- **A resurvey reminder** - *built for v2.12*: the to-do list asks for a
+  gut or pond station to be surveyed again once its last survey is a year
+  old - a channel silts up and scours, and a sensor's height above the bed, a
+  reach's fall and its cross section drift with it. How processing uses
+  surveys that change over time is Product 3's (see there)
+- **Zentra cable offloads** - *settled in v2.12*: a ZL6's data reaches
+  VI-FLO through ZentraCloud only, a cable download uploaded from ZENTRA
+  Utility like a phone's; the placeholder export instructions are gone. If
+  the first upload proves impossible, the visit stays unfinished on the to-do
+  and its workbook is the file a reader would be built from
+- A field-notes transcription helper - *dropped*
 
 ---
 

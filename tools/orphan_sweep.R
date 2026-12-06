@@ -1,9 +1,10 @@
 ################################################################################
 # orphan_sweep.R - clear Box of what this machine's products no longer hold
 #
-# Run after a commit and push, on the machine that did the last Product 2
-# build. The sync tool runs it for you after pushing the engine's data to Box;
-# by hand, with start.R loaded:
+# Unused since v2.12: Box stopped, and products are published to Hugging Face
+# only by the weekly job. Nothing runs it; removed in v3 with the rest of
+# Box's code. It ran after a commit and push, on the machine that did the last
+# Product 2 build; by hand, with start.R loaded:
 #
 #   source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "tools/orphan_sweep.R"))
 #

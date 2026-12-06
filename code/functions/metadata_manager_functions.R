@@ -549,8 +549,10 @@ ui_log_download <- function(devices = NULL) {
       cat("  readings arrive - the phone uploads them when it has a signal.\n")
     }
   } else if (device_status == "local") {
-    # A cable offload sits on a computer until someone uploads it. Never yet
-    # done; designed properly the first time it is
+    # A cable offload sits on a computer, in the workbook ZENTRA Utility
+    # saved, until someone uploads it from ZENTRA Utility. Not yet done: if
+    # the first upload proves impossible, the visit stays unfinished and the
+    # workbook is the real file a reader would be built from
     cat("\n--- CLOUD UPLOAD ---\n\n")
     cat("This station is out of cellular service, so its data reaches\n")
     cat("ZentraCloud only when you upload what you offloaded on site.\n\n")
@@ -559,8 +561,12 @@ ui_log_download <- function(devices = NULL) {
                           allow_quit = FALSE)
     
     if (uploaded == "N") {
-      cat("\nUntil the upload happens, this data exists only on the field\n")
-      cat("device. Upload it as soon as you can.\n\n")
+      cat("\nUntil the upload happens, this data is only on the logger and in the\n")
+      cat("workbook ZENTRA Utility saved. To send it, on a computer with internet:\n")
+      cat("  1. Open ZENTRA Utility\n")
+      cat("  2. Upload the download to ZentraCloud (the ZL6 manual, section 4.2)\n")
+      cat("The weekly job archives it from there, and this reminder clears itself\n")
+      cat("once its readings appear on ZentraCloud.\n\n")
       
       add_pending_ingest(station_id, device_serial, field_visit_date,
                          logged_by, "awaiting_cloud_upload",
@@ -644,6 +650,35 @@ ui_review_station <- function() {
     show("deployed", format(d$deploy_datetime))
     show("last visit", d$last_visit)
     show("last reviewed", if ("last_reviewed_utc" %in% names(d)) d$last_reviewed_utc)
+  }
+
+  # Its ports as they stand, with each one's serial and note
+  ports <- load_zentra_ports_data()
+  open_now <- which(ports$unique_id %in% devs$unique_id & is.na(ports$valid_to))
+  open_now <- open_now[order(ports$sn[open_now], ports$port[open_now])]
+  port_line <- function(i) paste0(
+    "port ", ports$port[i], ": ", ports$sensor[i],
+    if (!is.na(ports$depth_cm[i])) paste0(" @ ", ports$depth_cm[i], " cm"),
+    if (!is.na(ports$status[i])) paste0(" [", ports$status[i], "]"),
+    if (!is.na(ports$sensor_serial[i])) paste0("  serial ", ports$sensor_serial[i]),
+    if (!is.na(ports$note[i]) && nzchar(ports$note[i])) paste0("\n          note: ", ports$note[i]))
+  if (length(open_now) > 0) {
+    cat("\n  Ports\n")
+    for (i in open_now) cat("    ", port_line(i), "\n", sep = "")
+
+    # A note on a port - for whatever its sensor and depth do not say
+    if (ui_yes_no("\nAdd or change a note on one of its ports?", allow_quit = FALSE) == "Y") {
+      labels <- vapply(open_now, function(i) sub("\n.*$", "", port_line(i)), character(1))
+      which_one <- ui_select_from_menu("Which port?", labels)
+      if (!is.null(which_one)) {
+        i <- open_now[match(which_one, labels)]
+        cat("Note for ", which_one, " (Enter for none):\n", sep = "")
+        text <- trimws(readline())
+        ports$note[i] <- if (nzchar(text)) text else NA_character_
+        save_zentra_ports(ports, intent = "noting a port")
+        cat("\u2713 Note ", if (nzchar(text)) "saved" else "cleared", "\n", sep = "")
+      }
+    }
   }
 
   ok <- ui_prompt_metadata_approval(station_id)

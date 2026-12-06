@@ -169,7 +169,7 @@ test_that("unfinished offloads are on the to-do list, and one whose readings arr
 test_that("a station's record is reviewed at the desk: stamped, with no visit logged", {
   local_test_root()
   before <- read_log()
-  r <- with_inputs(c(pick_station("zzv_vwc1"), "Y"), ui_review_station())
+  r <- with_inputs(c(pick_station("zzv_vwc1"), "N", "Y"), ui_review_station())
   expect_true(isTRUE(r$value))
   expect_match(paste(r$output, collapse = "\n"), "zzv_vwc1 as recorded")
   stamp <- meta_row("t-0011")$last_reviewed_utc
@@ -178,4 +178,24 @@ test_that("a station's record is reviewed at the desk: stamped, with no visit lo
   todo <- get_network_todo(devices = cloud("z6-38175", format(Sys.time(), tz = "UTC")),
                            details = parse_device_details(list()))
   expect_false(any(todo$station == "zzv_vwc1" & todo$type == "metadata review"))
+})
+
+test_that("a port's note is added in the review, and shown with the port", {
+  local_test_root()
+  r <- with_inputs(c(pick_station("zzu_vwc1"), "Y", "1", "cable cut, left in the logger", "Y", "Y"),
+                   ui_review_station())
+  p <- read_table("zentra_ports")
+  expect_equal(p$note[p$unique_id == "t-0010" & p$port == 2 & is.na(p$valid_to)], "cable cut, left in the logger")
+  r <- with_inputs(c(pick_station("zzu_vwc1"), "N", "Y", "Y"), ui_review_station())
+  expect_match(paste(r$output, collapse = "\n"), "note: cable cut, left in the logger")
+})
+
+
+test_that("a ZL6 marked manual is sent to ZentraCloud, never asked for a file", {
+  local_test_root()
+  r <- with_inputs(character(0), ui_ingest_local_data(
+    station_id = "zzu_vwc1", device_serial = "z6-13368", station_type = "vwc",
+    mfger = "METER", field_visit_date = Sys.Date(), logged_by = "DAH"))
+  expect_null(r$value)
+  expect_match(paste(r$output, collapse = "\n"), "reaches VI-FLO through ZentraCloud")
 })

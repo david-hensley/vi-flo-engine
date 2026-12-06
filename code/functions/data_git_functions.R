@@ -264,8 +264,8 @@ data_git_state <- function(fetch = TRUE) {
 
 #' What Box must never carry: git's own folders
 #'
-#' During the weeks Box and Hugging Face both carry the data, every Box
-#' transfer leaves out .git - a repository's inner workings, which on Box
+#' Box no longer carries the data since v2.12, but box_check() still compares
+#' a machine with it, and leaves out .git - a repository's inner workings, which on Box
 #' would reach the other machine as a broken copy.
 DATA_BOX_EXCLUDES <- ".git/**"
 

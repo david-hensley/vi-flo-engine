@@ -24,8 +24,9 @@ Once per computer:
    `vi-flo-engine-metadata`, into the data root as `metadata/internal/`.
    From then on it syncs
    itself: on opening start.R or the launcher, on quitting the metadata
-   manager, and in the weekly job
-6. **Install the R packages**: `zentraR`, `jsonlite`, `curl`, `zip`, and for the tests
+   manager, with VI-FLO Tools' *Data and metadata* tick box, and in the
+   weekly job
+6. **Install the R packages**: `zentraR`, `jsonlite`, `curl`, and for the tests
    `testthat` and `withr`
 7. **Connect the data to Hugging Face**: install git-xet (`winget install
    git-xet`, then `git xet install` in a new PowerShell window); add
@@ -65,8 +66,8 @@ A change to code Product 2 runs makes its files stale, and the weekly job
 rebuilds them - and publishes them: products reach Hugging Face only from the
 job, built by a tagged release. A build by hand is an experiment that stays
 on its machine; `reset_products()` throws it away for what was published. To
-publish at once rather than on Monday, tag, then run
-`tools/download/run_download.bat`. `build_p2_stale(dry_run = TRUE)` shows what a change will
+publish at once rather than on Monday, tag, then press **Run workflow** on
+the repository's Actions page. `build_p2_stale(dry_run = TRUE)` shows what a change will
 cost before you commit it. A build refuses uncommitted code, so commit first.
 
 ---
@@ -93,16 +94,15 @@ A change to a table's shape, or a one-off repair of its contents, is a script
 in `tools/migrations/`. Its README sets out the rules: start from a commit
 and end with one, safe to run twice, read raw, write through the data layer,
 verify afterwards, never guess a value. A change to a table's columns lands
-in one sitting with its release, and a moved or deleted file is recorded in
-`data/moved_files.csv`. In practice:
+in one sitting with its release. A moved or deleted file needs no record:
+git carries it. In practice:
 
 1. Run it as a **dry run** first - `dry_run = TRUE` is the default - and read
    what it would do
 2. **Apply** it: `dry_run = FALSE`
 3. Mark it **APPLIED** with the date, in the script's header and the README
-4. Run it on every machine that needs it - the metadata reaches the other
-   through git, and recorded moves reach it through the job - then delete it
-   at the next release
+4. Run it on every machine that needs it - the metadata and the data reach
+   the other through git - then delete it at the next release
 
 ---
 
@@ -152,8 +152,11 @@ resolve:
   each, delete the marker lines, and commit - the commit finishes the merge
 - **"Unable to create index.lock"**: another git process is running, or one
   crashed. Close other git programs; if it persists, delete `.git/index.lock`
-- **"this machine and the other both changed ..."** when the metadata syncs:
-  both machines changed the same table before either synced. Nothing is lost
-  and nothing was sent; the sync tries again each time, and stops again,
-  until the two are joined by hand in `metadata/internal/` - a merge like any
-  other, in that repository. Rare while one person keeps the metadata
+- **"this machine and the other both changed ..."** when the metadata or a
+  dataset syncs: both machines changed the same file before either synced.
+  Nothing is lost and nothing was sent; the sync stops each time until
+  `resolve_conflict()` - for the metadata, or `resolve_conflict("discrete")`
+  and the like for a dataset - shows what differs and asks which to keep: this machine's, the other's,
+  or, for a table, every row of both. Rows both machines added to the job's
+  logs never stop it: they are all kept. Rare while one person keeps the
+  metadata

@@ -1,6 +1,9 @@
 ################################################################################
 # moved_files_functions.R - carrying moves, renames and deletions across Box
 #
+# Unused since v2.12: Box stopped, and git carries moves, renames and
+# deletions itself. Kept until v3 removes Box's code. What it did:
+#
 # The data root reaches Box and the other machine by `rclone copy`, which only
 # ever adds: it cannot carry a deletion, so a file moved or renamed on one
 # machine comes back at its old path with the next pull, from either side.

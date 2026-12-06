@@ -176,10 +176,3 @@ test_that("the commit id says when the tables differ from it", {
   append_line(m$laptop, "maintenance_log.csv", "x")
   expect_equal(metadata_commit_id(m$laptop), paste0(id, "-dirty"))
 })
-
-test_that("Box leaves the metadata alone only once it is in git here", {
-  root <- local_test_root()
-  expect_equal(metadata_box_excludes(), character(0))
-  dir.create(file.path(wds("meta_internal"), ".git"))
-  expect_equal(metadata_box_excludes(), "/metadata/internal/**")
-})

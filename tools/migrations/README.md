@@ -17,13 +17,11 @@ anyone ever needs to see what was done, and the change itself is recorded in
 **Not yet applied everywhere?** Leave it. A second machine that has not run a
 migration still needs the script.
 
-**A migration that moves, renames or deletes a file in the data root** records
-each one in `data/moved_files.csv`: the old path, the new path (blank for a
-deletion) and the file's SHA-1. Box and the other machine only ever receive
-copies, so without the record the old path comes back with the next pull.
-With it, the weekly job and the sync tool clear the old copies on their own,
-here and on Box, wherever the bytes match - so a move is made once, on one
-machine. See `code/functions/moved_files_functions.R`.
+**A migration that moves, renames or deletes a file in the data root** needs
+nothing more since v2.12: the data is in git, so the move or deletion
+reaches the other machine and Hugging Face with the next sync. Until then
+Box carried only copies, and each move was recorded in `data/moved_files.csv`
+for the old copies to be cleared - kept, unused, until v3 removes Box's code.
 
 **A migration that changes a table's columns** - adds, removes, renames or
 reorders one - lands in one sitting with the release that reads them. The
@@ -80,13 +78,15 @@ argument defaulting to `TRUE`, as `migrate_fb1_to_fb2.R` does.
 | Migration | What it does |
 |---|---|
 | `device_folders_v2.11.R` | Moves each Product 1 file into its device's folder - `zentra/z6-12885/`, `hobo/21352826/` - and rewrites `download_log.csv`'s paths to match; each move recorded in `data/moved_files.csv`, so Box and the desktop drop the old copies. Once, on the laptop, **after** v2.11 is tagged - it refuses before, since v2.10's job reads only the old layout - and before the data moves to Hugging Face. Its tests are the last part of `tests/testthat/test-data-git.R` |
+| `port_serials_and_notes_v2.12.R` | Adds `sensor_serial` and `note` to `zentra_ports.csv`, and fills the serials of the ports in use from what ZentraCloud reports, where its sensor is the one recorded. A column change: once, on one machine, **after** v2.12 is tagged - it refuses before - and before the next weekly job; the other machine receives it with its next metadata sync |
 | `data_to_hugging_face_v2.11.R` | Makes `internal/device-data`, `internal/discrete`, `internal/products` and `photos/` git repositories, datasets of the VI-FLO organization on Hugging Face. Once on **each** machine, laptop first, after the device folders: the first pushes everything, the second joins - sending what only it has, bringing down what it lacks, never deleting or overwriting, and stopping on a file the two hold differently. Needs git-xet and `VI_FLO_HF_TOKEN`. Its function, `data_adopt()`, stays in the engine: on a new machine it brings every dataset down |
 
 ## Applied
 
 Every script below has been run and released. The scripts themselves are gone -
 git history holds them, and because a migration changes DATA rather than code,
-a second machine already has the result through Box and never needs to run one.
+a second machine already has the result through its sync and never needs to
+run one.
 
 | Migration | Applied | What it did |
 |---|---|---|

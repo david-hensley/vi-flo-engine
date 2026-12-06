@@ -21,10 +21,10 @@
 # itself, so this is the same string on every machine.
 #
 # Deliberately a constant here rather than an entry in the datamap or a new
-# config file. The whole Box check is temporary: it exists because the archive
-# lives on Box today, and it disappears when the archive moves to Hugging Face
-# and metadata to git. Keeping it in the file that will be deleted means
-# nothing else has to learn about it and then forget.
+# config file. The whole Box check is temporary: Box stopped in v2.12, and
+# box_check() only compares a machine with its frozen copy until v3 removes
+# it. Keeping it in the file that will be deleted means nothing else has to
+# learn about it and then forget.
 BOX_DATA_PATH <- "Box:/VI-FLO/Core/data"
 
 
@@ -376,52 +376,6 @@ box_differs <- function(b) {
 }
 
 
-#' The Box check the launcher runs before opening the metadata manager
-#'
-#' The launcher opens the manager without start.R, so until now nothing said
-#' when this machine's data was behind Box. On 28 November 2026 a session
-#' changed known_unattributed.csv before a pull, and the pull then kept the
-#' local copy because it was newer: a copy pulls only what is newer, so an edit
-#' made on stale data wins. Saying so before the menu, and naming the files,
-#' is the whole remedy.
-#'
-#' Asks only when the copies differ. In sync it says so in one line and goes
-#' on; when Box cannot be reached it says that, and goes on too, since working
-#' offline is sometimes the point and this is a warning, not a lock.
-#'
-#' No longer run since Box stopped in v2.12; kept until v3 removes Box's code.
-#'
-#' @param state List from box_data_state(). Taken as an argument so it can be
-#'   given; by default the check is run here
-#' @return TRUE to open the menu, FALSE to stop
-launcher_box_check <- function(state = NULL) {
-  if (is.null(state)) {
-    cat("  Checking this machine's data against Box (a few seconds)...\n")
-    flush.console()
-    state <- box_data_state()
-    cat("\r", strrep(" ", 64), "\r", sep = "")
-  }
-
-  print_box_state(state)
-  if (!isTRUE(box_differs(state))) {
-    cat("\n")
-    return(TRUE)
-  }
-
-  cat("\n  This machine's data and Box differ. If the other machine has newer\n")
-  cat("  work, pull it with the sync tool before changing anything: an edit\n")
-  cat("  made on an out-of-date copy is kept over the newer one.\n\n")
-  answer <- ui_yes_no("Open the metadata manager anyway?", allow_quit = FALSE)
-  if (answer == "Y") {
-    cat("\n")
-    return(TRUE)
-  }
-  cat("\n  Not opened. Bring the two in line with the sync tool, then open the\n")
-  cat("  launcher again.\n\n")
-  FALSE
-}
-
-
 #' How the local data root differs from Box
 #'
 #' `rclone check` compares listings by size and modification time. Nothing is
@@ -456,9 +410,9 @@ box_data_state <- function(timeout = 60) {
   # .Rhistory is a warning that stops being read.
   ignore <- c("datamap_*.csv", ".Rhistory", ".RData", ".Rproj.user/**",
               "Thumbs.db", ".DS_Store", "~$*")
-  # And the metadata, once git carries it here; and git's own folders always
-  if (exists("metadata_box_excludes")) ignore <- c(ignore, metadata_box_excludes())
-  ignore <- c(ignore, ".git/**")
+  # And the metadata, which git carries and Box no longer holds; and git's own
+  # folders always
+  ignore <- c(ignore, "/metadata/internal/**", ".git/**")
 
   check <- function(src, dst) {
     args <- c("check", shQuote(src), shQuote(dst), "--one-way")

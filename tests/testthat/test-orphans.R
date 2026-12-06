@@ -40,3 +40,23 @@ test_that("a copy a day off with different readings is not a duplicate", {
   o <- find_orphan_raw_files()
   expect_false(o$identical[o$file == stray])
 })
+
+test_that("removing a duplicate deletes it here and leaves Box alone", {
+  local_test_root()
+  stray <- orphan_pair(same = TRUE)
+  # An rclone that leaves a mark if anything asks it to do something
+  bin <- withr::local_tempdir()
+  mark <- file.path(bin, "rclone_was_called")
+  if (.Platform$OS.type == "windows") {
+    writeLines(paste0("@echo called > \"", mark, "\""), file.path(bin, "rclone.bat"))
+  } else {
+    writeLines(c("#!/bin/sh", paste0("touch '", mark, "'")), file.path(bin, "rclone"))
+    Sys.chmod(file.path(bin, "rclone"), "755")
+  }
+  withr::local_envvar(PATH = paste(bin, Sys.getenv("PATH"), sep = .Platform$path.sep))
+  out <- capture.output(n <- remove_duplicate_orphans(dry_run = FALSE))
+  expect_equal(n, 1)
+  expect_false(file.exists(file.path(wds("device_zentra"), stray)))
+  expect_false(file.exists(mark))
+  expect_false(any(grepl("Box", out)))
+})

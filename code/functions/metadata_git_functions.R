@@ -20,10 +20,6 @@
 # lost, and the files are named. Offline, the commit is kept here and goes     #
 # out with the next sync that can reach GitHub.                                #
 #                                                                              #
-# Box stops carrying metadata/internal on a machine once it is a repository    #
-# there - see metadata_box_excludes(). A machine not yet moved goes on using   #
-# Box as before, so the two machines move one at a time.                      #
-#                                                                              #
 # Only a folder holding .git is touched. A sandbox and the test suite's        #
 # throwaway roots copy the tables but not .git, so nothing they do can reach   #
 # GitHub.                                                                      #
@@ -105,7 +101,7 @@ metadata_in_git <- function(repo = metadata_repo()) {
 #'
 #' Unlike git_run(), keeps the error text and the exit status: a refused push
 #' or a conflict has to be reported in git's own words. Gives git an identity
-#' where the machine has none, so a scheduled task can commit.
+#' where the machine has none, so the weekly job can commit.
 #'
 #' @param args Character vector of arguments
 #' @param repo Character. The folder
@@ -358,23 +354,6 @@ metadata_session_message <- function(new_rows = NULL) {
                  new_rows$action_type[i]))
   }, character(1))
   c(first, "", lines)
-}
-
-
-#' What Box must leave alone on this machine
-#'
-#' metadata/internal once it is a git repository here - git carries it, and a
-#' Box copy would bring an older table back over a newer one, or send .git to
-#' Box. Nothing while it is not, so a machine not yet moved keeps its metadata
-#' current through Box.
-#'
-#' As an rclone filter, anchored at the data root.
-#'
-#' @return Character vector of --exclude patterns
-metadata_box_excludes <- function() {
-  repo <- tryCatch(metadata_repo(), error = function(e) NULL)
-  if (is.null(repo) || !metadata_in_git(repo)) return(character(0))
-  paste0("/", metadata_rel_path(repo), "/**")
 }
 
 

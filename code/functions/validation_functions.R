@@ -703,9 +703,9 @@ validate_metadata <- function(verbose = TRUE, stop_on_error = FALSE, tables = NU
     # in any accounting of the archive, and is invisible to everything except
     # a directory listing.
     #
-    # They arise from renames: rclone copy never deletes, so Box holds every
-    # path that has ever existed, and a pull restores the old name beside the
-    # new one with no row to its name.
+    # They arose from renames while Box carried the data: rclone copy never
+    # deleted, so a pull restored the old name beside the new one with no row
+    # to its name. Git carries renames, so now one is a file put there by hand.
     if (check_files && exists("find_orphan_raw_files")) {
       orphans <- tryCatch(find_orphan_raw_files(verify_duplicates = FALSE),
                           error = function(e) NULL)
@@ -1230,7 +1230,7 @@ with_metadata_change <- function(intent, expr) {
 #' a pull waiting, and only a file Box lacks too is MISSING_ARCHIVED_FILE.
 #'
 #' @param on_box Character. Paths, relative to the data root, that Box has
-#'   and this machine does not - start.R's Box check
+#'   and this machine does not - from box_check(); none since Box stopped
 #' @return Invisibly, the validation result
 print_validation_line <- function(on_box = character(0)) {
   res <- tryCatch(validate_metadata(verbose = FALSE), error = function(e) NULL)

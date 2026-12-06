@@ -7,7 +7,7 @@ REM  data, fetch whatever ZentraCloud has that you do not, bring Product 2 up
 REM  to date, publish it, and send the weekly email.
 REM
 REM  The same job GitHub Actions runs every Monday - for when GitHub's run
-REM  cannot, or you want it now. It waits rather than run alongside a run
+REM  cannot, or you want it now. It stops rather than run alongside a run
 REM  going on GitHub. Safe to run whenever: it only fetches what is missing,
 REM  and git keeps whatever another machine changed meanwhile.
 REM ===========================================================================
@@ -88,9 +88,8 @@ if not exist "%JOB_SCRIPT%" (
 )
 
 REM --- Update the engine before R reads anything -------------------------------
-REM  Same reason as the scheduled wrapper: R loads the job script at startup,
-REM  so a pull from inside it only takes effect next time. Out here it applies
-REM  to this run.
+REM  R loads the job script at startup, so a pull from inside it only takes
+REM  effect next time. Out here it applies to this run.
 where git >nul 2>&1
 if %ERRORLEVEL%==0 (
   pushd "%VI_FLO_ENGINE_ROOT%"

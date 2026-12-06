@@ -238,6 +238,7 @@ station while any of that station's ports on the logger is open.
 * `unique_id`: The deployment the port serves. The logger's serial comes from that row
 * `port`: Port number, 1-6
 * `sensor`: Sensor model, e.g. `TEROS 10`, `ATMOS 41`
+* `sensor_serial`: The sensor's serial number, as ZentraCloud reports it for the port - filled when the port is set up, if ZentraCloud can be asked. Blank where it was not reported. The to-do list says when ZentraCloud reports a different one on an open port: a sensor swapped without a port change
 * `depth_cm`: Depth of a soil sensor, in centimeters. Blank where not applicable
 * `status`: Blank for a working sensor, or:
 
@@ -245,6 +246,7 @@ station while any of that station's ports on the logger is open.
   * `excluded`: plugged in and recorded, but its readings are never ingested - a sensor that never produced anything worth keeping, such as the ECRN-50 rain gauges on the early vwc loggers. The row exists so the record of what was plugged in stays truthful
 * `valid_from`: Date-time of the first valid reading (i.e. an hour after installation). Required
 * `valid_to`: Date-time of the last valid reading. Blank while the sensor is in place. Both must fall within the deployment's span: from its `deploy_datetime`, to its `end_datetime` if it has one
+* `note`: Free text, for whatever the sensor and depth do not say - a cut cable left in the logger, an experiment's layout. Added and changed in the metadata manager's *Review a station's record*
 
 ### `maintenance_log.csv`
 
@@ -279,7 +281,7 @@ change the network for everything else.
 
 One row per Product 1 file. Files are written once and never rewritten, so
 each row points at exactly what one fetch or one offload returned. Written
-only by the machine: the scheduled job, and the HOBO ingest.
+only by the machine: the weekly job, and the HOBO ingest.
 
 Keyed by the logger, not the deployment, because a Product 1 file is what a
 physical logger recorded and can span deployments - the full-history exports
@@ -305,7 +307,7 @@ each fetch returned, and deduplication on timestamp happens at Product 2.
 
 ### `run_log.csv`
 
-One row per run of the download job, scheduled or started by hand. Written
+One row per run of the weekly job, on GitHub Actions or started on a machine. Written
 only by the machine. HOBO ingests are not runs and do not appear here.
 
 * `run_id`: Identifies the run. Its Product 1 files and their `download_log.csv` rows carry the same value
@@ -318,7 +320,7 @@ only by the machine. HOBO ingests are not runs and do not appear here.
 * `rows_fetched`: Readings downloaded in all
 * `status`: How the run ended, e.g. `ok`
 * `message`: Anything the run had to say
-* `machine`: Which computer ran it
+* `machine`: Which computer ran it - `GitHub Actions` for GitHub's runner
 
 ### `record_confirmed.csv`
 

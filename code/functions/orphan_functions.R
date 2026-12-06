@@ -8,10 +8,11 @@
 # attributed, will not appear in any accounting of what the archive holds, and #
 # is invisible to everything except a directory listing.                       #
 #                                                                              #
-# They arise from renames. `rclone copy` never deletes, so Box holds every     #
-# path that has ever existed - rename a file locally and the old name is       #
-# restored on the next pull, sitting beside the new one with no row to its     #
-# name. That is how 37 appeared after the filename stamps were moved to UTC.   #
+# They arose from renames while Box carried the data: `rclone copy` never      #
+# deleted, so a renamed file's old name came back on the next pull, beside     #
+# the new one with no row to its name. That is how 37 appeared after the       #
+# filename stamps were moved to UTC. Git carries renames, so since v2.12 an    #
+# orphan is a file put there by hand.                                          #
 ################################################################################
 
 
@@ -167,7 +168,8 @@ print_orphan_raw_files <- function(orphans = NULL) {
 #' data is not demonstrably held elsewhere is left alone and reported - a file
 #' nothing else holds should gain a log row, not be deleted.
 #'
-#' Removes from Box as well, or the next pull restores them.
+#' The data is in git, so the deletion reaches Hugging Face and the other
+#' machine with the next data sync. Box, frozen since v2.12, is left alone.
 #'
 #' @param dry_run Logical
 #' @return Invisible number removed
@@ -215,27 +217,9 @@ remove_duplicate_orphans <- function(dry_run = TRUE) {
   }
   cat("+ Removed ", removed, " locally\n", sep = "")
 
-  #### Box, or the next pull puts them back ####
-  box_removed <- 0
-
-  for (i in seq_len(nrow(dupes))) {
-    rel <- path_relative_to(dupes$path[i])
-    remote <- paste0(sub("/$", "", BOX_DATA_PATH), "/", rel)
-    out <- tryCatch(
-      suppressWarnings(system2("rclone", c("deletefile", shQuote(remote)),
-                               stdout = TRUE, stderr = TRUE, timeout = 60)),
-      error = function(e) NULL)
-    ok <- !is.null(out) &&
-          (is.null(attr(out, "status")) || attr(out, "status") == 0)
-    if (ok) box_removed <- box_removed + 1
-  }
-
-  cat("+ Removed ", box_removed, " from Box\n", sep = "")
-  if (box_removed < removed) {
-    cat("! ", removed - box_removed, " could not be removed from Box - they\n",
-        "  will return on the next pull. Remove them by hand.\n", sep = "")
-  }
-  cat("\n")
+  # Git carries the deletion: the other machine drops them at its next sync
+  cat("  The next data sync takes the deletions to Hugging Face and the other\n",
+      "  machine.\n\n", sep = "")
 
   invisible(removed)
 }

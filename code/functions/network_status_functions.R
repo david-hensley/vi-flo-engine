@@ -214,6 +214,12 @@ get_network_todo <- function(devices = NULL, details = NULL) {
         "subscription")
   } else {
     skip <- known_unattributed_loggers()
+    ports_now <- tryCatch({
+      p <- load_zentra_ports_data()
+      p[is.na(p$valid_to), , drop = FALSE]
+    }, error = function(e) NULL)
+    if (is.null(ports_now)) ports_now <- data.frame(sn = character(0), port = integer(0),
+                                                    sensor_serial = character(0), status = character(0))
     for (k in seq_len(nrow(details))) {
       d <- details[k, ]
       row <- active[active$device_serial %in% d$device_serial, , drop = FALSE]
@@ -237,6 +243,25 @@ get_network_todo <- function(devices = NULL, details = NULL) {
         add(station, d$device_serial, "medium",
             paste0("logs every ", d$interval_min, " minutes on ZentraCloud; interval_min says ", recorded),
             "status")
+      }
+      # A sensor swapped with no port change recorded: ZentraCloud reports a
+      # different serial on a port than the metadata. Not for a local logger,
+      # whose report is only as fresh as its last visit
+      cloud_ports <- attr(details, "ports")
+      if (!local_logger && !is.null(cloud_ports) && nrow(cloud_ports) > 0) {
+        recorded <- ports_now[ports_now$sn %in% d$device_serial & !is.na(ports_now$sensor_serial) &
+                                !ports_now$status %in% c("defunct", "excluded"), , drop = FALSE]
+        for (j in seq_len(nrow(recorded))) {
+          said <- cloud_ports$sensor_serial[cloud_ports$device_serial == d$device_serial &
+                                              cloud_ports$port %in% recorded$port[j]]
+          said <- said[!is.na(said) & nzchar(said)]
+          if (length(said) && !recorded$sensor_serial[j] %in% said) {
+            add(station, d$device_serial, "medium",
+                paste0("port ", recorded$port[j], ": ZentraCloud reports sensor ", said[1],
+                       ", the metadata ", recorded$sensor_serial[j], " - swapped without a port change?"),
+                "status")
+          }
+        }
       }
       waiting <- c(if (!is.na(d$pending_interval))
                      paste0("logging interval ", d$interval_min, " to ", d$pending_interval, " minutes"),
@@ -518,6 +543,25 @@ get_network_todo <- function(devices = NULL, details = NULL) {
     }
   }
 
+  # And a station surveyed, but over a year ago: a channel silts up and
+  # scours, and a sensor's height above the bed and a reach's fall drift with
+  # it - in a gut or a pond, not at a weather or soil station, whose sensor
+  # heights stay put. The newest survey of its current deployments counts
+  surveyed <- tryCatch(read_table("surveys", remember = FALSE), error = function(e) NULL)
+  if (!is.null(surveyed) && nrow(surveyed) > 0) {
+    water <- active$unique_id[tolower(active$station_type) %in% c("hydro", "pond")]
+    current <- surveyed[surveyed$unique_id %in% water, , drop = FALSE]
+    for (st in unique(current$station_id)) {
+      last <- max(as.Date(current$measured_on[current$station_id == st]), na.rm = TRUE)
+      if (is.finite(last) && as.numeric(Sys.Date() - last) > RESURVEY_DAYS) {
+        uid <- current$unique_id[current$station_id == st][1]
+        add(st, active$device_serial[match(uid, active$unique_id)], "low",
+            paste0("last surveyed ", format(last, "%d %b %Y"), " - over a year ago; survey it again"),
+            "survey")
+      }
+    }
+  }
+
   #### 9. Validation ####
   # Every problem validate_metadata() finds, each with the rows it is about
   checked <- tryCatch(validate_metadata(verbose = FALSE), error = function(e) NULL)
@@ -606,6 +650,9 @@ TODO_FIELD <- c("reporting", "faults", "battery", "memory", "survey", "known bro
 TODO_DESK  <- c("unfinished", "status", "subscription", "ports", "metadata review", "validation", "product 2",
                 "not in metadata", "snapshot")
 
+
+# A station's survey is to be repeated at least this often: channels change
+RESURVEY_DAYS <- 365
 
 # A station's record is to be looked over at the desk at least this often:
 # twice as often as the field visits, which come twice a year

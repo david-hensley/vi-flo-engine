@@ -30,7 +30,7 @@ downloads and publishes nothing: the way to try a change to the workflow.
 **From a machine**, when GitHub cannot: double-click
 `tools/download/run_download.bat`. The same job, the same release, and it
 publishes the same way. It first asks GitHub whether its run is going, and
-waits for it rather than run alongside.
+stops rather than run alongside; run it again once GitHub's has finished.
 
 ---
 

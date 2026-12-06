@@ -206,3 +206,31 @@ test_that("a fault is listed under its port's station; a port that belongs to no
   expect_true(any(faults$station == "zzu_weather" & grepl("^port 1 ", faults$issue)))
   expect_false(any(grepl("^port 9 ", faults$issue)))
 })
+
+test_that("a sensor whose serial on ZentraCloud differs from the metadata's is listed", {
+  local_test_root()
+  p <- read_table("zentra_ports")
+  p$sensor_serial[p$unique_id == "t-0010" & p$port == 2] <- "T10-0001"
+  write_table("zentra_ports", p, guard = FALSE)
+  details <- parse_device_details(list(list(device_id = "z6-13368",
+    subscription = list(status = "active", expiration_date = 4e9, auto_renew = TRUE),
+    settings = list(logging_interval = 15),
+    ports = list(list(port_num = 2, sensor_short_name = "TEROS 10", sensor_serial_number = "T10-0002")))))
+  expect_equal(attr(details, "ports")$sensor_serial, "T10-0002")
+  todo <- get_network_todo(devices = quiet_devices(), details = details)
+  expect_true(any(grepl("port 2: ZentraCloud reports sensor T10-0002, the metadata T10-0001", todo$issue)))
+})
+
+
+test_that("a station last surveyed over a year ago is asked to be surveyed again", {
+  local_test_root()
+  todo <- get_network_todo(devices = quiet_devices(), details = parse_device_details(list()))
+  expect_false(any(grepl("over a year ago", todo$issue)))
+  s <- read_table("surveys", remember = FALSE)
+  s$measured_on[s$station_id == "bta2_hydro"] <- as.Date("2025-06-01")
+  write_table("surveys", s, guard = FALSE)
+  todo <- get_network_todo(devices = quiet_devices(), details = parse_device_details(list()))
+  expect_equal(todo$issue[grepl("over a year ago", todo$issue)],
+               "last surveyed 01 Jun 2025 - over a year ago; survey it again")
+  expect_equal(todo$station[grepl("over a year ago", todo$issue)], "bta2_hydro")
+})

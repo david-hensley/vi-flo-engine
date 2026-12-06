@@ -1,8 +1,10 @@
 ################################################################################
 # apply_moves.R - clear the old copies of recorded moves, here and on Box
 #
-# Run by the sync tool after each Box pull and push, and by the weekly job;
-# by hand, with start.R loaded:
+# Unused since v2.12: Box stopped, and git carries moves itself. Nothing runs
+# it; removed in v3 with the rest of Box's code. It was run by the sync tool
+# after each Box pull and push, and by the weekly job; by hand, with start.R
+# loaded:
 #
 #   source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "tools/apply_moves.R"))
 #

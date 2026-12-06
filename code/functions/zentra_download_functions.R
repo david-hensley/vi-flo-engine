@@ -89,7 +89,7 @@ zc_api <- function(path, query = list()) {
 zc_device_details <- function() {
   found <- list(); page <- 1; pages <- 1
   while (page <= pages) {
-    res <- zc_api("devices", list(expand = "subscription,settings,pending,connectivity",
+    res <- zc_api("devices", list(expand = "subscription,settings,pending,connectivity,ports",
                                   limit = 100, page_num = page))
     pages <- if (is.null(res$pagination$total_pages)) 1 else res$pagination$total_pages
     found <- c(found, res$devices)
@@ -102,7 +102,9 @@ zc_device_details <- function() {
 #' Flattens GET /v5/devices entries into one row per logger
 #'
 #' @param devices List of device entries, as the API returns them
-#' @return Data frame: device_serial, sub_status, paid_through (Date, local),
+#' @return Data frame, with what each port reports as the attribute "ports"
+#'   (device_serial, port, sensor, sensor_serial): device_serial, sub_status,
+#'   paid_through (Date, local),
 #'   auto_renew, interval_min, pending_interval, pending_other (the other
 #'   settings waiting for the logger, comma-separated, "" for none),
 #'   host_pending (a new server it has yet to move to, NA for none), blockers
@@ -126,8 +128,20 @@ parse_device_details <- function(devices) {
       blockers         = paste(unlist(con$config_blockers), collapse = ", "),
       stringsAsFactors = FALSE)
   })
-  if (length(rows) == 0) return(parse_device_details(list(list(device_id = "x")))[0, ])
-  do.call(rbind, rows)
+  out <- if (length(rows) == 0) parse_device_details(list(list(device_id = "x")))[0, ] else do.call(rbind, rows)
+  # What each port reports having on it, sensor and serial - beside the
+  # devices, one row per port
+  ports <- do.call(rbind, c(list(data.frame(device_serial = character(0), port = integer(0),
+                                            sensor = character(0), sensor_serial = character(0))),
+    lapply(devices, function(d) {
+      if (length(d$ports) == 0) return(NULL)
+      do.call(rbind, lapply(d$ports, function(p) data.frame(
+        device_serial = d$device_id, port = as.integer(or(p$port_num, NA)),
+        sensor = or(p$sensor_short_name, NA_character_),
+        sensor_serial = or(p$sensor_serial_number, NA_character_), stringsAsFactors = FALSE)))
+    })))
+  attr(out, "ports") <- ports
+  out
 }
 
 

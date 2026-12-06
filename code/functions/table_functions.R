@@ -76,9 +76,9 @@ TABLE_SCHEMA <- list(
   zentra_ports = list(
     file = "zentra_ports.csv", key = NULL, writer = "person",
     columns = c(
-      unique_id = "text", port = "integer", sensor = "text",
+      unique_id = "text", port = "integer", sensor = "text", sensor_serial = "text",
       depth_cm = "number", status = "text",
-      valid_from = "datetime_local", valid_to = "datetime_local"
+      valid_from = "datetime_local", valid_to = "datetime_local", note = "text"
     )
   ),
 
