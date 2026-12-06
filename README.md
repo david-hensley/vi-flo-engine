@@ -78,9 +78,11 @@ carries them between machines as it carries the metadata
 too - syncing on opening start.R or the launcher, on quitting the metadata
 manager, and in the weekly job. Products are published only by the weekly
 job, built by a tagged release; a build by hand stays on the machine that
-made it until `reset_products()`. Every machine keeps a full copy. Box still
-carries a copy too, without git's `.git` folders, until it is stopped - see
-`docs/ROADMAP.md`.
+made it until `reset_products()`. Every machine keeps a full copy. Box, which
+carried the data until v2.12, is a frozen copy now - see `docs/ROADMAP.md`.
+A table changed on both machines between syncs stops the sync, losing
+nothing, until `resolve_conflict()` shows what differs and asks which to keep;
+rows both sides added to the job's logs are simply all kept.
 
 ### Product 0 - source artifacts
 
@@ -478,9 +480,7 @@ source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "code/start.R"))
 This sources `setup_functions.R`, loads every other function file, connects to
 ZentraCloud, syncs the metadata with GitHub and the data with Hugging Face,
 reports the state of the session - uncommitted work, when the last download
-ran, whether the metadata is valid - and raises any unfinished data tasks. A
-machine not yet wholly in git is also checked against Box; on one that is,
-`box_check()` does it by hand.
+ran, whether the metadata is valid - and raises any unfinished data tasks.
 
 **To see the network**, `print_network_status()` for every station and how it
 is doing, or `print_network_todo()` for what needs attention. Both are also in
@@ -488,7 +488,7 @@ the metadata manager under option 3.
 
 **To download the latest data**, double-click `tools/download/run_download.bat`.
 It runs the newest release of the engine from GitHub, pulls the metadata from
-GitHub and the data from Hugging Face (and Box, until it stops), fetches
+GitHub and the data from Hugging Face, fetches
 whatever ZentraCloud has that you do not, rebuilds and publishes Product 2,
 and pushes the result back.
 
@@ -556,13 +556,10 @@ over 24 months old are removed once a new one has passed. `check_snapshot()`
 re-reads one at any time; `restore_snapshot(snapshot, folder)` rebuilds a
 data root and engine from one.
 
-**Box is kept tidy by itself.** Box only ever receives copies, so a file
-moved or deleted here would come back with the next pull. A move or deletion
-recorded in `data/moved_files.csv` - which a migration does, and
-`record_moved_file()` or `record_deleted_files()` by hand - is carried out
-here, on Box and on the other machine by the weekly job and by VI-FLO Tools
-after each Box transfer; VI-FLO Tools also clears retired product files with
-`tools/orphan_sweep.R`.
+**Moves and deletions travel by themselves.** The data is in git, so a file
+moved or deleted on one machine is moved or deleted on the other at its next
+sync. `data/moved_files.csv` recorded the moves Box could not carry, until
+v2.12.
 
 ---
 
@@ -616,7 +613,8 @@ after each Box transfer; VI-FLO Tools also clears retired product files with
 │   ├── backfill/     # One-time ZentraCloud export parser, kept for audit
 │   ├── download/     # Double-click launcher, logon prompt, scheduling notes
 │   ├── sandbox.R     # Try metadata manager workflows on a copy of the tables
-│   ├── orphan_sweep.R  # Clears retired product files from Box; run by VI-FLO Tools
+│   ├── orphan_sweep.R  # Cleared retired product files from Box, until v2.12
+│   ├── sync_data.R   # The data and metadata sync, run by VI-FLO Tools
 │   ├── setup_win.py  # Setup routine, built to setup_win.exe
 │   └── datamapper.py
 ├── .gitignore    # Ignores api_tokens.csv for security, do not delete!

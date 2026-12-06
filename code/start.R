@@ -40,8 +40,7 @@ if (exists("data_sync_on_opening")) {
   try(data_sync_on_opening(), silent = TRUE)
 }
 
-# Uncommitted work, a stale archive, a data root that differs from Box - Box
-# only on a machine not yet wholly in git; box_check() checks it by hand.
+# Uncommitted work, and whether this machine is in step with the cloud.
 # Silent when there is nothing to say, so that when it speaks it is read.
 if (exists("get_session_status")) {
   session_status <- tryCatch(get_session_status(), error = function(e) NULL)
@@ -63,11 +62,7 @@ if (exists("check_pending")) {
 # Whether the metadata holds together: one line, and never a reason not to
 # start - a problem is fixed from inside the session
 if (exists("print_validation_line")) {
-  # What Box has and this machine lacks: a download the log names, not yet
-  # pulled, is said as that rather than as a missing file
-  try(print_validation_line(on_box = if (exists("session_status") && !is.null(session_status))
-                                       session_status$box$files_on_box else character(0)),
-      silent = TRUE)
+  try(print_validation_line(), silent = TRUE)
 }
 
 # The handful of things a session usually starts with. Not a menu - just the

@@ -126,10 +126,10 @@ test_that("Product 1 is read in either layout, never from backfill or the shuttl
   expect_match(device_data_dir("z6-2"), "device-data/zentra/z6-2$")
 })
 
-test_that("Box is never given a .git folder", {
+test_that("Box is never given a .git folder, and the job no longer touches Box", {
   expect_true(".git/**" %in% DATA_BOX_EXCLUDES)
   job <- readLines(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "code", "jobs", "download_job.R"))
-  expect_true(any(grepl('".git/\\*\\*"', job, fixed = FALSE)))
+  expect_false(any(grepl("box_transfer|BOX_DATA_PATH|rclone", sub("#.*$", "", job))))
 })
 
 
@@ -165,4 +165,13 @@ test_that("on opening, nothing to do is said once", {
   withr::local_envvar(VI_FLO_HF_TOKEN = "test")
   out <- capture.output(data_sync_on_opening())
   expect_true("  Data: up to date" %in% out)
+})
+
+test_that("VI-FLO Tools' sync script reports in one line it can read", {
+  root <- local_test_root()
+  rscript <- file.path(R.home("bin"), "Rscript")
+  # The test root is this session's VI_FLO_DATA_ROOT, which the script inherits
+  out <- system2(rscript, shQuote(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "tools", "sync_data.R")),
+                 stdout = TRUE, stderr = TRUE)
+  expect_equal(tail(out, 1), "SYNC: ok")                # nothing in git here: nothing to sync
 })

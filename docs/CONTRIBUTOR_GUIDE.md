@@ -10,8 +10,8 @@ does; this says how to change it without breaking it.
 
 Once per computer:
 
-1. **Install** R 4 or later (RStudio recommended), Git, and rclone configured
-   with the Box remote (see `RCLONE_SETUP.md` in VI-FLO Tools)
+1. **Install** R 4 or later (RStudio recommended), Git, and rclone - which
+   makes the offline snapshots
 2. **Clone** this repository and
    [VI-FLO Tools](https://github.com/david-hensley/vi-flo-tools) beside it
 3. **Run `setup_win.exe`** from this repository. It sets the environment
@@ -21,8 +21,8 @@ Once per computer:
    the weekly email's (see the README's *API tokens*). They go in
    `api_tokens.csv`, which git ignores - never commit it
 5. **Clone the metadata**, the private repository
-   `vi-flo-engine-metadata`, into the data root as `metadata/internal/`,
-   after pulling the rest of the data root from Box. From then on it syncs
+   `vi-flo-engine-metadata`, into the data root as `metadata/internal/`.
+   From then on it syncs
    itself: on opening start.R or the launcher, on quitting the metadata
    manager, and in the weekly job
 6. **Install the R packages**: `zentraR`, `jsonlite`, `curl`, `zip`, and for the tests
@@ -41,10 +41,9 @@ Once per computer:
 
 ## The loop for a change
 
-1. **Pull first**, with VI-FLO Tools' Pull tab - git, and Box if the data
-   may have moved. Two machines that both changed the same file make a merge
-   to sort out; pulling first avoids most of them. The metadata and the data
-   need no pull: start.R syncs them
+1. **Pull first**, with VI-FLO Tools' Pull tab. Two machines that both
+   changed the same file make a merge to sort out; pulling first avoids most
+   of them. The metadata and the data need no pull: start.R syncs them
 2. **Start a session**: `source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"),
    "code/start.R"))`. It loads everything and says what state things are in,
    including whether the metadata is valid
@@ -60,10 +59,7 @@ Once per computer:
 6. **Write the CHANGELOG entry** under `## [Unreleased]` - what changed and
    why, for someone with no context. Group it under Added, Changed or Fixed
 7. **Commit and push with VI-FLO Tools**: Push tab, Engine, a one-line
-   message, *Upload data to Box* ticked if the data changed. After the
-   upload it clears, on its own, the old copies of files recorded as moved
-   or deleted, and retired product files and empty product folders on Box.
-   GitHub runs the whole suite on the push
+   message. GitHub runs the whole suite on the push
 
 A change to code Product 2 runs makes its files stale, and the weekly job
 rebuilds them - and publishes them: products reach Hugging Face only from the

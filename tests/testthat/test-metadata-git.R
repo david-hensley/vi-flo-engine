@@ -38,7 +38,7 @@ test_that("the first machine commits its tables and pushes them, backups left ou
   tracked <- meta_git(c("ls-files"), m$laptop)$out
   expect_setequal(tracked, c(".gitattributes", ".gitignore", "device_metadata.csv",
                              "download_log.csv", "maintenance_log.csv"))
-  expect_equal(readLines(file.path(m$laptop, ".gitattributes")), "* -text")
+  expect_equal(readLines(file.path(m$laptop, ".gitattributes")), metadata_gitattributes())
   expect_equal(metadata_changed_files(m$laptop), character(0))
 })
 
@@ -97,6 +97,51 @@ test_that("two machines changing the same table stop, losing nothing", {
   expect_false(dir.exists(file.path(m$desktop, ".git", "rebase-merge")))
   expect_equal(metadata_changed_files(m$desktop), character(0))
   expect_length(remote_log(m$remote), 2)
+})
+
+test_that("rows both sides added to a log are all kept, without stopping", {
+  m <- local_two_machines()
+  capture.output(metadata_adopt(url = m$remote, repo = m$laptop, dry_run = FALSE))
+  capture.output(metadata_adopt(url = m$remote, repo = m$desktop, dry_run = FALSE))
+  append_line(m$laptop, "download_log.csv", "laptop-offload")
+  capture.output(metadata_sync("laptop", m$laptop))
+  append_line(m$desktop, "download_log.csv", "job-download")
+  capture.output(s <- metadata_sync("job", m$desktop))
+  expect_equal(s$status, "ok")
+  lines <- readLines(file.path(m$desktop, "download_log.csv"))
+  expect_true(all(c("laptop-offload", "job-download") %in% lines))
+})
+
+test_that("a conflict is resolved by choosing, here keeping every row either has", {
+  m <- local_two_machines()
+  capture.output(metadata_adopt(url = m$remote, repo = m$laptop, dry_run = FALSE))
+  capture.output(metadata_adopt(url = m$remote, repo = m$desktop, dry_run = FALSE))
+  add_visit <- function(dir, date) {
+    p <- file.path(dir, "maintenance_log.csv")
+    t <- read_table("maintenance_log", path = p, remember = FALSE)
+    row <- t[1, ]; row$field_visit_date <- date
+    write_table("maintenance_log", rbind(t, row), path = p, guard = FALSE)
+  }
+  add_visit(m$laptop, "2026-12-01"); capture.output(metadata_sync("laptop", m$laptop))
+  add_visit(m$desktop, "2026-12-02")
+  capture.output(s <- metadata_sync("desktop", m$desktop))
+  expect_equal(s$status, "conflict")
+
+  r <- with_inputs("3", resolve_conflict(repo = m$desktop))
+  expect_equal(r$value, "resolved")
+  dates <- read_table("maintenance_log", path = file.path(m$desktop, "maintenance_log.csv"),
+                      remember = FALSE)$field_visit_date
+  expect_true(all(c("2026-12-01", "2026-12-02") %in% as.character(dates)))
+  capture.output(s <- metadata_sync("after", m$laptop))
+  expect_equal(s$status, "ok")
+  expect_equal(s$pulled, 2L)                          # the desktop's commit and the join
+
+  # Stopped partway, nothing changes
+  add_visit(m$laptop, "2026-12-03"); capture.output(metadata_sync("laptop", m$laptop))
+  add_visit(m$desktop, "2026-12-04"); capture.output(metadata_sync("desktop", m$desktop))
+  r <- with_inputs("q", resolve_conflict(repo = m$desktop))
+  expect_equal(r$value, "stopped")
+  expect_false(file.exists(file.path(m$desktop, ".git", "MERGE_HEAD")))
 })
 
 test_that("offline, the commit is kept and goes with the next sync", {

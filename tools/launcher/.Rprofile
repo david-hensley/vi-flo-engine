@@ -42,15 +42,6 @@ setHook("rstudio.sessionInit", function(newSession) {
     })
   }
 
-  # Whether this machine's data is behind Box, before anything can be changed
-  # on a stale copy. Asks only when the two differ; a check that cannot run
-  # says so and lets the menu open
-  go <- tryCatch(launcher_box_check(), error = function(e) {
-    cat("  ! Could not check against Box: ", conditionMessage(e), "\n\n", sep = "")
-    TRUE
-  })
-  if (!isTRUE(go)) return(invisible(NULL))
-
   if (exists("print_validation_line")) try(print_validation_line(), silent = TRUE)
   metadata_manager()
 

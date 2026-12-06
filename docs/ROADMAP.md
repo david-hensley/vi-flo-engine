@@ -25,8 +25,7 @@ clock.
   Nothing on it is dropped. Box, then the job, then the rebuild come in
   that order; the rest is still to be ordered
   1. An offline snapshot (see below) - built, the first made 5 December
-     2026 - and then Box stops, once both machines are on Hugging Face (see
-     *What Box becomes*)
+     2026 - and then Box stops (see *What Box becomes*) - built
   2. The weekly job to GitHub Actions, after Box stops, so the products are
      built by neither machine (see *The job to GitHub Actions*)
   3. Coordinates on every Product 2 row (see *Where each reading was taken*
@@ -206,10 +205,11 @@ kept its name: `archive/` was weighed and judged too vague.
 
 ### What Box becomes
 
-Box goes on receiving copies of the data, without `.git` folders, while
-Hugging Face proves itself. It stops in v2.12, once the offline snapshot
-exists - so there is never one safety net fewer than before - and stays as a
-frozen copy. Its code is removed during v3, once Hugging Face has run under
+Box stopped in v2.12, once the offline snapshot existed - so there was never
+one safety net fewer than before. Nothing copies to or from it: not the job,
+not start.R or the launcher, not VI-FLO Tools. It stays as a frozen copy of
+the data as it stood that day, and `box_check()` compares a machine with it
+by hand. Its code is removed during v3, once Hugging Face has run under
 Product 3's rebuilds.
 
 ### The job to GitHub Actions
@@ -219,7 +219,7 @@ GitHub's servers, so the products on Hugging Face are built by neither
 machine, and a power cut or a machine left off no longer costs a Monday. All
 R; the workflow file is YAML. It installs R, takes the newest release, builds
 a data root from the metadata repository and the datasets it needs, and runs
-the job as now, without Box. The ZentraCloud key, a Hugging Face token and a
+the job as it runs on a machine. The ZentraCloud key, a Hugging Face token and a
 token for the metadata repository are repository secrets - and the login of
 the email in *Operations*, once there is one. To settle in its design: the free minutes for a private
 repository, against a full rebuild's length; fetching the device data each
@@ -259,6 +259,18 @@ Level to flow. Gauge zero flow. Flow measurement ingest. Rating curves as
 time-varying calibrations. Water level as a terminal product in its own right.
 QC decisions stored separately from the data they describe. Publish as
 distinct from backup.
+
+
+### Surveys that change over time
+
+A channel moves: sediment slowly buries a logger, a flood scours the bed. So a
+station's surveys - sensor heights above the bed, a reach's fall, its cross
+sections, and the flow measurements a rating curve rests on - each hold for a
+time, not for good. Product 3's levels, and later its rating curves and
+flows, are to take the survey in force at each reading's date, perhaps
+easing from one survey to the next where the change was gradual. `surveys.csv`
+already keeps every survey with its date. The reminder to resurvey is
+v2.12's (see *Smaller*).
 
 ### QA reads the maintenance log
 
@@ -332,6 +344,11 @@ Raised three times in September, parked each time.
 
 ### Smaller
 
+- **A resurvey reminder.** The to-do list asks for a station to be surveyed
+  again once its last survey is a year old: a channel silts up and scours,
+  and a sensor's height above the bed, a reach's fall and its cross section
+  drift with it. How processing uses surveys that change over time is
+  Product 3's (see there)
 - Zentra cable export instructions are still a placeholder
 - A field-notes transcription helper, deferred and undesigned
 

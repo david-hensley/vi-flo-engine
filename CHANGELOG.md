@@ -20,6 +20,24 @@ All notable changes to the VI-FLO Engine project are documented here.
   Separate from any other backup, and stamped, so a restore lands at a known
   version. Once one exists, Box can stop
 
+- **`resolve_conflict()`.** When a sync stops because a table was changed
+  both on this machine and in the cloud, it now says to run
+  `resolve_conflict()` (or `resolve_conflict("discrete")` for a dataset),
+  which shows, file by file, the rows only on each side and asks which to
+  keep: this machine's version, the cloud's, or every row either has. The
+  join is committed and sent; quitting partway leaves everything as it was.
+  Until now the two had to be joined in git by hand
+- **The job's logs never conflict.** `download_log.csv`, `run_log.csv` and
+  `snapshot_log.csv` only ever gain rows, on whichever side wrote them; when
+  both sides added rows since they last met, git now keeps both sides'
+  instead of stopping. The rule is in the metadata repository's
+  `.gitattributes`, brought up to date by each machine's next sync
+- **`tools/sync_data.R`**, which VI-FLO Tools 3.0.0 runs from its new "Data
+  and metadata" tick box: the same sync as start.R, the metadata with GitHub
+  and each dataset with Hugging Face, ending in one line the tool reads
+- **No two runs of the job at once.** Started on a machine, the job first
+  asks GitHub whether its run on GitHub Actions is in progress, and stops if
+  so
 - **The weekly email.** Every run of the weekly job ends in one email, from
   engine@vi-flo.org through Cloudflare's Email Sending: the outcome in the
   subject - ran, ran with problems, or failed - and the whole to-do list when
@@ -44,11 +62,15 @@ All notable changes to the VI-FLO Engine project are documented here.
   closed. When ZentraCloud cannot be reached the section says so
 
 ### Changed
-- **start.R and the launcher no longer check against Box on a machine wholly
-  in git.** Once a machine's metadata and all four datasets are in git, they
-  sync on opening and Box only carries a copy, so the check - most of the
-  wait on opening - is skipped and the Box line says so. `box_check()` runs
-  it by hand. A machine not yet joined is checked as before
+- **Box stops.** Nothing copies to or from Box any more: the weekly job
+  neither pulls nor pushes it, nor clears moved files there, and start.R and
+  the launcher no longer check against it - which was most of the wait on
+  opening. The data moves through Hugging Face alone, the metadata through
+  GitHub, and moves and deletions travel with them. Box stays as a frozen
+  copy of the data as it stood; `box_check()` compares a machine with it by
+  hand, until v3 removes Box's code. Whether a run succeeded now turns on
+  whether its readings, metadata and products were sent, each named in the
+  weekly email when not
 
 ### Fixed
 - **A snapshot to a slow drive was cut off at two hours.** The copy had a

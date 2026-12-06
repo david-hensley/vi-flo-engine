@@ -308,6 +308,29 @@ run_job_from_release <- function(script = file.path("code", "jobs", "download_jo
 }
 
 
+#' Whether the weekly job is running on GitHub Actions now
+#'
+#' Asked of GitHub's public API, about the engine's own repository, so a run
+#' started on a machine never overlaps one on GitHub's runner. Unknown -
+#' offline, or not a GitHub repository - counts as not running.
+#'
+#' @param repo Character. The engine folder
+#' @return TRUE, FALSE, or NA when it could not be told
+actions_job_running <- function(repo = Sys.getenv("VI_FLO_ENGINE_ROOT")) {
+  if (isTRUE(getOption("viflo.offline"))) return(NA)
+  url <- release_git(c("remote", "get-url", "origin"), repo)
+  slug <- if (url$ok && length(url$out)) sub("\\.git$", "", sub("^.*github\\.com[:/]", "", trimws(url$out[1]))) else ""
+  if (!grepl("^[^/]+/[^/]+$", slug)) return(NA)
+  runs <- tryCatch({
+    r <- curl::curl_fetch_memory(paste0("https://api.github.com/repos/", slug,
+                                        "/actions/runs?status=in_progress&per_page=5"),
+                                 handle = curl::new_handle(timeout = 20))
+    if (r$status_code != 200) NA else jsonlite::fromJSON(rawToChar(r$content))$total_count
+  }, error = function(e) NA)
+  if (is.na(runs)) NA else runs > 0
+}
+
+
 #' The newest release tag this engine folder knows, and when it was made
 #'
 #' Read from the engine folder's own tags, which the sync tool brings down

@@ -81,15 +81,3 @@ test_that("a downloaded file Box has but this machine lacks is a pull waiting, n
     expect_match(out, "1 downloaded file the log names is on Box")
   }
 })
-
-test_that("on a machine wholly in git, Box is skipped and the menu opens", {
-  local_test_root()
-  expect_true(box_check_needed())
-  for (repo in c(metadata_repo(), vapply(DATA_REPOS$key, data_repo_dir, ""))) {
-    dir.create(file.path(repo, ".git"), recursive = TRUE)
-  }
-  expect_false(box_check_needed())
-  r <- with_inputs(character(0), launcher_box_check())
-  expect_true(r$value)
-  expect_true(any(grepl("Box:.*box_check\\(\\)", r$output)))
-})

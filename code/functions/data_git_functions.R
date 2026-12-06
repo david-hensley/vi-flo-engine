@@ -141,7 +141,7 @@ data_sync <- function(key, message, quiet = FALSE) {
   }
   metadata_sync(message, repo, quiet = quiet, git = data_git,
                 label = data_repo_label(key), host = "Hugging Face",
-                push_timeout = 7200)
+                push_timeout = 7200, attributes = NULL)
 }
 
 

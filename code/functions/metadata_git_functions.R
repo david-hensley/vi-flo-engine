@@ -50,8 +50,42 @@ METADATA_GITIGNORE <- c(
 )
 
 # Byte for byte. Git otherwise may rewrite line endings on Windows, and every
-# table would then differ from what the data layer wrote
-METADATA_GITATTRIBUTES <- "* -text"
+# table would then differ from what the data layer wrote.
+#
+# The logs the weekly job writes only ever gain rows, on whichever side wrote
+# them. When both sides added rows since they last met, git would stop on the
+# file; union keeps both sides' rows instead. Only for these: a table edited
+# on both sides must still stop, to be resolved with resolve_conflict()
+METADATA_UNION_LOGS <- c("download_log", "run_log", "snapshot_log")
+
+#' What a metadata repository's .gitattributes holds
+metadata_gitattributes <- function() {
+  files <- vapply(TABLE_SCHEMA[METADATA_UNION_LOGS], `[[`, "", "file")
+  c("* -text", paste(files, "-text merge=union"))
+}
+
+
+#' A file written with LF line endings, as git keeps its own files
+write_lines_lf <- function(lines, path) {
+  writeBin(charToRaw(paste0(paste(lines, collapse = "\n"), "\n")), path)
+}
+
+
+#' Brings a repository's .gitattributes up to what this code says
+#'
+#' Rewritten only when it differs, and then committed with the next change, so
+#' a rule added in a release reaches every machine by its next sync.
+#'
+#' @param repo Character
+#' @param lines Character. What it should hold
+#' @return Invisibly, TRUE if it was rewritten
+ensure_gitattributes <- function(repo, lines = metadata_gitattributes()) {
+  path <- file.path(repo, ".gitattributes")
+  now <- if (file.exists(path)) readLines(path, warn = FALSE) else character(0)
+  if (identical(now, lines)) return(invisible(FALSE))
+  write_lines_lf(lines, path)
+  invisible(TRUE)
+}
 
 
 #' The metadata repository's folder on this machine
@@ -175,7 +209,7 @@ commit_metadata <- function(message, repo = metadata_repo(), git = meta_git) {
 #'             goes with the next sync
 #'   conflict  this machine and the other changed the same table. The rebase
 #'             is undone, so this machine is exactly as it was, its commits
-#'             kept; nothing is pushed until the two are joined by hand
+#'             kept; nothing is pushed until resolve_conflict() joins the two
 #'   unpushed  pulled, but the push was refused
 #'
 #' The same sync serves the data's repositories on Hugging Face - see
@@ -192,7 +226,8 @@ commit_metadata <- function(message, repo = metadata_repo(), git = meta_git) {
 #' @return Invisibly, a list: status ("ok", "offline", "conflict", "unpushed",
 #'   "not_in_git", "failed"), committed, pulled, pushed, conflicts, detail
 metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE, git = meta_git,
-                          label = "Metadata", host = "GitHub", push_timeout = 60) {
+                          label = "Metadata", host = "GitHub", push_timeout = 60,
+                          attributes = metadata_gitattributes()) {
   res <- list(status = "ok", committed = character(0), pulled = 0L, pushed = 0L,
               conflicts = character(0), detail = character(0))
   if (!metadata_in_git(repo)) {
@@ -207,6 +242,8 @@ metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE, git = 
       dir.exists(file.path(repo, ".git", "rebase-apply"))) {
     git(c("rebase", "--abort"), repo)
   }
+
+  if (!is.null(attributes)) ensure_gitattributes(repo, attributes)
 
   res$committed <- tryCatch(commit_metadata(message, repo, git), error = function(e) {
     res$detail <<- conditionMessage(e)
@@ -250,7 +287,9 @@ metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE, git = 
         cat("\n  ! ", label, ": this machine and the other both changed ",
             paste(res$conflicts, collapse = ", "), "\n", sep = "")
         cat("    Nothing was lost, and nothing was sent. This machine's copy is as\n")
-        cat("    it was; the two have to be joined by hand before it syncs again.\n\n")
+        cat("    it was. resolve_conflict(", if (identical(label, "Metadata")) "" else
+              paste0("\"", data_key_for_label(label), "\""),
+            ") shows what differs and asks which to keep.\n\n", sep = "")
         return(invisible(res))
       }
       say("pulled ", res$pulled, " commit", if (res$pulled != 1) "s",
@@ -417,14 +456,11 @@ metadata_adopt <- function(url = METADATA_REPO_URL, repo = metadata_repo(), dry_
   }
 
   #### The repository, here ####
-  write_lines_lf <- function(lines, path) {
-    writeBin(charToRaw(paste0(paste(lines, collapse = "\n"), "\n")), path)
-  }
   if (!file.exists(file.path(repo, ".gitignore"))) {
     write_lines_lf(METADATA_GITIGNORE, file.path(repo, ".gitignore"))
   }
   if (!file.exists(file.path(repo, ".gitattributes"))) {
-    write_lines_lf(METADATA_GITATTRIBUTES, file.path(repo, ".gitattributes"))
+    write_lines_lf(metadata_gitattributes(), file.path(repo, ".gitattributes"))
   }
   must <- function(r, what) {
     if (!r$ok) stop(what, ":\n  ", paste(r$out, collapse = "\n  "), call. = FALSE)
@@ -491,3 +527,118 @@ metadata_sync_on_opening <- function(ask = FALSE) {
   }
   ui_yes_no("Open the metadata manager anyway?", allow_quit = FALSE) == "Y"
 }
+
+
+#' The dataset key a sync's label stands for, for resolve_conflict()
+data_key_for_label <- function(label) {
+  if (!exists("DATA_REPOS")) return("")
+  k <- DATA_REPOS$key[DATA_REPOS$label == label]
+  if (length(k)) k[1] else ""
+}
+
+
+#' Joins this machine's work and the cloud's when both changed the same file
+#'
+#' What a sync stops on and says so. Merges the cloud's commits into this
+#' machine's, and for each file both changed, shows what differs and asks
+#' which to keep: this machine's version, the cloud's, or - for a table -
+#' every row either has. The result is committed and sent. Quitting before
+#' the end leaves everything as it was.
+#'
+#' @param where "metadata", or a dataset's key such as "discrete"
+#' @param repo Character. The folder, if not this machine's own
+#' @return Invisibly, "resolved", "nothing", or "stopped"
+resolve_conflict <- function(where = "metadata", repo = NULL) {
+  if (where == "metadata") {
+    if (is.null(repo)) repo <- metadata_repo()
+    git <- meta_git; label <- "Metadata"
+  } else {
+    if (is.null(repo)) repo <- data_repo_dir(where)
+    git <- data_git; label <- data_repo_label(where)
+  }
+  if (!metadata_in_git(repo)) stop(label, " is not in git on this machine", call. = FALSE)
+  must <- function(r, what) {
+    if (!r$ok) stop(what, ":\n  ", paste(tail(r$out, 4), collapse = "\n  "), call. = FALSE)
+    r
+  }
+  commit_metadata(paste0("Changes on ", Sys.info()[["nodename"]], " before resolving a conflict"), repo, git)
+  must(git(c("fetch", "--quiet", "origin"), repo, timeout = 600), "The cloud could not be reached")
+
+  merged <- git(c("merge", "--no-edit", "--no-ff", "origin/main"), repo, timeout = 3600)
+  files <- git(c("diff", "--name-only", "--diff-filter=U"), repo)$out
+  if (merged$ok || length(files) == 0) {
+    if (!merged$ok) {
+      git(c("merge", "--abort"), repo)
+      stop("The merge failed:\n  ", paste(tail(merged$out, 4), collapse = "\n  "), call. = FALSE)
+    }
+    cat("\n  ", label, ": nothing to choose - the two joined by themselves.\n", sep = "")
+    metadata_sync("Joined", repo, quiet = TRUE, git = git, label = label)
+    return(invisible("nothing"))
+  }
+
+  stop_here <- function() {
+    git(c("merge", "--abort"), repo)
+    cat("\n  Stopped - everything is as it was before.\n\n")
+    invisible("stopped")
+  }
+  cat("\n  ", label, ": ", length(files), " file", if (length(files) != 1) "s",
+      " changed both here and in the cloud\n", sep = "")
+
+  for (f in files) {
+    path <- file.path(repo, f)
+    side <- function(stage) {
+      must(git(c("checkout", paste0("--", stage), "--", shQuote(f)), repo), paste("Could not read", f))
+      table_name <- sub("\\.csv$", "", basename(f))
+      rows <- if (where == "metadata" && grepl("\\.csv$", f) && dirname(f) == ".")
+        tryCatch(read_table(table_name, path = path, remember = FALSE), error = function(e) NULL) else NULL
+      list(bytes = readBin(path, "raw", file.size(path)), rows = rows)
+    }
+    mine <- side("ours"); theirs <- side("theirs")
+    is_table <- !is.null(mine$rows) && !is.null(theirs$rows) && identical(names(mine$rows), names(theirs$rows))
+
+    cat("\n  ", f, "\n", sep = "")
+    if (is_table) {
+      key <- function(d) do.call(paste, c(lapply(d, as.character), sep = "\r"))
+      only_mine <- mine$rows[!key(mine$rows) %in% key(theirs$rows), , drop = FALSE]
+      only_theirs <- theirs$rows[!key(theirs$rows) %in% key(mine$rows), , drop = FALSE]
+      show <- function(title, d) {
+        cat("    ", title, ": ", nrow(d), "\n", sep = "")
+        if (nrow(d) == 0) return(invisible())
+        op <- options(width = 200); on.exit(options(op))
+        out <- utils::capture.output(print(utils::head(d, 10), row.names = FALSE))
+        cat(paste0("      ", out), sep = "\n")
+        if (nrow(d) > 10) cat("      ... and ", nrow(d) - 10, " more\n", sep = "")
+      }
+      show("rows only on this machine", only_mine)
+      show("rows only in the cloud", only_theirs)
+      cat("    A row changed on one side shows as one row on each - its old and new versions.\n")
+    } else {
+      cat("    not a table - one version or the other must be kept\n")
+    }
+
+    choices <- c("1" = "keep this machine's", "2" = "keep the cloud's")
+    if (is_table) choices <- c(choices, "3" = "keep every row either has")
+    for (k in names(choices)) cat("    ", k, "  ", choices[[k]], "\n", sep = "")
+    cat("    q  stop, changing nothing\n")
+    pick <- ""
+    while (!pick %in% c(names(choices), "q")) pick <- tolower(trimws(readline("    Which? ")))
+    if (pick == "q") return(stop_here())
+
+    if (pick == "1") writeBin(mine$bytes, path)
+    if (pick == "2") writeBin(theirs$bytes, path)
+    if (pick == "3") {
+      both <- rbind(mine$rows, only_theirs)
+      write_table(sub("\\.csv$", "", basename(f)), both, path = path, guard = FALSE)
+    }
+    must(git(c("add", "--", shQuote(f)), repo), paste("Could not stage", f))
+  }
+
+  must(git(c("commit", "--quiet", "--no-edit"), repo), "Could not commit the joined version")
+  cat("\n")
+  metadata_sync("Joined after a conflict", repo, git = git, label = label,
+                host = if (where == "metadata") "GitHub" else "Hugging Face",
+                push_timeout = if (where == "metadata") 60 else 7200,
+                attributes = if (where == "metadata") metadata_gitattributes() else NULL)
+  invisible("resolved")
+}
+
