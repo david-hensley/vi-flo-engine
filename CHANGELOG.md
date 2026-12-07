@@ -3,6 +3,17 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ---
 
+## [Unreleased]
+
+### Removed
+- **The two v2.11 migrations, now that both machines have run them.**
+  `tools/migrations/device_folders_v2.11.R` and
+  `tools/migrations/data_to_hugging_face_v2.11.R`, with the device folders'
+  test. A new machine brings the datasets down with `data_adopt()`, which
+  stays; the contributor guide says how
+
+---
+
 ## [v2.12.1] - 2026-12-06
 
 ### Fixed

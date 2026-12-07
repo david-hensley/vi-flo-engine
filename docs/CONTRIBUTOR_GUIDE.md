@@ -32,11 +32,11 @@ Once per computer:
    git-xet`, then `git xet install` in a new PowerShell window); add
    `VI_FLO_HF_TOKEN` to `api_tokens.csv` - a fine-grained token, reading and
    writing the VI-FLO organization's repositories only - and run
-   `set_api_tokens.py`; restart RStudio; then, after start.R,
-   `move_data_to_hugging_face()` from
-   `tools/migrations/data_to_hugging_face_v2.11.R`, a dry run first. On a new
-   machine it brings every dataset down. Until that script is retired, it is
-   the way in; after, clone each dataset into its folder
+   `set_api_tokens.py`; restart RStudio; then, after start.R, bring each
+   dataset down:
+   `for (k in c("discrete", "photos", "products", "device-data")) data_adopt(k, dry_run = FALSE)`
+   - `data_adopt(k)` alone first shows what it would do. From then on
+   start.R and the sync keep them up to date
 
 ---
 

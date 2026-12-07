@@ -133,31 +133,6 @@ test_that("Box is never given a .git folder, and the job no longer touches Box",
 })
 
 
-#### The move into device folders - delete with tools/migrations/device_folders_v2.11.R ####
-
-source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "tools/migrations/device_folders_v2.11.R"))
-
-test_that("each Product 1 file moves into its device's folder, the log and the record with it", {
-  skip_if(!nzchar(Sys.which("rclone")), "rclone is not installed")
-  local_test_root()
-  log <- read_table("download_log")
-  for (f in log$filepath) put(f)
-  moves <- withr::local_tempfile(fileext = ".csv")
-
-  capture.output(move_device_files(moves_path = moves, check_release = FALSE))
-  expect_true(all(file.exists(file.path(Sys.getenv("VI_FLO_DATA_ROOT"), log$filepath))))
-
-  capture.output(move_device_files(dry_run = FALSE, moves_path = moves, check_release = FALSE))
-  after <- read_table("download_log")$filepath
-  expect_true(all(grepl("/(zentra|hobo)/[^/]+/[^/]+$", after)))
-  expect_true(all(file.exists(file.path(Sys.getenv("VI_FLO_DATA_ROOT"), after))))
-  m <- read_moved_files(moves)
-  expect_setequal(m$old_path, log$filepath)
-  expect_setequal(m$new_path, after)
-  expect_match(paste(capture.output(move_device_files(moves_path = moves, check_release = FALSE)),
-                     collapse = " "), "Nothing to do")
-})
-
 test_that("on opening, nothing to do is said once", {
   local_datasets(); r <- two_roots(); r$use(r$a)
   put("internal/products/p2/manifest.csv", "v1"); put("photos/station_photos/a.jpg")
