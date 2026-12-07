@@ -5,6 +5,16 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ## [Unreleased]
 
+### Added
+- **The weekly job tries six times overnight, and says when it has not run.**
+  GitHub dropped the first scheduled run, on 7 December, without a word. The
+  workflow now tries every hour from 12:43 to 5:43 am on Mondays; each try
+  first asks GitHub's record whether a full run has succeeded in the last 4
+  days (`tools/actions/job_due.R`), runs the job if not, and starts nothing
+  after 6:45 am. At 7:45 am Monday and Wednesday a Cloudflare Worker
+  (`tools/cloudflare/worker.js`) emails if the job is still outstanding, and
+  an email saying `run weekly` to engine@vi-flo.org starts it
+
 ### Changed
 - **R 4.6 everywhere, pinned.** Both machines moved from 4.4.1 to 4.6.2, and
   GitHub's runners, which took whatever R was newest, are pinned to 4.6 so

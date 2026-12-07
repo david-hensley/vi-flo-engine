@@ -1,8 +1,20 @@
 # The weekly job
 
-The weekly job runs on **GitHub Actions** - GitHub's own servers - every
-Monday at 6:43 am Virgin Islands time, and whenever the **Run workflow**
-button is pressed. No computer of ours needs to be on. Since v2.12 there is no
+The weekly job runs on **GitHub Actions** - GitHub's own servers - early
+every Monday, and whenever it is started by hand: the **Run workflow**
+button, or an email saying `run weekly` to engine@vi-flo.org. No computer of
+ours needs to be on.
+
+GitHub may start a scheduled run hours late, or drop it - it dropped the
+first, on 7 December 2026 - so Monday has six overnight tries, at 12:43 to
+5:43 am Virgin Islands time. Each first asks whether the job is due
+(`tools/actions/job_due.R`): it is when no full run has succeeded in the last
+4 days, and no try starts the job after 6:45 am, so a try GitHub fires late
+never runs at a surprise hour. The first due try runs the job; the rest stand
+down in a minute, and show in the list as "weekly job, overnight try". At
+7:45 am a Cloudflare Worker checks too, and if the job is still outstanding
+emails the recipients, again on Wednesday; answering `run weekly` starts it
+(`tools/cloudflare/README.md`). Since v2.12 there is no
 Windows scheduled task; a machine that still has one should have it deleted
 (see *From a machine to GitHub*, below).
 
@@ -13,8 +25,8 @@ the metadata and the device data and products from Hugging Face
 which hands over to the newest release as it does anywhere. Never two runs at
 once; a run is stopped after three hours.
 
-Every run ends in the weekly email from engine@vi-flo.org. A Monday without
-one is a Monday the job did not run. If GitHub's machine fails before the job
+Every run of the job ends in the weekly email from engine@vi-flo.org; a
+Monday that has none by 7:45 brings the Worker's instead. If GitHub's machine fails before the job
 can send it - a package that will not install, say - GitHub emails its own
 notice of the failed run to the repository's owner.
 

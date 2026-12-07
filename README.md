@@ -493,9 +493,12 @@ ran, whether the metadata is valid - and raises any unfinished data tasks.
 is doing, or `print_network_todo()` for what needs attention. Both are also in
 the metadata manager's View menu.
 
-**The weekly job** runs every Monday morning on GitHub Actions, on GitHub's
-own servers, and whenever the **Run workflow** button on the repository's
-Actions page is pressed. It pulls the metadata from GitHub and the data from
+**The weekly job** runs early every Monday on GitHub Actions, on GitHub's
+own servers, and whenever it is started by hand: the **Run workflow** button
+on the repository's Actions page, or an email saying `run weekly` to
+engine@vi-flo.org. GitHub sometimes starts scheduled runs late or not at all,
+so Monday has six overnight tries, and if none has run the job by 7:45 am an
+email says so, again on Wednesday. It pulls the metadata from GitHub and the data from
 Hugging Face, fetches whatever ZentraCloud has that is not yet here, rebuilds
 and publishes Product 2, and pushes the result back. When GitHub cannot,
 double-click `tools/download/run_download.bat` to run the same job on a
@@ -625,6 +628,7 @@ v2.12.
 │   ├── migrations/   # One-off schema and data migrations, with a README
 │   ├── backfill/     # One-time ZentraCloud export parser, kept for audit
 │   ├── actions/      # Makes GitHub's runner a VI-FLO machine for the weekly job
+│   ├── cloudflare/   # engine@vi-flo.org's Worker: the 7:45 check, and "run weekly" by email
 │   ├── download/     # run_download.bat, the job by hand; the weekly job's notes
 │   ├── sandbox.R     # Try metadata manager workflows on a copy of the tables
 │   ├── orphan_sweep.R  # Cleared retired product files from Box, until v2.12; goes in v3
