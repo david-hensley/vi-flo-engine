@@ -10,7 +10,7 @@ does; this says how to change it without breaking it.
 
 Once per computer:
 
-1. **Install** R 4 or later (RStudio recommended), Git, and rclone - which
+1. **Install** R 4.6 - the version the README names - and a current RStudio, Git, and rclone - which
    makes the offline snapshots
 2. **Clone** this repository and
    [VI-FLO Tools](https://github.com/david-hensley/vi-flo-tools) beside it
@@ -26,7 +26,7 @@ Once per computer:
    itself: on opening start.R or the launcher, on quitting the metadata
    manager, with VI-FLO Tools' *Data and metadata* tick box, and in the
    weekly job
-6. **Install the R packages**: `zentraR`, `jsonlite`, `curl`, and for the tests
+6. **Install the R packages** from CRAN: `zentraR`, `jsonlite`, `curl`, and for the tests
    `testthat` and `withr`
 7. **Connect the data to Hugging Face**: install git-xet (`winget install
    git-xet`, then `git xet install` in a new PowerShell window); add

@@ -13,16 +13,19 @@ Last reviewed: **2026-12-05**
 
 ## Versions ahead
 
-Engine versions follow the product ladder. The dataset release that gets
-cited - a DOI, its own station list - is numbered separately, on its own
-clock.
+Engine versions follow the product ladder: a major version is tagged when a
+product runs unattended - v1 the metadata manager, v2 the data products, v3
+Product 3 - and work toward the next goes out as minor releases meanwhile,
+fixes as patches. Some of it must: a column change is tagged in the sitting
+it is made. The dataset release that gets cited - a DOI, its own station
+list - is numbered separately, on its own clock.
 
 - **v2.11.0** - released 2026-12-05: the data on Hugging Face as
   four datasets, synced like the metadata, products published only by the
   weekly job, Product 1 in a folder per device; no more table backups; the
   rule for a migration that reshapes a table
-- **v2.12.0** - released 2026-12-06, the last v2 release: cleaning up
-  after ourselves before v3. Nothing on it was dropped. **v2.12.1**, current,
+- **v2.12.0** - released 2026-12-06: cleaning up after ourselves before
+  v3. Nothing on it was dropped. **v2.12.1**, current,
   the same evening: the first run on GitHub Actions could not upload to
   Hugging Face, and sent its log without its readings
   1. An offline snapshot (see below) - built, the first made 5 December
@@ -45,6 +48,15 @@ clock.
      exists - a spent migration, a workflow since replaced, a check another
      test repeats. Each is named with why it may be obsolete, and kept or
      deleted by decision, not by default - done
+- **v2.13** - stations named the short way: any function taking stations
+  takes a site (`SR1`), a site's letters (`sr`, every Salt River site), a
+  type (`hydro`) or an island (`stx`, `stt`, `stj`), the same kind adding up
+  and different kinds narrowing - `c("sr", "hydro")`, every Salt River hydro
+  station. `browse_product()`, the cross sections, the flow measurements,
+  `print_network_status()` and `print_network_todo()`; `read_product()` too,
+  where the terms come to one station. Islands by coordinates: St. Croix
+  below 18° N; St. Thomas north of it and west of 64.813982° W; St. John
+  north and east
 - **v3** - Product 3 automatic and unattended: QC under declared parameters,
   gap filling by declared rules, and the first derived series, level, from
   Product 2 pressure and the barometric pairing table

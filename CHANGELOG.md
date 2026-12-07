@@ -5,6 +5,17 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ## [Unreleased]
 
+### Changed
+- **R 4.6 everywhere, pinned.** Both machines moved from 4.4.1 to 4.6.2, and
+  GitHub's runners, which took whatever R was newest, are pinned to 4.6 so
+  all three move together - once a year at most, as the README says
+- **zentraR from CRAN.** The weekly job installed it from METER's GitLab;
+  it is on CRAN now, as the machines install it. The job no longer installs
+  `zip` or `remotes`, which nothing used
+- **The ROADMAP says what a version marks:** a major version when a product
+  runs unattended, minor releases on the way. v2.12.0 was not, after all,
+  the last v2
+
 ### Removed
 - **The two v2.11 migrations, now that both machines have run them.**
   `tools/migrations/device_folders_v2.11.R` and

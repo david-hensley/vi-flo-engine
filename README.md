@@ -662,8 +662,13 @@ differ substantially in accuracy. See `data/DATA_DICTIONARY.md`.
 
 ## Dependencies
 
-* R version 4 or higher, Git, git-xet for the Hugging Face datasets, and
-  rclone for the offline snapshots
+* R 4.6, Git, git-xet for the Hugging Face datasets, and rclone for the
+  offline snapshots. Both machines and GitHub's runners run the same R,
+  pinned in the two workflow files. It moves once a year at most, all three
+  together, to the newest even version once it has its first patch - next,
+  4.8 in mid-2028, before CRAN stops building packages for 4.6. A new R
+  starts with no packages: reinstall them, and update RStudio first if it is
+  older than the R
 * Required R packages:
 
   * `zentraR`, for ZentraCloud
