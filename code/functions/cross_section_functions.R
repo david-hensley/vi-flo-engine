@@ -170,7 +170,8 @@ write_cross_sections <- function(x, path) {
 
 #' The cross sections on file
 #'
-#' @param station Character vector, or NULL for every station
+#' @param station Character. Stations, sites, a site's letters ("sr"),
+#'   types or islands - see match_stations() - or NULL for every station
 #' @param extended Logical. Include the points nobody measured
 #' @param dir Character. The folder to read, by default cross_section_dir()
 #' @return Data frame with CROSS_SECTION_COLUMNS and `survey`, the tidy
@@ -181,6 +182,7 @@ read_cross_sections <- function(station = NULL, extended = FALSE, dir = NULL) {
                                             simplify = FALSE), c(CROSS_SECTION_COLUMNS, "survey")))
   files <- if (dir.exists(dir)) list.files(dir, pattern = "_cross_sections_.*\\.csv$", full.names = TRUE) else character(0)
   if (!is.null(station)) {
+    station <- match_stations(station)
     files <- files[sub("_cross_sections_.*$", "", basename(files)) %in% station]
   }
   if (length(files) == 0) return(empty)
@@ -269,7 +271,8 @@ draw_cross_sections <- function(x, position = NULL) {
 #' back, e to show or hide the extended points, q to stop. Or write the lot to
 #' one PDF.
 #'
-#' @param station Character vector, or NULL for every station
+#' @param station Character. Stations, sites, a site's letters ("sr"),
+#'   types or islands - see match_stations() - or NULL for every station
 #' @param pdf Character. A file to write every plot to, instead of showing
 #'   them one at a time
 #' @param extended Logical. Start with the extended points shown

@@ -232,7 +232,8 @@ flow_problems <- function(x) {
 
 #' The flow measurement record
 #'
-#' @param station Character vector, or NULL for every station
+#' @param station Character. Stations, sites, a site's letters ("sr"),
+#'   types or islands - see match_stations() - or NULL for every station
 #' @return Data frame with FLOW_COLUMNS; start and end as local POSIXct
 read_flow_measurements <- function(station = NULL) {
   path <- flow_measurements_path()
@@ -247,7 +248,7 @@ read_flow_measurements <- function(station = NULL) {
   }
   out$start <- as.POSIXct(out$start, tz = PROJECT_TZ)
   out$end <- as.POSIXct(out$end, tz = PROJECT_TZ)
-  if (!is.null(station)) out <- out[out$station_id %in% station, ]
+  if (!is.null(station)) out <- out[out$station_id %in% match_stations(station), ]
   out
 }
 

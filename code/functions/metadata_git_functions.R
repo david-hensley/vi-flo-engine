@@ -315,6 +315,16 @@ metadata_sync <- function(message, repo = metadata_repo(), quiet = FALSE, git = 
   res$pushed <- if (has_remote) metadata_count("origin/main..HEAD", repo, git) else 1L
   if (!is.na(res$pushed) && res$pushed > 0) {
     pushed <- git(c("push", "--quiet", "origin", "HEAD:main"), repo, timeout = push_timeout)
+    # Hugging Face sometimes misses one file's contents among many - "No file
+    # uploaded for oid" - and refuses the commit; on 7 December one of 106,
+    # fine on the next try. So send the large files again, then the commit,
+    # once
+    if (!pushed$ok && any(grepl("No file uploaded for oid|pointer pointed to a file that does not exist",
+                                pushed$out, ignore.case = TRUE))) {
+      say("a file's contents did not arrive - sending them again")
+      git(c("lfs", "push", "origin", "HEAD"), repo, timeout = push_timeout)
+      pushed <- git(c("push", "--quiet", "origin", "HEAD:main"), repo, timeout = push_timeout)
+    }
     if (!pushed$ok) {
       res$status <- "unpushed"
       res$detail <- push_error_lines(pushed$out)

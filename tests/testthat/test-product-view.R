@@ -47,7 +47,9 @@ test_that("a period narrows what is read, by date or datetime", {
 test_that("a wrong station or variable says what there is", {
   local_test_root(); build_zzb()
   expect_error(read_product("zzb_hydro", "precip"), "It has: abs_pressure, water_temp")
-  expect_error(read_product("nowhere", "precip"), "Stations with files: zzb_hydro")
+  expect_error(read_product("nowhere", "precip"), "No station, site, type or island is called 'nowhere'")
+  # A full station ID with no files still says which stations have some
+  expect_error(read_product("nowhere_hydro", "precip"), "Stations with files: zzb_hydro")
 })
 
 test_that("browsing steps through each variable, and stops on q", {

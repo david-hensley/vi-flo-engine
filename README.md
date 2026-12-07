@@ -2,7 +2,7 @@
 
 Backend data and code engine for the Virgin Islands Freshwater and Landscapes Observatory (VI-FLO).
 
-**Status:** v2.12.1, released 2026-12-06
+**Status:** v2.13.0, released 2026-12-07
 
 ---
 
@@ -493,6 +493,19 @@ ran, whether the metadata is valid - and raises any unfinished data tasks.
 is doing, or `print_network_todo()` for what needs attention. Both are also in
 the metadata manager's View menu.
 
+**Stations by short name.** Every function that takes stations -
+`print_network_status()`, `print_network_todo()`, `browse_product()`,
+`read_product()`, `browse_cross_sections()`, `read_cross_sections()`,
+`read_flow_measurements()` - takes them as a station (`sr1_hydro`), a site
+(`SR1`), a site's letters (`sr`, every Salt River site), a type (`hydro`) or
+an island (`stx`, `stt`, `stj`), in any capitals. Terms of one kind add up and
+different kinds narrow: `browse_product(c("sr", "hydro"))` steps through every
+Salt River hydro station. `read_product()` returns one station's table, so its
+terms must come to one.
+
+**When the weekly job has not run** in a week - from 7:45 am Monday - start.R
+and the to-do list say so, and `run_weekly_job()` prints the ways to start it.
+
 **The weekly job** runs early every Monday on GitHub Actions, on GitHub's
 own servers, and whenever it is started by hand: the **Run workflow** button
 on the repository's Actions page, or an email saying `run weekly` to
@@ -609,6 +622,7 @@ v2.12.
 │       ├── email_functions.R        # The weekly email
 │       ├── product2_functions.R     # Product 2: registry, readers, grid, build_p2()
 │       ├── product_view_functions.R # read_product() and browse_product()
+│       ├── station_match_functions.R # Stations by short name: sites, types, islands
 │       └── inspect_functions.R      # Names for loggers; view_device() draws one's record
 │   └── jobs/
 │       └── download_job.R           # Pull, fetch, push - scheduled or on demand

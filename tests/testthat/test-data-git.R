@@ -185,3 +185,14 @@ test_that("git asked for a Hugging Face login gets the token, and nothing else i
   # The token is never on the command line
   expect_false(any(grepl("hf_testtoken123", data_git_auth("hf_testtoken123"), fixed = TRUE)))
 })
+
+test_that("a dataset's ignore list gains new lines once, keeping its own", {
+  repo <- withr::local_tempdir()
+  writeLines(c("*.partial", "Thumbs.db", "/hobo/*.csv", "my-own-line"), file.path(repo, ".gitignore"))
+  added <- ensure_data_gitignore(repo)
+  expect_true(all(c(".Rhistory", ".RData") %in% added))
+  lines <- readLines(file.path(repo, ".gitignore"))
+  expect_true(all(DATA_GITIGNORE %in% lines))
+  expect_true("my-own-line" %in% lines)
+  expect_length(ensure_data_gitignore(repo), 0)
+})

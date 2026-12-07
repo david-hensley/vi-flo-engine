@@ -624,6 +624,17 @@ get_network_todo <- function(devices = NULL, details = NULL) {
   due <- tryCatch(snapshot_due(), error = function(e) NULL)
   if (!is.null(due)) add("", NA, "medium", paste0("Offline snapshot - ", due), "snapshot")
 
+  #### 12. The weekly job ####
+  # Not while the job itself is running: its own run is not in the log yet
+  if (!isTRUE(getOption("viflo.publish_products"))) {
+    o <- tryCatch(weekly_job_outstanding(), error = function(e) NULL)
+    if (isTRUE(o$outstanding)) {
+      add("", NA, "high", paste0("Has not run this week",
+                                 if (!is.na(o$last)) paste0(" - last ", format(o$last, "%a %d %b", tz = "America/St_Thomas")),
+                                 ". run_weekly_job() for the ways to start it"), "weekly job")
+    }
+  }
+
   if (length(found) == 0) {
     return(data.frame(station = character(0), device = character(0),
                       severity = character(0), issue = character(0),
@@ -647,7 +658,7 @@ get_network_todo <- function(devices = NULL, details = NULL) {
 
 # The to-do's sections, in the order they print: field work, then desk work
 TODO_FIELD <- c("reporting", "faults", "battery", "memory", "survey", "known broken")
-TODO_DESK  <- c("unfinished", "status", "subscription", "ports", "metadata review", "validation", "product 2",
+TODO_DESK  <- c("weekly job", "unfinished", "status", "subscription", "ports", "metadata review", "validation", "product 2",
                 "not in metadata", "snapshot")
 
 
@@ -739,6 +750,7 @@ TODO_HEADINGS <- c(
   "memory"          = "HYDRO LOGGER MEMORY",
   "survey"          = "SURVEYS OUTSTANDING",
   "known broken"    = "KNOWN BROKEN - NEEDS A VISIT",
+  "weekly job"      = "THE WEEKLY JOB",
   "unfinished"      = "UNFINISHED OFFLOADS",
   "status"          = "STATUS TO CHECK",
   "subscription"    = "SUBSCRIPTIONS",
@@ -759,6 +771,7 @@ TODO_CLEAR <- c(
   "memory"          = "no logger fills within 60 days",
   "survey"          = "nothing waiting to be surveyed",
   "known broken"    = "nothing known broken in the field",
+  "weekly job"      = "it has run this week",
   "unfinished"      = "no offload waiting to be finished",
   "status"          = "no status or setting to check",
   "subscription"    = "no subscription lapses within 30 days",
@@ -801,12 +814,18 @@ known_unattributed_loggers <- function() {
 
 #' Renders the to-do list
 #'
-#' @param status Data frame from get_network_todo()
+#' @param station Character. Stations, sites, a site's letters ("sr"),
+#'   types or islands - see match_stations() - or NULL for the whole list
+#' @param status Data frame from get_network_todo(); gathered when NULL. Given
+#'   first, it is taken as the list, as the job gives it
 #' @param quiet_if_clean Logical. Say nothing when there is nothing to say
 #' @return Invisible TRUE
-print_network_todo <- function(status = NULL, quiet_if_clean = FALSE) {
+print_network_todo <- function(station = NULL, quiet_if_clean = FALSE, status = NULL) {
 
+  # A to-do list given first, as the job and older calls give it
+  if (is.data.frame(station)) { status <- station; station <- NULL }
   if (is.null(status)) status <- get_network_todo()
+  if (!is.null(station)) status <- status[!is.na(status$station) & status$station %in% match_stations(station), , drop = FALSE]
   meta <- tryCatch(load_zentra_metadata(), error = function(e) NULL)
 
   headings <- TODO_HEADINGS
@@ -1013,9 +1032,16 @@ print_station_roster <- function(roster = NULL) {
 
 #' The roster, under its plainer name
 #'
+#' @param station Character. Stations, sites, a site's letters ("sr"),
+#'   types or islands - see match_stations() - or NULL for every station
 #' @param ... Passed to print_station_roster()
 #' @return Invisible TRUE
-print_network_status <- function(...) print_station_roster(...)
+print_network_status <- function(station = NULL, ...) {
+  if (is.data.frame(station)) return(print_station_roster(station, ...))
+  roster <- get_station_roster()
+  if (!is.null(station)) roster <- roster[roster$station_id %in% match_stations(station), , drop = FALSE]
+  print_station_roster(roster, ...)
+}
 
 
 #' What in Product 2 is waiting on something

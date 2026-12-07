@@ -3,9 +3,27 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ---
 
-## [Unreleased]
+## [v2.13.0] - 2026-12-07
 
 ### Added
+- **Stations by short name.** Every function that takes stations takes a
+  station, a site (`SR1`), a site's letters (`sr`, every Salt River site but
+  not `srl1`), a type (`hydro`) or an island (`stx`, `stt`, `stj` - St. Croix
+  below 18° N, St. Thomas north of it and west of 64.813982° W, St. John north
+  and east), in any capitals; one kind adds up, different kinds narrow, so
+  `browse_product(c("sr", "hydro"))` is every Salt River hydro station.
+  `print_network_status()` and `print_network_todo()` take them too.
+  `match_stations()` in `station_match_functions.R`
+- **A reminder when the weekly job has not run.** From 7:45 am Monday until a
+  run has fetched - one in the 4 days before Monday counts - start.R says so
+  under the last download, and the to-do list under *The weekly job*, the
+  first desk section. `run_weekly_job()` prints the ways to start it: an
+  email to engine@, the Run workflow button, or `run_download.bat`. Read
+  from `run_log.csv`, so it needs nothing from GitHub
+- **A push Hugging Face refuses for a missing upload is sent again.** "No
+  file uploaded for oid" - one file's contents of 106 missing on 7 December,
+  fine on the next try - now sends the large files again and the commit once
+  more, within the run
 - **The weekly job tries six times overnight, and says when it has not run.**
   GitHub dropped the first scheduled run, on 7 December, without a word. The
   workflow now tries every hour from 12:43 to 5:43 am on Mondays; each try
@@ -16,6 +34,12 @@ All notable changes to the VI-FLO Engine project are documented here.
   an email saying `run weekly` to engine@vi-flo.org starts it
 
 ### Changed
+- **The datasets ignore `.Rhistory` and `.RData`**, which RStudio leaves in
+  whatever folder a session ended in. Added to each dataset's `.gitignore`
+  at its next sync. The contributor guide says how to stop RStudio writing
+  them, and how to start a session with `vf()`
+- **`print_network_todo()` takes stations first.** A to-do list given first,
+  as the job gives it, is still taken as the list; `status =` names it
 - **R 4.6 everywhere, pinned.** Both machines moved from 4.4.1 to 4.6.2, and
   GitHub's runners, which took whatever R was newest, are pinned to 4.6 so
   all three move together - once a year at most, as the README says

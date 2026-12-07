@@ -201,3 +201,21 @@ test_that("a push's progress meters are dropped and its reason kept", {
                  "error: failed to push some refs to 'https://huggingface.co/datasets/VI-FLO/vi-flo-engine-device-data'"))
   expect_equal(push_error_lines(character(0)), "(git gave no reason)")
 })
+
+test_that("a push refused for a missing upload is sent again, once, and goes", {
+  skip_if(.Platform$OS.type == "windows", "the refusing hook is a shell script")
+  m <- local_two_machines()
+  capture.output(metadata_adopt(url = m$remote, repo = m$laptop, dry_run = FALSE))
+  # Refuses the first push as Hugging Face did on 7 December, then accepts
+  flag <- file.path(m$remote, "refused-once")
+  hook <- file.path(m$remote, "hooks", "pre-receive")
+  writeLines(c("#!/bin/sh",
+               paste0("if [ ! -f '", flag, "' ]; then touch '", flag, "'; ",
+                      "echo 'No file uploaded for oid: 3f8e8118' >&2; exit 1; fi"),
+               "exit 0"), hook)
+  Sys.chmod(hook, "755")
+  append_line(m$laptop, "maintenance_log.csv", "laptop-visit")
+  out <- capture.output(s <- metadata_sync("A visit", m$laptop))
+  expect_equal(s$status, "ok")
+  expect_true(any(grepl("sending them again", out)))
+})

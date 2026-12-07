@@ -126,6 +126,67 @@ last_ok_run <- function() {
 }
 
 
+#' Whether the weekly job is outstanding this week
+#'
+#' The rule the overnight tries and the 7:45 email follow
+#' (tools/actions/job_due.R, tools/cloudflare/worker.js), from this side: from
+#' 7:45 am Monday, the job is outstanding until a run has fetched - in the 4
+#' days before that Monday morning or since. Read from run_log.csv, so it
+#' needs nothing from GitHub. A run that only checked, or that failed before
+#' it fetched, is not in the log as one.
+#'
+#' @param now POSIXct
+#' @param log Data frame. run_log; read when NULL
+#' @return List: outstanding (TRUE/FALSE), last (POSIXct of the last run that
+#'   fetched, or NA)
+weekly_job_outstanding <- function(now = Sys.time(), log = NULL) {
+  if (is.null(log)) {
+    log <- tryCatch(read_table("run_log", remember = FALSE, as_text = c("started_utc", "finished_utc")),
+                    error = function(e) NULL)
+  }
+  t <- if (is.null(log) || !nrow(log)) as.POSIXct(character(0), tz = "UTC") else {
+    ran <- log$job %in% "zentra_download" & log$status %in% c("ok", "partial")
+    as.POSIXct(log$started_utc[ran], tz = "UTC")
+  }
+  t <- as.numeric(t[!is.na(t)])
+  now <- as.numeric(as.POSIXct(now))
+  last <- if (length(t)) as.POSIXct(max(t), origin = "1970-01-01", tz = "UTC") else as.POSIXct(NA)
+  # The most recent Monday 7:45 am, Virgin Islands time
+  local <- as.POSIXlt(now, tz = "America/St_Thomas")
+  monday <- as.Date(format(local, "%Y-%m-%d")) - ((local$wday - 1) %% 7)
+  mark <- as.POSIXct(paste(monday, "07:45:00"), tz = "America/St_Thomas")
+  mark <- as.numeric(mark)
+  if (mark > now) mark <- mark - 7 * 86400
+  list(outstanding = !any(t >= mark - 4 * 86400 & t <= now), last = last)
+}
+
+
+#' The ways to start the weekly job
+#'
+#' Prints them; starts nothing. Named by start.R and the to-do list when the
+#' job is outstanding.
+#'
+#' @return Invisible TRUE
+run_weekly_job <- function() {
+  o <- tryCatch(weekly_job_outstanding(), error = function(e) NULL)
+  cat("\n")
+  if (!is.null(o)) {
+    cat(if (o$outstanding) "  The weekly job has not run this week." else "  The weekly job has run this week.",
+        if (!is.na(o$last)) paste0(" Last: ", format(o$last, "%a %d %b, %H:%M", tz = "America/St_Thomas"), "."),
+        "\n\n", sep = "")
+  }
+  cat("  To start it, any of:\n\n",
+      "  - Email engine@vi-flo.org from your address, with run weekly as the\n",
+      "    subject or on a line of its own. Works from a phone. A confirmation\n",
+      "    comes back, and the report when it finishes\n",
+      "  - On GitHub: the vi-flo-engine repository > Actions > weekly job >\n",
+      "    Run workflow, with Only check left unticked. The GitHub app works too\n",
+      "  - Double-click tools/download/run_download.bat on a machine, when\n",
+      "    GitHub cannot\n\n", sep = "")
+  invisible(TRUE)
+}
+
+
 #' Gathers everything worth knowing at session start
 #'
 #' @param fetch Logical. Contact the git remote
@@ -291,6 +352,11 @@ print_session_status <- function(status) {
         for (l in strwrap(r$message, width = 58)) cat("                   ", l, "\n", sep = "")
       }
       if (days > 8) cat("                   the archive is going stale\n")
+      o <- tryCatch(weekly_job_outstanding(), error = function(e) NULL)
+      if (isTRUE(o$outstanding)) {
+        cat("                   ! the weekly job has not run this week -\n",
+            "                     run_weekly_job() for the ways to start it\n", sep = "")
+      }
     }
   }
 

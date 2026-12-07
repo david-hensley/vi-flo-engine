@@ -45,7 +45,8 @@ product_index <- function(files) {
 #' "abs_pressure", every deployment's comes back together, each row naming
 #' its series and the device that read it - nobody need know a row id.
 #'
-#' @param station Character. A station id
+#' @param station Character. A station, or terms that come to one -
+#'   c("sr1", "hydro") - see match_stations()
 #' @param variable Character. A variable as filed ("vwc_30cm",
 #'   "abs_pressure_h-0021") or without its deployment ("abs_pressure")
 #' @param from,to Optional. Dates or datetimes bounding the period, in the
@@ -55,6 +56,7 @@ product_index <- function(files) {
 #'   conflict, series, device_name - sorted by series then time. Its "unit"
 #'   attribute holds the unit, where the manifest records it
 read_product <- function(station, variable, from = NULL, to = NULL, product = 2) {
+  station <- match_station(station)
   idx <- product_index(list_product_files(product, station = station))
   if (nrow(idx) == 0) {
     have <- unique(product_index(list_product_files(product))$station)
@@ -130,7 +132,9 @@ read_product <- function(station, variable, from = NULL, to = NULL, product = 2)
 #' Enter for the next, b for back, n for the next station, z to switch the
 #' scale, q to stop. Or write the lot to one PDF to page through later.
 #'
-#' @param station Character vector, or NULL for every station with files
+#' @param station Character. Stations, sites, a site's letters ("sr"),
+#'   types or islands - see match_stations() - or NULL for every station
+#'   with files; from, to and the rest narrow it further
 #' @param product Integer. 2 or above
 #' @param pdf Character. A file to write every plot to, instead of showing
 #'   them one at a time
@@ -139,6 +143,7 @@ read_product <- function(station, variable, from = NULL, to = NULL, product = 2)
 browse_product <- function(station = NULL, product = 2, pdf = NULL,
                            scale = c("full", "bulk")) {
   scale <- match.arg(scale)
+  station <- match_stations(station)
   idx <- product_index(list_product_files(product, station = station))
   if (nrow(idx) == 0) {
     cat("No Product ", product, " files", if (!is.null(station)) paste0(" for ", paste(station, collapse = ", ")),

@@ -25,7 +25,7 @@ list - is numbered separately, on its own clock.
   weekly job, Product 1 in a folder per device; no more table backups; the
   rule for a migration that reshapes a table
 - **v2.12.0** - released 2026-12-06: cleaning up after ourselves before
-  v3. Nothing on it was dropped. **v2.12.1**, current,
+  v3. Nothing on it was dropped. **v2.12.1**,
   the same evening: the first run on GitHub Actions could not upload to
   Hugging Face, and sent its log without its readings
   1. An offline snapshot (see below) - built, the first made 5 December
@@ -48,7 +48,7 @@ list - is numbered separately, on its own clock.
      exists - a spent migration, a workflow since replaced, a check another
      test repeats. Each is named with why it may be obsolete, and kept or
      deleted by decision, not by default - done
-- **v2.13** - stations named the short way: any function taking stations
+- **v2.13.0** - current, released 2026-12-07 - stations named the short way: any function taking stations
   takes a site (`SR1`), a site's letters (`sr`, every Salt River site), a
   type (`hydro`) or an island (`stx`, `stt`, `stj`), the same kind adding up
   and different kinds narrowing - `c("sr", "hydro")`, every Salt River hydro
@@ -56,7 +56,12 @@ list - is numbered separately, on its own clock.
   `print_network_status()` and `print_network_todo()`; `read_product()` too,
   where the terms come to one station. Islands by coordinates: St. Croix
   below 18° N; St. Thomas north of it and west of 64.813982° W; St. John
-  north and east
+  north and east. With it, a reminder in start.R and the to-do list
+  when the weekly job has not run in a week, `run_weekly_job()`, and a
+  second try at a push Hugging Face refuses for a missing upload. Alongside,
+  needing no release: six overnight tries on Mondays, and a Cloudflare Worker
+  that emails at 7:45 when the job is still outstanding and starts it on
+  `run weekly`
 - **v3** - Product 3 automatic and unattended: QC under declared parameters,
   gap filling by declared rules, and the first derived series, level, from
   Product 2 pressure and the barometric pairing table

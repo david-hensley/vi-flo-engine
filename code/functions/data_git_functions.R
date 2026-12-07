@@ -54,7 +54,7 @@ DATA_GITATTRIBUTES <- c(
 # Clutter, and an export not yet archived - the HOBO CSV lands at the top of
 # hobo/ until the ingest files it and deletes it
 DATA_GITIGNORE <- c(
-  "*.partial", "Thumbs.db", ".DS_Store", "desktop.ini", "~$*",
+  "*.partial", "Thumbs.db", ".DS_Store", "desktop.ini", "~$*", ".Rhistory", ".RData",
   "/hobo/*.csv", "/zentra/*.csv"
 )
 
@@ -160,9 +160,28 @@ data_sync <- function(key, message, quiet = FALSE) {
   if (key == "products" && !isTRUE(getOption("viflo.publish_products"))) {
     return(products_pull(quiet = quiet))
   }
+  ensure_data_gitignore(repo)
   metadata_sync(message, repo, quiet = quiet, git = data_git,
                 label = data_repo_label(key), host = "Hugging Face",
                 push_timeout = 7200, attributes = NULL)
+}
+
+
+#' A dataset's ignore list, with every line DATA_GITIGNORE now has
+#'
+#' Written whole only when a dataset is first made; lines added since -
+#' .Rhistory and .RData in v2.13 - are added here, and go with the sync.
+#'
+#' @param repo Character. The dataset's folder
+#' @return Invisibly, the lines added
+ensure_data_gitignore <- function(repo) {
+  f <- file.path(repo, ".gitignore")
+  have <- if (file.exists(f)) readLines(f, warn = FALSE) else character(0)
+  add <- setdiff(DATA_GITIGNORE, trimws(have))
+  if (length(add)) {
+    writeBin(charToRaw(paste0(paste(c(have[nzchar(trimws(have))], add), collapse = "\n"), "\n")), f)
+  }
+  invisible(add)
 }
 
 

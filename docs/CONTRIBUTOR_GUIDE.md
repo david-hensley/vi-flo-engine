@@ -37,6 +37,14 @@ Once per computer:
    `for (k in c("discrete", "photos", "products", "device-data")) data_adopt(k, dry_run = FALSE)`
    - `data_adopt(k)` alone first shows what it would do. From then on
    start.R and the sync keep them up to date
+8. **Set RStudio to keep no workspace or history files**: Tools > Global
+   Options > General > Basic - untick *Restore .RData into workspace at
+   startup*, set *Save workspace to .RData on exit* to *Never*, and untick
+   *Always save history*. Otherwise each session leaves a `.Rhistory` in
+   whatever folder it ended in, data folders included. For a one-word start,
+   add a line to `Documents/.Rprofile` that defines `vf()` as running
+   start.R:
+   `local({ e <- new.env(); e$vf <- function() source(file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), "code", "start.R")); attach(e, name = "vi-flo") })`
 
 ---
 
