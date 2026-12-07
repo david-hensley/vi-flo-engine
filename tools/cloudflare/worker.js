@@ -118,6 +118,32 @@ function plainText(raw) {
   return "";
 }
 
+async function handleEmail(message, env) {
+  const sender = (message.headers.get("from") || message.from || "").toLowerCase();
+  const address = (sender.match(/<([^>]+)>/) || [null, sender])[1].trim();
+  const raw = await new Response(message.raw).text();
+  const what = command(message.headers.get("subject"), plainText(raw));
+
+  if (!what) {
+    await message.forward(env.FORWARD_TO);
+    return;
+  }
+  const auth = (message.headers.get("authentication-results") || "").toLowerCase();
+  const known = recipients(env).includes(address);
+  const genuine = /dmarc=pass/.test(auth) || /dkim=pass/.test(auth);
+  if (!known || !genuine) {
+    // Not acted on; it still reaches a person, who can see why
+    await message.forward(env.FORWARD_TO);
+    return;
+  }
+  await github(env, `/actions/workflows/${WORKFLOW}/dispatches`, {
+    method: "POST",
+    body: JSON.stringify({ ref: "main", inputs: { check_only: false } }),
+  });
+  await send(env, "VI-FLO weekly job started",
+    `The weekly job was started at ${when(Date.now())}, as ${address} asked. The usual report follows when it finishes - usually within half an hour.`);
+}
+
 export default {
   async scheduled(event, env, ctx) {
     const o = await outstanding(env);
@@ -128,32 +154,16 @@ export default {
       wednesday ? "VI-FLO weekly job still has not run" : "VI-FLO weekly job did not run this morning",
       `${wednesday ? "A reminder: the weekly job has still not run this week." : "GitHub did not start the weekly job overnight."} ${since}\n\n` +
       `To start it, answer this email - or send a new one to engine@vi-flo.org - with the words run weekly as its subject or on a line of their own. The usual report follows when it finishes.\n\n` +
-      `Or press Run workflow on the repository's Actions page, or run run_weekly_job() in R for the other ways.`);
+      `Or press Run workflow on the repository's Actions page, or on your phone through the GitHub app.`);
   },
 
+  // Whatever goes wrong, the email still reaches a person
   async email(message, env, ctx) {
-    const sender = (message.headers.get("from") || message.from || "").toLowerCase();
-    const address = (sender.match(/<([^>]+)>/) || [null, sender])[1].trim();
-    const raw = await new Response(message.raw).text();
-    const what = command(message.headers.get("subject"), plainText(raw));
-
-    if (!what) {
-      await message.forward(env.FORWARD_TO);
-      return;
+    try {
+      await handleEmail(message, env);
+    } catch (e) {
+      console.error(e);
+      try { await message.forward(env.FORWARD_TO); } catch (e2) { console.error(e2); }
     }
-    const auth = (message.headers.get("authentication-results") || "").toLowerCase();
-    const known = recipients(env).includes(address);
-    const genuine = /dmarc=pass/.test(auth) || /dkim=pass/.test(auth);
-    if (!known || !genuine) {
-      // Not acted on; it still reaches a person, who can see why
-      await message.forward(env.FORWARD_TO);
-      return;
-    }
-    await github(env, `/actions/workflows/${WORKFLOW}/dispatches`, {
-      method: "POST",
-      body: JSON.stringify({ ref: "main", inputs: { check_only: false } }),
-    });
-    await send(env, "VI-FLO weekly job started",
-      `The weekly job was started at ${when(Date.now())}, as ${address} asked. The usual report follows when it finishes - usually within half an hour.`);
   },
 };

@@ -11,7 +11,8 @@ for the weekly job:
   that says `run weekly` - as its subject, or on a line of its own, any
   capitals - starts the job, as the Run workflow button does, and a short
   email says so; the report follows as usual. Anything else is forwarded to
-  David, as engine@ always was.
+  David, as engine@ always was - and so is anything the Worker fails on, so
+  no email to engine@ is lost.
 
 A reply to the alert works, and so does a new email, from a phone or anywhere.
 Only a recipient's address, with the email's own signature checked (DMARC or
@@ -34,9 +35,10 @@ Change it here, then paste it into the Worker's editor and deploy.
    - `CLOUDFLARE_ACCOUNT_ID`, text: from `api_tokens.csv`
    - `VI_FLO_EMAIL_TO`, text: the recipients, separated by `;`
    - `FORWARD_TO`, text: `david.hensley@uvi.edu`
-4. **Its timer.** The Worker > Settings > Triggers > Cron Triggers: add
-   `45 11 * * 1` and `45 11 * * 3` - 11:45 UTC, 7:45 am in the Virgin
-   Islands, Mondays and Wednesdays.
+4. **Its timer.** The Worker > Settings > Trigger events > Cron triggers >
+   Cron expression: add `45 11 * * MON` and `45 11 * * WED` - 11:45 UTC,
+   7:45 am in the Virgin Islands. Use the day names: Cloudflare counts
+   weekdays from 1 = Sunday, so `1` would be Sunday
 5. **Its mail.** Cloudflare > vi-flo.org > Email > Email Routing > Routing
    rules: edit the rule for `engine@vi-flo.org` so its action is **Send to a
    Worker**, `vi-flo-engine-mail`.
