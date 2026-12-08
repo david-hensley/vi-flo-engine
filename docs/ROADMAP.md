@@ -48,7 +48,7 @@ list - is numbered separately, on its own clock.
      exists - a spent migration, a workflow since replaced, a check another
      test repeats. Each is named with why it may be obsolete, and kept or
      deleted by decision, not by default - done
-- **v2.13.0** - current, released 2026-12-07 - stations named the short way: any function taking stations
+- **v2.13.0** - released 2026-12-07 (v2.13.1, current, the next day: Product 2's fingerprints the same on Windows and Linux) - stations named the short way: any function taking stations
   takes a site (`SR1`), a site's letters (`sr`, every Salt River site), a
   type (`hydro`) or an island (`stx`, `stt`, `stj`), the same kind adding up
   and different kinds narrowing - `c("sr", "hydro")`, every Salt River hydro

@@ -215,3 +215,18 @@ test_that("a manifest row whose file has gone is cleared by the rebuild", {
   build_p2("zzb_hydro", 2026, quiet = TRUE)
   expect_false("renamed_away" %in% read_manifest(2)$variable)
 })
+
+test_that("fingerprints are the same whatever a system ends its lines with", {
+  df <- data.frame(a = c("x", "y"), b = c(1, NA), stringsAsFactors = FALSE)
+  # The same as the file Linux writes - what every build on GitHub recorded -
+  # with any carriage returns a Windows write adds taken out
+  f <- withr::local_tempfile(fileext = ".csv")
+  d <- df; d[] <- lapply(d, as.character)
+  utils::write.csv(d, f, row.names = FALSE, na = "")
+  expect_equal(fingerprint(df), md5_text_file(f))
+  lf <- withr::local_tempfile(); crlf <- withr::local_tempfile()
+  writeBin(charToRaw("variable,unit\nprecip,mm\n"), lf)
+  writeBin(charToRaw("variable,unit\r\nprecip,mm\r\n"), crlf)
+  expect_equal(md5_text_file(lf), md5_text_file(crlf))
+  expect_equal(md5_text_file(lf), unname(tools::md5sum(lf)))
+})

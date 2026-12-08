@@ -2,7 +2,7 @@
 
 Backend data and code engine for the Virgin Islands Freshwater and Landscapes Observatory (VI-FLO).
 
-**Status:** v2.13.0, released 2026-12-07
+**Status:** v2.13.1, released 2026-12-08
 
 ---
 
@@ -491,7 +491,7 @@ ran, whether the metadata is valid - and raises any unfinished data tasks.
 
 **To see the network**, `print_network_status()` for every station and how it
 is doing, or `print_network_todo()` for what needs attention. Both are also in
-the metadata manager's View menu.
+the metadata manager's View menu, and the to-do list on its main menu too.
 
 **Stations by short name.** Every function that takes stations -
 `print_network_status()`, `print_network_todo()`, `browse_product()`,

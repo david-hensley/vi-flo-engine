@@ -234,3 +234,11 @@ test_that("a station last surveyed over a year ago is asked to be surveyed again
                "last surveyed 01 Jun 2025 - over a year ago; survey it again")
   expect_equal(todo$station[grepl("over a year ago", todo$issue)], "bta2_hydro")
 })
+
+test_that("the metadata manager's main menu shows the to-do list", {
+  local_test_root()
+  r <- with_inputs(c("7", "", "q"), metadata_manager())
+  out <- paste(r$output, collapse = "\n")
+  expect_match(out, "7. What needs attention")
+  expect_match(out, "worth a look|Nothing needs attention|FIELD")
+})

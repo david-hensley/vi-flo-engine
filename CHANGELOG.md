@@ -3,6 +3,27 @@ All notable changes to the VI-FLO Engine project are documented here.
 
 ---
 
+## [v2.13.1] - 2026-12-08
+
+### Fixed
+- **Every Product 2 file looked stale on the Windows machines.** A file
+  records fingerprints of the metadata and code it was built from, each the
+  md5 of text R wrote to a file - and R on Windows ends lines differently
+  from Linux, as git on Windows checks `data/variables.csv` out differently.
+  Built on Windows and checked there, they always agreed; once the weekly
+  job built them on GitHub's Linux runner, the to-do list on either machine
+  called all 140-odd station-years stale. Fingerprints are now taken from the
+  text itself, with Linux's line endings, so they are the same everywhere -
+  and the same as every build on GitHub recorded. Changing how the code is
+  fingerprinted is a change to the code, so the next run rebuilds everything
+  once
+
+### Added
+- **The to-do list on the metadata manager's main menu**, as option 7, as
+  well as under View
+
+---
+
 ## [v2.13.0] - 2026-12-07
 
 ### Added

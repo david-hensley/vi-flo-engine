@@ -7043,6 +7043,7 @@ metadata_manager_menu <- function(entries_at_start) {
     cat("  4. Explain unattributed readings\n")
     cat("  5. File station photos\n")
     cat("  6. Review a station's record (no visit)\n")
+    cat("  7. What needs attention - the to-do list\n")
     if (n_pending > 0) {
       cat("  r. Resume an unfinished data task\n")
     }
@@ -7074,6 +7075,13 @@ metadata_manager_menu <- function(entries_at_start) {
 
     if (top_choice == "6") {
       ui_review_station()
+      next
+    }
+
+    if (top_choice == "7") {
+      print_network_todo()
+      cat("\nPress Enter to go back to the menu: ")
+      readline()
       next
     }
 

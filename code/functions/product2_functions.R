@@ -1024,9 +1024,38 @@ fingerprint <- function(df) {
     if (inherits(x, "POSIXct")) format(x, "%Y-%m-%d %H:%M:%S", tz = PROJECT_TZ)
     else as.character(x)
   })
-  f <- tempfile(fileext = ".csv")
+  md5_lines(utils::capture.output(utils::write.csv(df, row.names = FALSE, na = "")))
+}
+
+#' The md5 of lines of text, the same on every system
+#'
+#' Each line ends in a bare newline, as Linux writes them. Written through R
+#' on Windows, a text file ends its lines in carriage return and newline
+#' instead, so the same metadata hashed differently there: after the weekly
+#' job moved to GitHub's Linux runner, every Product 2 file looked stale to
+#' the Windows machines (v2.13.1).
+#'
+#' @param lines Character
+#' @return Character. The md5
+md5_lines <- function(lines) {
+  f <- tempfile()
   on.exit(unlink(f))
-  utils::write.csv(df, f, row.names = FALSE, na = "")
+  writeBin(charToRaw(paste0(paste(enc2utf8(lines), collapse = "\n"), "\n")), f)
+  unname(tools::md5sum(f))
+}
+
+#' The md5 of a text file, the same on every system
+#'
+#' Carriage returns are left out: git on Windows checks files out with them,
+#' Linux without.
+#'
+#' @param path Character
+#' @return Character. The md5
+md5_text_file <- function(path) {
+  raw <- readBin(path, "raw", file.size(path))
+  f <- tempfile()
+  on.exit(unlink(f))
+  writeBin(raw[raw != as.raw(13)], f)
   unname(tools::md5sum(f))
 }
 
@@ -1612,12 +1641,9 @@ p2_code_fingerprint <- function() {
   }, character(1))
   data <- vapply(P2_DATA_FILES, function(f) {
     p <- file.path(Sys.getenv("VI_FLO_ENGINE_ROOT"), f)
-    if (file.exists(p)) unname(tools::md5sum(p)) else "absent"
+    if (file.exists(p)) md5_text_file(p) else "absent"
   }, character(1))
-  tmp <- tempfile()
-  on.exit(unlink(tmp))
-  writeLines(enc2utf8(c(parts, data)), tmp, useBytes = TRUE)
-  unname(tools::md5sum(tmp))
+  md5_lines(c(parts, data))
 }
 
 #' The station-years whose Product 2 files are out of date, and why
