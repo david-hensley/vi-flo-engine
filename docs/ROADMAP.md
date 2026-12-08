@@ -110,6 +110,55 @@ those over 24 months old removed. Once one exists, Box stops.
 
 ---
 
+## The website and the people around it
+
+Raised 7 December 2026; not scheduled - Product 3 comes first - but the
+direction is set. vi-flo.org is a Cloudflare Pages site built from the
+`vi-flo` repository, and Cloudflare's Workers, storage and spam check cover
+everything below, mostly within its free limits. Roughly in order:
+
+1. **A station map** - every station, colored by type, with what it measures,
+   since when and when last heard from. The weekly job publishes a small
+   public stations file for it, so it keeps itself current. To decide:
+   exact coordinates, or rounded to about 100 m - a logger is easier to find
+   than to replace
+2. **Station pages** - recent charts for each station, from summary files the
+   job publishes beside the stations file
+3. **Flood photos from the public** - a form, not an email, so every photo
+   comes with a time and a place: the photo's own timestamp and GPS where the
+   phone kept them, a map pin otherwise, and neither optional; what it shows;
+   and explicit permissions - to display it, to use it in research, how to
+   credit it. Submissions go to private storage and an email to David, who
+   approves, rejects or keeps one for research only; approved photos may
+   later show on the map, their hidden location data stripped. Ground truth
+   against the hydro stations for the same hour, and a first step toward more
+   citizen science
+4. **Contributions to the catalog** - *vi-flo-catalog's*: a Contribute tab
+   where someone offers a document, a link or a dataset, or only describes
+   what they have, each becoming a row in the catalog's intake list to follow
+   up from. The same machinery as the photo form
+5. **contact@vi-flo.org**, with a friendly automatic reply
+6. **Public data download** - with the dataset release (below), which
+   settles what is public, under what license, and how it is cited
+
+### Reports written automatically
+
+The weekly job computes the facts in R - rainfall totals, peaks and when,
+how soil moisture answered, comparisons with earlier years, gaps and faults -
+and sends them, with standing notes on each station, to Claude through
+Anthropic's API, which writes the interpretive paragraphs. Only from the
+numbers it is given: a station with faults gets plain wording, not a reading
+of a dead sensor as a drought.
+
+**Network-wide first**: a short "this week across the network" paragraph in
+the weekly email, reviewed every Monday by the person reading it, before any
+report reaches the website. Station-by-station reports only once that has
+earned trust, and drafts to David for approval before anything publishes on
+its own. A paid API key of its own, a GitHub secret like the rest; check
+Anthropic's terms on how API data is handled before sending network data.
+
+---
+
 ## Dataset release
 
 The dataset that gets cited is released separately from the engine, and
