@@ -110,36 +110,19 @@ those over 24 months old removed. Once one exists, Box stops.
 
 ---
 
-## The website and the people around it
+## What the engine gives the website
 
-Raised 7 December 2026; not scheduled - Product 3 comes first - but the
-direction is set. vi-flo.org is a Cloudflare Pages site built from the
-`vi-flo` repository, and Cloudflare's Workers, storage and spam check cover
-everything below, mostly within its free limits. Roughly in order:
+The website's own plan - the station map, station pages, flood photos from
+the public, the catalog's Contribute tab, contact@vi-flo.org, public
+downloads - moved on 11 December 2026 to the `vi-flo` repository, which
+vi-flo.org is built from, as `docs/ROADMAP.md` there. Not scheduled: Product
+3 comes first. What the engine owes it, all from the weekly job:
 
-1. **A station map** - every station, colored by type, with what it measures,
-   since when and when last heard from. The weekly job publishes a small
-   public stations file for it, so it keeps itself current. To decide:
-   exact coordinates, or rounded to about 100 m - a logger is easier to find
-   than to replace
-2. **Station pages** - recent charts for each station, from summary files the
-   job publishes beside the stations file
-3. **Flood photos from the public** - a form, not an email, so every photo
-   comes with a time and a place: the photo's own timestamp and GPS where the
-   phone kept them, a map pin otherwise, and neither optional; what it shows;
-   and explicit permissions - to display it, to use it in research, how to
-   credit it. Submissions go to private storage and an email to David, who
-   approves, rejects or keeps one for research only; approved photos may
-   later show on the map, their hidden location data stripped. Ground truth
-   against the hydro stations for the same hour, and a first step toward more
-   citizen science
-4. **Contributions to the catalog** - *vi-flo-catalog's*: a Contribute tab
-   where someone offers a document, a link or a dataset, or only describes
-   what they have, each becoming a row in the catalog's intake list to follow
-   up from. The same machinery as the photo form
-5. **contact@vi-flo.org**, with a friendly automatic reply
-6. **Public data download** - with the dataset release (below), which
-   settles what is public, under what license, and how it is cited
+- **A public stations file** - every station with what it measures, since
+  when and when last heard from, for the site's map. To decide with it:
+  exact coordinates, or rounded to about 100 m
+- **Station summary files** - recent series for each station's page
+- **Public data** - with the dataset release, below
 
 ### Reports written automatically
 
